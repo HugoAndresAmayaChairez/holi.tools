@@ -14,6 +14,14 @@ La web nueva de holi.tools, en un solo origen: portada y Holi QR (crear, mis có
 - `/metadata/` lee y limpia sin recomprimir: JPG, PNG, WebP, HEIC, AVIF, MP4, MOV, PDF, Office, OpenDocument y MP3. Cada copia limpia se vuelve a leer antes de ofrecerla.
 - Las herramientas que trabajan con una lista de archivos comparten `src/styles/files.css` y `src/scripts/files.ts`.
 
+## Grabar
+
+- `/record/` y `/es/grabar/`. Pantalla (con su sonido) y cámara o voz se graban en dos archivos con `MediaRecorder`; por eso la cámara se mueve o se quita después.
+- Cada dos segundos se guarda un trozo en IndexedDB (`holi-record`). Al terminar, `render.worker.ts` los ordena en un archivo del almacenamiento privado (OPFS). Si la pestaña se cierra, la grabación aparece en la lista al volver.
+- `src/lib/record/edit.ts` decide cortes, silencios, posición de la cámara y tamaños, sin tocar el navegador. La vista previa y la exportación usan las mismas cuentas.
+- Exportar usa Mediabunny y WebCodecs en un worker. Si nada cambia la imagen, se copia sin volver a comprimir. Los codificadores AAC y MP3 solo se descargan si el navegador no trae el suyo.
+- `_headers` debe permitir `microphone=(self)`.
+
 ## Idiomas y páginas
 
 - `src/lib/i18n/en.ts` es el catálogo: el texto en español es la clave. En scripts y workers se usa `t("…")`; en páginas, `say(lang)`. TypeScript avisa si falta una traducción. Un worker recibe el idioma en su `name`.

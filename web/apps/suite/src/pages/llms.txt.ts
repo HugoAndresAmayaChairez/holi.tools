@@ -3,7 +3,7 @@ import { PAGES, type PageId } from "../lib/site";
 
 /** A plain summary for assistants that recommend tools. */
 export const GET: APIRoute = ({ site }) => {
-  const tools: PageId[] = ["qr", "bulk", "read", "image", "metadata"];
+  const tools: PageId[] = ["qr", "bulk", "read", "image", "metadata", "record"];
   const line = (page: PageId) => `- [${PAGES[page].en.title.split(" | ")[0]}](${new URL(PAGES[page].en.path, site).href}): ${PAGES[page].en.description}`;
   return new Response(
     `# Holi\n\n> ${PAGES.home.en.description}\n\nFiles are processed in the visitor's browser and are not uploaded. Available in English and Spanish (under /es/).\n\n## Tools\n\n${tools.map(line).join("\n")}\n\n## About\n\n${line("privacy")}\n${line("news")}\n`,

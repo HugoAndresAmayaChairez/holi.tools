@@ -3,7 +3,7 @@ import Glyph from "./Glyph.astro";
 import Icon from "./Icon.astro";
 import { say, type Lang } from "../lib/i18n";
 import { DONATE, LANGS, pathOf, QR_TABS, REPORT, type PageId } from "../lib/site";
-import { TOOLS } from "../lib/tools";
+import { nameOf, TOOLS } from "../lib/tools";
 interface Props {
   lang: Lang;
   tool: string;
@@ -20,7 +20,7 @@ const tabs = tool === "qr" ? QR_TABS : [];
   <a href={pathOf("home", lang)} class="press logo" aria-label={t("Volver al inicio de Holi")}>holi</a>
   <div class="switch">
     <button type="button" class="sw-app press" id="tools" aria-expanded="false" aria-controls="tools-menu">
-      <Glyph tool={current} size={28} /><span>{current.name}</span>
+      <Glyph tool={current} size={28} /><span>{nameOf(current, lang)}</span>
       <span class="turn"><Icon d="M7 10l5 5 5-5" size={18} /></span>
     </button>
     <div class="menu" id="tools-menu" hidden>
@@ -33,7 +33,7 @@ const tabs = tool === "qr" ? QR_TABS : [];
               <Glyph tool={item} size={40} />
               <span>
                 <b>
-                  {item.name}
+                  {nameOf(item, lang)}
                   {!item.page && <em>{t("En camino")}</em>}
                 </b>
                 <span>{t(item.summary)}</span>
@@ -52,7 +52,7 @@ const tabs = tool === "qr" ? QR_TABS : [];
       </div>
     </div>
   </div>
-  <nav class="tabs" aria-label={t("Secciones de {0}", current.name)}>
+  <nav class="tabs" aria-label={t("Secciones de {0}", nameOf(current, lang))}>
     {tabs.map(([id, name]) => <a href={pathOf(id, lang)} data-page={id} class:list={{ on: id === page }} aria-current={id === page ? "page" : undefined}>{t(name)}</a>)}
   </nav>
   <div class="acts">

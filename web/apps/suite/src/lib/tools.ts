@@ -1,9 +1,11 @@
-import type { Text } from "./i18n";
+import type { Lang, Text } from "./i18n";
 import type { PageId } from "./site";
 
 export interface Tool {
   id: string;
   name: string;
+  /** Only when the name is a word that changes with the language. */
+  es?: string;
   summary: Text;
   /** Words people search for in every language, without accents. */
   keywords: string;
@@ -49,7 +51,21 @@ export const TOOLS: Tool[] = [
     glyph:
       '<path fill-rule="evenodd" d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5zM12 14.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2z" fill="currentColor"/>',
   },
+  {
+    id: "record",
+    name: "Record",
+    es: "Grabar",
+    summary: "Graba tu pantalla, tu cámara y tu voz, y recorta al terminar.",
+    keywords: "record grabar grabadora pantalla camara voz video audio microfono recortar silencios tutorial clase nota podcast screen recorder camera voice webcam mic trim capture",
+    page: "record",
+    color: "#ff7fb2",
+    ink: "#17151f",
+    glyph:
+      '<path fill-rule="evenodd" d="M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zm0 2.4a6.1 6.1 0 1 0 0 12.2 6.1 6.1 0 0 0 0-12.2z" fill="currentColor"/><circle cx="12" cy="12" r="3.7" fill="currentColor"/>',
+  },
 ];
+
+export const nameOf = (tool: Tool, lang: Lang): string => (lang === "es" && tool.es) || tool.name;
 
 export const plain = (text: string): string =>
   text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();

@@ -1,7 +1,7 @@
 ---
 import { say, type Lang } from "../lib/i18n";
 import Base from "../layouts/Base.astro";
-import { TOOLS } from "../lib/tools";
+import { nameOf, TOOLS } from "../lib/tools";
 import { DONATE, LANGS, pathOf, REPORT } from "../lib/site";
 import "../styles/home.css";
 
@@ -47,7 +47,7 @@ const t = say(lang);
               return (
                 <Tag class:list={["card", { soon: !tool.page }]} href={tool.page && pathOf(tool.page, lang)} data-tool={tool.id} style={`background:${tool.color};color:${tool.ink};--ink:${tool.ink}`}>
                   <span>
-                    <span class="u">{tool.name}</span>
+                    <span class="u">{nameOf(tool, lang)}</span>
                     <svg aria-hidden="true" width="40" height="40" viewBox="2 2 20 20"><Fragment set:html={tool.glyph} /></svg>
                   </span>
                   {!tool.page && <em>{t("En camino")}</em>}
