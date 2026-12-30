@@ -15,6 +15,7 @@
     "@fontsource-variable/onest": "^5.2.8",
     "@fontsource-variable/unbounded": "^5.2.8",
     "@holi/wasm-png": "workspace:*",
+    "@holi/wasm-vision": "workspace:*",
     "@holi/wasm-qr-paths": "workspace:*",
     "@holi/wasm-qr-reader": "workspace:*",
     "@jsquash/avif": "^2.1.1",

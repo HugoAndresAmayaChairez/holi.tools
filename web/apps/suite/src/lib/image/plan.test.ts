@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bytes, centred, change, colorsOf, dragCrop, flip, formatOf, GOALS, goalOf, names, outputOf, turnRight, underWeight, UNTOUCHED, WHOLE } from "./plan";
+import { bytes, centred, change, colorsOf, dragCrop, flip, formatOf, GOALS, goalOf, names, outputFormat, outputOf, seen, SOCIAL, turnRight, underWeight, unseen, UNTOUCHED, WHOLE } from "./plan";
 
 const photo = { width: 4000, height: 3000 };
 
@@ -78,5 +78,34 @@ describe("words and names", () => {
     expect(change(1000, 1100)).toBe("10 % más");
     expect(colorsOf(100)).toBe(0);
     expect(colorsOf(99)).toBe(256);
+  });
+});
+
+describe("tools over the photo", () => {
+  it("leaves at the exact size a network asks for", () => {
+    for (const { width, height } of SOCIAL) {
+      const edit = { ...UNTOUCHED, size: { width, height }, crop: centred(photo, width / height) };
+      const { from, size } = outputOf(photo, edit, { width: 100, height: 100 });
+      expect(size).toEqual({ width, height });
+      expect(from.width / from.height).toBeCloseTo(width / height, 1);
+    }
+  });
+  it("follows a covered part through every turn and flip, like the crop does", () => {
+    const part = { x: 0.1, y: 0.2, width: 0.3, height: 0.15 };
+    let edit = { ...UNTOUCHED, crop: part };
+    for (const step of [turnRight, flip, turnRight, turnRight, flip, turnRight]) {
+      edit = { ...edit, ...step(edit) } as typeof edit;
+      const now = seen(part, edit);
+      for (const key of ["x", "y", "width", "height"] as const) {
+        expect(now[key]).toBeCloseTo(edit.crop[key]);
+        expect(unseen(now, edit)[key]).toBeCloseTo(part[key]);
+      }
+    }
+  });
+  it("only becomes PNG when the background is see-through", () => {
+    const cut = { subject: "auto" as const, color: "", strokes: [] };
+    expect(outputFormat("same", "image/jpeg", { cut })).toBe("png");
+    expect(outputFormat("same", "image/jpeg", { cut: { ...cut, color: "#ffffff" } })).toBe("jpg");
+    expect(outputFormat("jpg", "image/jpeg", { cut })).toBe("jpg");
   });
 });

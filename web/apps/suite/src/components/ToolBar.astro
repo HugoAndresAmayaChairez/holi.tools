@@ -2,7 +2,7 @@
 import Glyph from "./Glyph.astro";
 import Icon from "./Icon.astro";
 import { say, type Lang } from "../lib/i18n";
-import { DONATE, LANGS, pathOf, QR_TABS, REPORT, type PageId } from "../lib/site";
+import { DONATE, IMAGE_TABS, LANGS, pathOf, QR_TABS, REPORT, type PageId } from "../lib/site";
 import { TOOLS } from "../lib/tools";
 interface Props {
   lang: Lang;
@@ -13,7 +13,7 @@ interface Props {
 const { lang, tool, page, history = false } = Astro.props;
 const t = say(lang);
 const current = TOOLS.find((item) => item.id === tool)!;
-const tabs = tool === "qr" ? QR_TABS : [];
+const tabs = tool === "qr" ? QR_TABS : tool === "image" ? IMAGE_TABS : [];
 ---
 
 <header class="bar">

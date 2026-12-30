@@ -39,6 +39,24 @@ export interface Edit {
   mirror: boolean;
   crop: Crop;
   ratio: string;
+  /** Exact pixels to leave with, such as the size a social network asks for. */
+  size?: Size;
+  /** Remove the background; an empty colour leaves it transparent. */
+  cut?: { subject: Subject; color: string; strokes: Stroke[] };
+  /** Parts to hide, measured on the photo as it was opened. */
+  covers?: Crop[];
+  cover?: CoverStyle;
+}
+/** What to keep when the background goes away. "auto" looks for a face. */
+export type Subject = "auto" | "person" | "thing";
+export type CoverStyle = "pixels" | "blur" | "solid";
+/** A pass of the brush over the cut-out: bring the photo back, or remove more. */
+export interface Stroke {
+  keep: boolean;
+  /** Radius, as a fraction of the longest side. */
+  size: number;
+  /** x, y, x, y… from 0 to 1 on the photo as it was opened. */
+  points: number[];
 }
 export const WHOLE: Crop = { x: 0, y: 0, width: 1, height: 1 };
 export const UNTOUCHED: Edit = { turn: 0, mirror: false, crop: WHOLE, ratio: "free" };
@@ -54,11 +72,27 @@ export const RATIOS: { id: string; name: string; value: number }[] = [
   { id: "3:1", name: "3:1", value: 3 },
 ];
 
+/** Sizes that social networks ask for (checked December 2026). */
+export const SOCIAL: { id: string; name: string; width: number; height: number }[] = [
+  { id: "ig-portrait", name: t("Instagram, publicación vertical"), width: 1080, height: 1350 },
+  { id: "ig-tall", name: t("Instagram, vertical 3:4"), width: 1080, height: 1440 },
+  { id: "square", name: t("Publicación cuadrada"), width: 1080, height: 1080 },
+  { id: "story", name: t("Historia, reel o TikTok"), width: 1080, height: 1920 },
+  { id: "profile", name: t("Foto de perfil"), width: 800, height: 800 },
+  { id: "link", name: t("Facebook o LinkedIn, enlace"), width: 1200, height: 630 },
+  { id: "fb-cover", name: t("Facebook, portada"), width: 1640, height: 624 },
+  { id: "x-post", name: t("X, publicación"), width: 1600, height: 900 },
+  { id: "x-cover", name: t("X, encabezado"), width: 1500, height: 500 },
+  { id: "in-cover", name: t("LinkedIn, portada personal"), width: 1584, height: 396 },
+  { id: "yt", name: t("YouTube, miniatura"), width: 1280, height: 720 },
+];
+
 export interface Size {
   width: number;
   height: number;
 }
-export const turned = (size: Size, turn: number): Size => (turn % 2 ? { width: size.height, height: size.width } : size);
+/** Always plain numbers: a bitmap given as the size does not spread its own. */
+export const turned = ({ width, height }: Size, turn: number): Size => (turn % 2 ? { width: height, height: width } : { width, height });
 
 /** The largest centred crop with a ratio, in a photo of this size. */
 export function centred(size: Size, ratio: number): Crop {
@@ -78,6 +112,7 @@ export function turnRight(edit: Edit): Edit {
     turn: ((edit.turn + (edit.mirror ? 3 : 1)) % 4) as Edit["turn"],
     crop: { x: 1 - y - height, y: x, width: height, height: width },
     ratio: edit.crop.width === 1 && edit.crop.height === 1 ? edit.ratio : "free",
+    size: undefined,
   };
 }
 export const flip = (edit: Edit): Edit => ({
@@ -85,6 +120,18 @@ export const flip = (edit: Edit): Edit => ({
   mirror: !edit.mirror,
   crop: { ...edit.crop, x: 1 - edit.crop.x - edit.crop.width },
 });
+
+/** Where a part of the opened photo is once turned and mirrored, and back. */
+export function seen({ x, y, width, height }: Crop, { turn, mirror }: Pick<Edit, "turn" | "mirror">): Crop {
+  let part = { x, y, width, height };
+  for (let at = 0; at < turn; at++) part = { x: 1 - part.y - part.height, y: part.x, width: part.height, height: part.width };
+  return mirror ? { ...part, x: 1 - part.x - part.width } : part;
+}
+export function unseen(part: Crop, { turn, mirror }: Pick<Edit, "turn" | "mirror">): Crop {
+  let back = mirror ? { ...part, x: 1 - part.x - part.width } : { ...part };
+  for (let at = 0; at < turn; at++) back = { x: back.y, y: 1 - back.x - back.width, width: back.height, height: back.width };
+  return back;
+}
 
 /** Drag a side, a corner ("nw") or the whole crop ("") by a fraction of the photo. */
 export function dragCrop(start: Crop, grip: string, dx: number, dy: number, ratio = 0, size: Size = { width: 1, height: 1 }): Crop {
@@ -125,6 +172,7 @@ export function outputOf(source: Size, edit: Edit, settings: Pick<Settings, "wid
   const y = Math.min(whole.height - 1, Math.round(edit.crop.y * whole.height));
   const width = Math.max(1, Math.min(whole.width - x, Math.round(edit.crop.width * whole.width)));
   const height = Math.max(1, Math.min(whole.height - y, Math.round(edit.crop.height * whole.height)));
+  if (edit.size) return { from: { x, y, width, height }, size: edit.size };
   const scale = Math.min(1, settings.width ? settings.width / width : 1, settings.height ? settings.height / height : 1);
   return {
     from: { x, y, width, height },
@@ -138,6 +186,12 @@ export const MIME: Record<Encoded, string> = { jpg: "image/jpeg", png: "image/pn
 /** Sources we cannot write, such as GIF or SVG, keep their transparency as PNG. */
 export const formatOf = (format: Format, type: string): Encoded =>
   format !== "same" ? format : TYPES[type] ?? (/gif|svg/.test(type) ? "png" : "jpg");
+
+/** The format a photo leaves in. Removing the background needs one with transparency. */
+export const outputFormat = (format: Format, type: string, edit: Pick<Edit, "cut">): Encoded => {
+  const made = formatOf(format, type);
+  return format === "same" && made === "jpg" && edit.cut?.color === "" ? "png" : made;
+};
 
 /** Palette size for a PNG quality; 100 keeps every pixel. */
 export const colorsOf = (quality: number): number =>

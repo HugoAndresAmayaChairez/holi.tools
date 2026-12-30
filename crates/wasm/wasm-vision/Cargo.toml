@@ -1,0 +1,18 @@
+[package]
+name = "holi_wasm_vision"
+version = "0.1.0"
+edition = "2021"
+description = "Holi.tools runner for small vision models (WASM)"
+license = "AGPL-3.0"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wasm-bindgen = "0.2"
+rten = "0.28"
+rten-tensor = "0.28"
+
+[package.metadata.wasm-pack.profile.release]
+# Same reason as wasm-qr: the bundled optimizer does not validate bulk-memory output.
+wasm-opt = false

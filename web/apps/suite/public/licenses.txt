@@ -7,6 +7,14 @@ libheif and libde265 (LGPL-3.0), through libheif-js: opens HEIC photos.
   Served unmodified as a separate WebAssembly file.
 MozJPEG (BSD-3-Clause), libwebp (BSD-3-Clause) and libaom/libavif (BSD-2-Clause),
   through jSquash (Apache-2.0): https://github.com/jamsinclair/jSquash
+RTen (MIT or Apache-2.0): runs the models below in the browser.
+  https://github.com/robertknight/rten
+MODNet (Apache-2.0): removes the background behind people. Weights stored in 8 bits.
+  https://github.com/ZHKKKe/MODNet
+IS-Net from DIS (Apache-2.0): removes the background behind objects. Weights stored
+  in 8 bits and picture size made adjustable. https://github.com/xuebinqin/DIS
+YuNet (MIT, Copyright (c) 2020 Shiqi Yu): finds faces. Unmodified.
+  https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
 pdf-lib (MIT): https://github.com/Hopding/pdf-lib
 fflate (MIT): https://github.com/101arrowz/fflate
 Unbounded and Onest fonts (SIL Open Font License 1.1)

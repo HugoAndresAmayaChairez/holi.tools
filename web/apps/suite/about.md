@@ -13,6 +13,10 @@ La web nueva de holi.tools, en un solo origen: portada y Holi QR (crear, mis có
 - `/image/` comprime en varios workers: MozJPEG, WebP y AVIF (`@jsquash/*`) y PNG con `crates/wasm/wasm-png`. Las decisiones sin píxeles están en `src/lib/image/plan.ts`.
 - `/metadata/` lee y limpia sin recomprimir: JPG, PNG, WebP, HEIC, AVIF, MP4, MOV, PDF, Office, OpenDocument y MP3. Cada copia limpia se vuelve a leer antes de ofrecerla.
 - Las herramientas que trabajan con una lista de archivos comparten `src/styles/files.css` y `src/scripts/files.ts`.
+- Herramientas sobre la foto (`src/scripts/image/image.ts`): recortar con medidas para redes, tapar, fondo y marca de agua. Orden al exportar: recorte sin fondo, zonas tapadas, marca.
+- Fondo y caras: `vision.worker.ts` corre los modelos de `public/models/` con `crates/wasm/wasm-vision` (RTen, 0.9 MB comprimido). MODNet para personas (6.8 MB), IS-Net para objetos (45.6 MB en dos partes, porque Cloudflare Pages no acepta más de 25 MiB por archivo) y YuNet para caras (0.2 MB). Se descargan solo al usarlos. Si cambia un modelo, cambia el número de su nombre: se guardan un año en caché.
+- `matte.ts` lleva la máscara al tamaño real y quita el color del fondo viejo de los bordes.
+- `/image/id-photo/` hace fotos para documentos. Medidas y geometría en `documents.ts`; al agregar un país, usa solo medidas que publique su autoridad y marca `strict` si no acepta cambios digitales.
 
 ## Idiomas y páginas
 

@@ -79,6 +79,8 @@ importers:
 
   crates/wasm/wasm-qr-svg: {}
 
+  crates/wasm/wasm-vision: {}
+
   local/mcp:
     devDependencies:
       '@holi/engine-qr':
@@ -316,6 +318,9 @@ importers:
       '@holi/wasm-qr-reader':
         specifier: workspace:*
         version: link:../../../crates/wasm/wasm-qr-reader
+      '@holi/wasm-vision':
+        specifier: workspace:*
+        version: link:../../../crates/wasm/wasm-vision
       '@jsquash/avif':
         specifier: ^2.1.1
         version: 2.1.1
