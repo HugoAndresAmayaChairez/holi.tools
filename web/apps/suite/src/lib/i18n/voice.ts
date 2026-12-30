@@ -55,7 +55,7 @@ export const voice = {
   "Con subtítulos": "With subtitles",
   "Texto corrido": "Running text",
   "Páginas web": "Web pages",
-  "Incluir la hora de cada párrafo": "Include the time of each paragraph",
+  "Incluir la hora de cada párrafo": "Add the time of each paragraph",
   "Descargar video": "Download video",
   "Creando video {0}%": "Creating video {0}%",
   "Listo: {0}": "Done: {0}",

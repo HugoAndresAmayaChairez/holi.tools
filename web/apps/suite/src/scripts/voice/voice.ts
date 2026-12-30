@@ -177,7 +177,7 @@ function hear(reply: Reply): void {
   if ("source" in reply) {
     source = reply.source;
     app.toggleAttribute("data-sound", !source.video);
-    if (source.video) $("#picture").style.setProperty("--ratio", String(source.video.width / source.video.height));
+    if (source.video) $("#watch").style.setProperty("--ratio", String(source.video.width / source.video.height));
     if (prefs.out === "video" && !source.video) paintOut();
     const old = file && oldWork(file);
     if (old) {
@@ -358,8 +358,11 @@ function makeRow(id: number): HTMLElement {
     if (player.paused && (player.currentTime < cue.start || player.currentTime >= cue.end)) player.currentTime = cue.start + 0.01;
   });
   box.addEventListener("blur", () => {
-    if (state.cues.some((cue) => cue.id === id) && !textOf(now())) remove(id);
-    else if (rows.has(id)) box.textContent = textOf(now());
+    const cue = now() as Cue | undefined;
+    // A row that was just joined to the one above loses the focus on its way out.
+    if (!cue) return;
+    if (!textOf(cue)) remove(id);
+    else box.textContent = textOf(cue);
   });
   box.addEventListener("paste", (event) => {
     event.preventDefault();

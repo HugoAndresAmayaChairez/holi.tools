@@ -57,6 +57,7 @@
 .looks [value="outline"] span, .looks [value="pop"] span { paint-order: stroke; -webkit-text-stroke: 4px #17151f; }
 .looks [value="box"] span { padding: 3px 8px; border-radius: 5px; background: #17151f; }
 .looks [value="pop"] span { color: #ffd23f; }
+#times-row { gap: 10px; }
 .outs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .outs .tile { align-content: center; gap: 2px; min-height: 62px; }
 .outs small { font-size: 13px; color: #5d596b; }
@@ -81,10 +82,11 @@
 @media (max-width: 760px) {
   .voice .stage { flex-direction: column; padding: 12px; }
   .voice .drop { width: 100%; min-height: 340px; }
-  .watch { position: sticky; top: 0; z-index: 4; flex: none; margin: -12px -12px 0; padding: 12px; background: #dedce6; }
-  .fit { flex: none; height: min(34dvh, 300px); }
+  .watch { flex: none; }
+  .fit { flex: none; height: min(34dvh, 300px, (100vw - 24px) / var(--ratio, 1.78)); }
   .voice[data-sound] .fit { display: none; }
-  #cues { max-height: none; overflow: visible; padding: 6px; }
+  /* The text scrolls by itself, so a long one doesn't push the downloads away. */
+  #cues { max-height: 52dvh; padding: 6px; }
   #cues li { grid-template-columns: 58px minmax(0, 1fr) 36px; }
   #cues .x { opacity: 1; }
   #cues .when { padding-left: 62px; }
