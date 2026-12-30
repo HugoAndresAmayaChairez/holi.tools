@@ -322,10 +322,13 @@ export function readStatement(pages: Word[][]): Statement {
       const amounts = line.words.filter((word) => word.x1 > columns!.left && cents(word.text) !== null);
       const placed: Partial<Record<Column, number>> = {};
       let inside = false;
+      let first = false;
       for (const word of amounts) {
         const column = columnFor(word, columns);
         placed[column] ??= cents(word.text)!;
         if ((column === "out" || column === "in") && ends[column] !== undefined && Math.abs(word.x1 - ends[column]!) < word.size * 0.5) inside = true;
+        // The first amount of a column has only the name of the column to be compared with.
+        if ((column === "out" || column === "in") && ends[column] === undefined && Math.abs(word.x1 - columns[column].x1) < word.size * 2.5) first = true;
       }
       if (!on || !draft) {
         if (!done) continue;
@@ -335,13 +338,13 @@ export function readStatement(pages: Word[][]): Statement {
         continue;
       }
       if (!sure) {
-        if (!inside && (headed || !start)) continue;
+        if (!inside && (headed || !(start || (first && draft.rows.length)))) continue;
         sure = true;
         // The description of the first movement may start a line or two above its amount.
         if (!start) {
-          let first = at;
-          while (first > 0 && at - first < 3 && lines[first].y - lines[first - 1].y < line.size * 2 && !LEGAL.test(lines[first - 1].text) && !lines[first - 1].words.some((word) => cents(word.text) !== null)) first--;
-          loose = lines.slice(first, at).map((one) => one.words.map((word) => word.text).join(" "));
+          let top = at;
+          while (top > 0 && at - top < 3 && lines[top].y - lines[top - 1].y < line.size * 2 && !LEGAL.test(lines[top - 1].text) && !lines[top - 1].words.some((word) => cents(word.text) !== null)) top--;
+          loose = lines.slice(top, at).map((one) => one.words.map((word) => word.text).join(" "));
           if (row) row.text = [row.text, ...loose].join(" ").trim();
           bottom = line.y;
         }
