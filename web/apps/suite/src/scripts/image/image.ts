@@ -4,8 +4,8 @@ import {
   bytes, centred, change, DEFAULTS, dragCrop, flip, formatOf, GOALS, goalOf, names, outputOf, RATIOS, turned, turnRight, UNTOUCHED,
   WHOLE, type Crop, type Edit, type Settings, type Size,
 } from "../../lib/image/plan";
-import { saveFile } from "../../lib/files";
 import { $, bindSeg, el, History, line, store, toast, work } from "../ui";
+import { saveAll, takeFiles } from "../files";
 
 interface Photo {
   id: string;
@@ -520,39 +520,11 @@ frame.addEventListener("keydown", (event) => {
 });
 
 /* ---------- files in and out ---------- */
-document.querySelectorAll<HTMLInputElement>("[data-add]").forEach((input) =>
-  input.addEventListener("change", () => {
-    const files = [...(input.files ?? [])];
-    input.value = "";
-    void add(files);
-  }),
-);
-addEventListener("paste", (event) => {
-  const files = [...(event.clipboardData?.files ?? [])];
-  if (files.length) void add(files);
-});
-const app = $(".app");
-addEventListener("dragover", (event) => {
-  event.preventDefault();
-  app.classList.add("over");
-});
-addEventListener("dragleave", (event) => {
-  if (!event.relatedTarget) app.classList.remove("over");
-});
-addEventListener("drop", (event) => {
-  event.preventDefault();
-  app.classList.remove("over");
-  void add(event.dataTransfer?.files ?? []);
-});
+takeFiles((files) => void add(files));
 
 async function save(all: Photo[]) {
   const named = names(all.map((photo) => ({ name: photo.file.name, format: photo.result!.format })));
-  if (all.length === 1) return saveFile(named[0], all[0].result!.blob);
-  const { zipSync } = await import("fflate");
-  const files: Record<string, Uint8Array> = {};
-  for (const [at, photo] of all.entries()) files[named[at]] = new Uint8Array(await photo.result!.blob.arrayBuffer());
-  // Photos are already compressed: a second pass only costs time.
-  await saveFile("fotos.zip", new Blob([zipSync(files, { level: 0 }) as BlobPart], { type: "application/zip" }));
+  await saveAll(all.map((photo, at) => ({ name: named[at], blob: photo.result!.blob })), "fotos.zip");
 }
 const button = $<HTMLButtonElement>("#export");
 button.addEventListener("click", () => void work(button, "Listo", () => save(ready())));

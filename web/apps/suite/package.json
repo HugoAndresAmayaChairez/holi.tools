@@ -21,7 +21,8 @@
     "@jsquash/jpeg": "^1.6.0",
     "@jsquash/webp": "^1.5.0",
     "astro": "catalog:",
-    "fflate": "^0.8.2"
+    "fflate": "^0.8.2",
+    "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
     "vitest": "catalog:"

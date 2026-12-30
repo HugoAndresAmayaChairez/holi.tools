@@ -1,0 +1,33 @@
+.meta { --ac: #0f7a3d; --soft: #dff2e6; }
+.meta .stage { background: #eeedf3; }
+.start { flex: 1; display: grid; place-items: center; padding: 24px; }
+.meta .drop { min-height: 320px; }
+.report { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: clamp(20px, 3vw, 40px); display: flex; flex-direction: column; gap: 22px; }
+.report header { display: flex; align-items: center; gap: 22px; }
+.report header img { width: 112px; height: 112px; flex: none; object-fit: cover; border-radius: 20px; box-shadow: 0 6px 20px #17151f29; animation: in 0.4s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.report h1 { margin: 0; font-family: var(--display); font-size: clamp(24px, 2.6vw, 38px); font-weight: 800; line-height: 1.12; letter-spacing: -0.035em; text-wrap: balance; }
+.report header p { margin: 8px 0 0; color: #4c485a; overflow-wrap: anywhere; }
+.facts { columns: 2 300px; column-gap: 16px; }
+.fact { break-inside: avoid; margin: 0 0 16px; padding: 18px 20px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px #17151f0f; animation: in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
+.fact h2 { margin: 0 0 12px; display: flex; align-items: center; gap: 11px; font-size: 18px; font-weight: 700; }
+.fact h2 span { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: #eeedf3; }
+.fact.place h2 span { background: #e8442e; }
+.fact.person h2 span { background: #4b3fd0; color: #fff; }
+.fact.date h2 span { background: #ffd23f; }
+.fact dl { margin: 0; display: grid; gap: 10px; }
+.fact dt { font-size: 14px; color: #5d596b; }
+.fact dd { margin: 1px 0 0; font-weight: 600; overflow-wrap: anywhere; white-space: pre-wrap; line-height: 1.4; }
+.fact .map { margin-top: 14px; }
+.fact .map a { width: 100%; }
+.ph .blank { display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #4c485a; }
+.ph small.hot { color: #a5310b; font-weight: 600; }
+.ph small.ok { color: #0b6331; font-weight: 600; }
+#checks:empty::before { content: "Abre un archivo y aquí te diremos qué le quitamos."; font-size: 14px; line-height: 1.45; color: #5d596b; }
+.meta .foot .link { text-align: center; }
+.link:disabled { color: #8b8799; pointer-events: none; }
+@media (max-width: 760px) {
+  .files.meta .stage { height: auto; min-height: 420px; }
+  .report { overflow: visible; }
+  .report header { align-items: flex-start; }
+  .report header img { width: 72px; height: 72px; border-radius: 14px; }
+}

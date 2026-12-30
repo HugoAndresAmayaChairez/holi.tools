@@ -38,8 +38,9 @@ export const TOOLS: Tool[] = [
   {
     id: "metadata",
     name: "Metadata",
-    summary: "Mira qué revela un archivo antes de enviarlo.",
-    keywords: "metadata metadatos exif archivo ubicacion camara privacidad",
+    summary: "Mira qué revela un archivo y descarga una copia limpia.",
+    keywords: "metadata metadatos exif archivo ubicacion gps camara privacidad limpiar quitar autor pdf word video foto",
+    href: "/metadata/",
     color: "#ffffff",
     ink: "#17151f",
     glyph:

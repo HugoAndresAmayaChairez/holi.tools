@@ -8,3 +8,9 @@ La web nueva de holi.tools, en un solo origen: portada y Holi QR (crear, mis có
 - El PDF es vectorial y se escribe en `src/lib/qr/pdf.ts`.
 
 Falta antes de publicar: traducciones, privacidad, sitemap, robots y registro de cambios. Las páginas llevan `noindex`.
+
+## Image y Metadata
+
+- `/image/` comprime en varios workers: MozJPEG, WebP y AVIF (`@jsquash/*`) y PNG con `crates/wasm/wasm-png`. Las decisiones sin píxeles están en `src/lib/image/plan.ts`.
+- `/metadata/` lee y limpia sin recomprimir: JPG, PNG, WebP, HEIC, AVIF, MP4, MOV, PDF, Office, OpenDocument y MP3. Cada copia limpia se vuelve a leer antes de ofrecerla.
+- Las herramientas que trabajan con una lista de archivos comparten `src/styles/files.css` y `src/scripts/files.ts`.
