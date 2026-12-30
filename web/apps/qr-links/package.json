@@ -1,0 +1,23 @@
+{
+  "name": "holi-qr-links",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Keeps editable QR codes and their pages working after the browser is closed.",
+  "scripts": {
+    "assets": "node scripts/fonts.mjs",
+    "dev": "pnpm assets && wrangler d1 migrations apply holi-qr --local && wrangler dev --port 8788",
+    "check": "pnpm assets && wrangler types && tsc --noEmit && wrangler deploy --dry-run",
+    "test": "pnpm assets && vitest run"
+  },
+  "dependencies": {
+    "@holi/qr-live": "workspace:*"
+  },
+  "devDependencies": {
+    "@fontsource-variable/onest": "^5.2.8",
+    "@fontsource-variable/unbounded": "^5.2.8",
+    "typescript": "^5.9.3",
+    "vitest": "catalog:",
+    "wrangler": "^4.128.0"
+  }
+}
