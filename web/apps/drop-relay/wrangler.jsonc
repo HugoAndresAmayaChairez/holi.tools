@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "holi-drop-relay",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": false,
+  // No request logs: they would hold addresses and room names.
+  "observability": { "enabled": false },
+  "vars": {
+    "ORIGINS": "https://holi.tools",
+    // Credentials for the paid relay (TURN) handed out per day. The spending cap.
+    "TURN_PER_DAY": "2000"
+  },
+  // Secrets, only if TURN is wanted: TURN_KEY_ID and TURN_KEY_API_TOKEN.
+  "durable_objects": {
+    "bindings": [
+      { "name": "ROOMS", "class_name": "Room" },
+      { "name": "BUDGET", "class_name": "Budget" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room", "Budget"] }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "4401", "simple": { "limit": 60, "period": 60 } }]
+}

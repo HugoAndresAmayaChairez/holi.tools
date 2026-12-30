@@ -36,6 +36,16 @@ export const TOOLS: Tool[] = [
       '<path d="M4 18l5-7 4 5 3-3 4 5z" fill="currentColor"/><circle cx="16.5" cy="7.5" r="2" fill="currentColor"/>',
   },
   {
+    id: "drop",
+    name: "Drop",
+    summary: "Pasa archivos del celular a la compu, y al revés.",
+    keywords: "drop pasar enviar mandar compartir transferir archivos fotos videos celular telefono compu computadora airdrop texto enlace",
+    href: "/drop/",
+    color: "#0b63b5",
+    ink: "#ffffff",
+    glyph: '<path d="M20 4 3.500 10.500l6.200 2.300z M20 4l-6.500 16.500-2.500-6.400z" fill="currentColor"/>',
+  },
+  {
     id: "metadata",
     name: "Metadata",
     summary: "Mira qué revela un archivo y descarga una copia limpia.",

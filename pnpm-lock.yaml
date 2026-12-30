@@ -61,7 +61,7 @@ importers:
         version: 8.50.0(eslint@9.39.2(jiti@1.21.7))(typescript@5.9.3)
       wrangler:
         specifier: ^4.128.0
-        version: 4.128.0
+        version: 4.128.0(@cloudflare/workers-types@5.20261227.1)
 
   crates/wasm/wasm-core: {}
 
@@ -147,6 +147,18 @@ importers:
       vitest:
         specifier: 'catalog:'
         version: 4.0.16(@types/node@22.20.1)(jiti@1.21.7)(yaml@2.8.2)
+
+  web/apps/drop-relay:
+    devDependencies:
+      '@cloudflare/workers-types':
+        specifier: ^5.20261106.1
+        version: 5.20261227.1
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+      wrangler:
+        specifier: ^4.128.0
+        version: 4.128.0(@cloudflare/workers-types@5.20261227.1)
 
   web/apps/image:
     dependencies:
@@ -325,6 +337,12 @@ importers:
       '@jsquash/webp':
         specifier: ^1.5.0
         version: 1.5.0
+      '@trystero-p2p/nostr':
+        specifier: 0.27.0
+        version: 0.27.0
+      '@trystero-p2p/ws-relay':
+        specifier: 0.27.0
+        version: 0.27.0(ws@8.21.0)
       astro:
         specifier: 'catalog:'
         version: 4.16.19(@types/node@25.0.9)(rollup@4.53.5)(typescript@5.9.3)
@@ -693,6 +711,9 @@ packages:
     engines: {node: '>=16'}
     cpu: [x64]
     os: [win32]
+
+  '@cloudflare/workers-types@5.20261227.1':
+    resolution: {integrity: sha512-IOfKM+ZSuVV98MrvvPOaHxArNLGr253KD8hLmrYJhBiiWKYydffJpN18qr78mxt16g0nEQ2djrYM27gRppFDBA==}
 
   '@codemirror/autocomplete@6.20.0':
     resolution: {integrity: sha512-bOwvTOIJcG5FVo5gUUupiwYh8MioPLQ4UcqbcRf7UQ98X90tCa9E1kZ3Z7tqwpZxYyOvh1YTYbmZE9RTfTp5hg==}
@@ -1917,8 +1938,25 @@ packages:
   '@trystero-p2p/core@0.25.4':
     resolution: {integrity: sha512-ehvSL1FqW962XyEctXngeDF/IOM1bWmfCKBNR4vwmVa0JGfM0+dlY4TEzSEGghYp3qqGCrpFIVTxdvlBUGVO6Q==}
 
+  '@trystero-p2p/core@0.27.0':
+    resolution: {integrity: sha512-8e85VEYLMOUSwBZDr9D+StbMrRYQRWn1egWvgdqHG1OwO//eZEwG9CvslY60D+Yqnq8XhkDobuIdXdBjNu/gnA==}
+    engines: {node: '>=22'}
+
   '@trystero-p2p/nostr@0.25.4':
     resolution: {integrity: sha512-QDox1VVHl0ro/CLfQVUtMS9EQbtJhQM7CCsO4SGv9KrPBT+x3bmOqQ4Y6iugsLzQ6sW+a2cwUTxjDRz/BywqMg==}
+
+  '@trystero-p2p/nostr@0.27.0':
+    resolution: {integrity: sha512-ZkuF64wCwtibGVnKzhrJXsq7DbrT/yNbaeUT9/hUcVZ1SiDAbjSQ5KzJh1lNgnUTKvSG00dqO4hNPbf4KuLuAw==}
+    engines: {node: '>=22'}
+
+  '@trystero-p2p/ws-relay@0.27.0':
+    resolution: {integrity: sha512-mUj8kkQE9xLB4wQWx4h8MMTFKR5/llLqWzU51Wun9Bp+hLN4ethe31lDLgN6foJW8maMzAX/5dWXpaefSVOPHQ==}
+    engines: {node: '>=22'}
+    peerDependencies:
+      ws: ^8.0.0
+    peerDependenciesMeta:
+      ws:
+        optional: true
 
   '@types/babel__core@7.20.5':
     resolution: {integrity: sha512-qoQprZvz5wQFJwMDqeseRXWv3rqMvhgpbXFfVyWhbx9X47POIA6i/+dXefEmZKoAgOaTdaIgNSMqMIU61yRyzA==}
@@ -4403,6 +4441,8 @@ snapshots:
   '@cloudflare/workerd-windows-64@1.20260831.1':
     optional: true
 
+  '@cloudflare/workers-types@5.20261227.1': {}
+
   '@codemirror/autocomplete@6.20.0':
     dependencies:
       '@codemirror/language': 6.12.1
@@ -5299,10 +5339,23 @@ snapshots:
 
   '@trystero-p2p/core@0.25.4': {}
 
+  '@trystero-p2p/core@0.27.0': {}
+
   '@trystero-p2p/nostr@0.25.4':
     dependencies:
       '@noble/secp256k1': 3.2.0
       '@trystero-p2p/core': 0.25.4
+
+  '@trystero-p2p/nostr@0.27.0':
+    dependencies:
+      '@noble/secp256k1': 3.2.0
+      '@trystero-p2p/core': 0.27.0
+
+  '@trystero-p2p/ws-relay@0.27.0(ws@8.21.0)':
+    dependencies:
+      '@trystero-p2p/core': 0.27.0
+    optionalDependencies:
+      ws: 8.21.0
 
   '@types/babel__core@7.20.5':
     dependencies:
@@ -7990,7 +8043,7 @@ snapshots:
       '@cloudflare/workerd-linux-arm64': 1.20260831.1
       '@cloudflare/workerd-windows-64': 1.20260831.1
 
-  wrangler@4.128.0:
+  wrangler@4.128.0(@cloudflare/workers-types@5.20261227.1):
     dependencies:
       '@cloudflare/kv-asset-handler': 0.5.0
       '@cloudflare/unenv-preset': 2.16.1(unenv@2.0.0-rc.24)(workerd@1.20260831.1)
@@ -8001,6 +8054,7 @@ snapshots:
       unenv: 2.0.0-rc.24
       workerd: 1.20260831.1
     optionalDependencies:
+      '@cloudflare/workers-types': 5.20261227.1
       fsevents: 2.3.3
     transitivePeerDependencies:
       - bufferutil

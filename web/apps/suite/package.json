@@ -20,6 +20,8 @@
     "@jsquash/avif": "^2.1.1",
     "@jsquash/jpeg": "^1.6.0",
     "@jsquash/webp": "^1.5.0",
+    "@trystero-p2p/nostr": "0.27.0",
+    "@trystero-p2p/ws-relay": "0.27.0",
     "astro": "catalog:",
     "fflate": "^0.8.2",
     "pdf-lib": "^1.17.1"
