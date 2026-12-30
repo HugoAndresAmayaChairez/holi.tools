@@ -1,4 +1,5 @@
 import { drawPhoto } from "./draw";
+import { openPhoto } from "./open";
 import { colorsOf, formatOf, MIME, outputOf, underWeight, type Edit, type Encoded, type Settings, type Size } from "./plan";
 
 export interface Job {
@@ -62,7 +63,7 @@ async function run({ id, file, edit, settings, before }: Job): Promise<Reply> {
     open?.photo.close();
     open = null;
     try {
-      open = { file, photo: await createImageBitmap(file, { imageOrientation: "from-image" }) };
+      open = { file, photo: await openPhoto(file) };
     } catch {
       return { id, error: "open" };
     }

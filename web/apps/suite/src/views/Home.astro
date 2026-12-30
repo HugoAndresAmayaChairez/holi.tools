@@ -1,0 +1,78 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import { TOOLS } from "../lib/tools";
+import { DONATE, LANGS, pathOf, REPORT } from "../lib/site";
+import "../styles/home.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+---
+
+<Base lang={lang} page="home" ground="#ffd23f">
+  <div class="home">
+    <header>
+      <h1 class="u">{t("Herramientas gratis, de verdad")}</h1>
+      <nav class="corner" aria-label={t("Más sobre Holi")}>
+        {LANGS.filter((item) => item.id !== lang).map((item) => <a href={pathOf("home", item.id)} class="plain" lang={item.id} hreflang={item.id} data-lang={item.id}>{item.name}</a>)}
+        <a href={DONATE} class="key donate">{t("Donar")}</a>
+      </nav>
+    </header>
+    <main style="display:contents">
+      <div class="hero"><svg viewBox="-10 -16 1202 484" role="img" aria-label="holi" class="word" id="word">
+
+  <g class="l"><path d="M0 0H130V150C158 124 196 110 238 110C336 110 400 176 400 280V460H270V300C270 254 246 228 204 228C158 228 130 258 130 306V460H0Z" fill="#e8442e"></path><circle class="sun" cx="222" cy="286" r="22" fill="#fff3c4"></circle><path d="M130 460V372L172 326 206 362 232 338 270 376V460Z" fill="#8d1f14"></path></g>
+
+  <g class="l" style="animation-delay: 80ms"><circle cx="630" cy="285" r="180" fill="#4b3fd0"></circle><g class="lid"><ellipse cx="630" cy="285" rx="108" ry="108" fill="#fff"></ellipse><g id="pupil"><circle cx="630" cy="285" r="50" fill="#17151f"></circle><circle cx="648" cy="266" r="14" fill="#fff"></circle></g></g></g>
+
+  <g class="l" style="animation-delay: 160ms"><rect x="862" y="0" width="130" height="460" fill="#0f7a3d"></rect><g fill="#d8f5c8">
+      <rect class="ln" x="884" y="40" width="64" height="11" style="animation-delay:0ms"></rect>
+      <rect class="ln" x="884" y="74" width="86" height="11" style="animation-delay:55ms"></rect>
+      <rect class="ln" x="884" y="100" width="86" height="11" style="animation-delay:110ms"></rect>
+      <rect class="ln" x="884" y="126" width="58" height="11" style="animation-delay:165ms"></rect>
+      <rect class="ln" x="884" y="166" width="86" height="11" style="animation-delay:220ms"></rect>
+      <rect class="ln" x="884" y="192" width="86" height="11" style="animation-delay:275ms"></rect>
+      <rect class="ln" x="884" y="218" width="40" height="11" style="animation-delay:330ms"></rect></g></g>
+
+  <g class="l" style="animation-delay: 240ms"><rect x="1050" y="150" width="130" height="310" fill="#17151f"></rect><g class="dot"><circle cx="1115" cy="62" r="62" fill="#ff7fb2"></circle><path d="M1115 28v68M1081 62h68M1091 38l48 48M1139 38l-48 48" stroke="#17151f" stroke-width="9" stroke-linecap="round"></path></g></g></svg></div>
+      <section class="finder" aria-label={t("Herramientas")}>
+        <input class="find" id="find" type="search" autocomplete="off" aria-label={t("Buscar una herramienta")} placeholder={t("¿Qué necesitas? Prueba «etiquetas»")} />
+        <nav class="tools" aria-label={t("Lista de herramientas")}>
+          {
+            TOOLS.map((tool) => {
+              const Tag = tool.page ? "a" : "div";
+              return (
+                <Tag class:list={["card", { soon: !tool.page }]} href={tool.page && pathOf(tool.page, lang)} data-tool={tool.id} style={`background:${tool.color};color:${tool.ink};--ink:${tool.ink}`}>
+                  <span>
+                    <span class="u">{tool.name}</span>
+                    <svg aria-hidden="true" width="40" height="40" viewBox="2 2 20 20"><Fragment set:html={tool.glyph} /></svg>
+                  </span>
+                  {!tool.page && <em>{t("En camino")}</em>}
+                  <span>{t(tool.summary)}</span>
+                </Tag>
+              );
+            })
+          }
+          <a href={REPORT} class="card" style="background:#17151f;color:#fff;--ink:#fff">
+            <span><span class="u">{t("¿Falta una?")}</span></span>
+            <span>{t("Propón la próxima herramienta.")}</span>
+          </a>
+        </nav>
+      </section>
+    </main>
+    <footer>
+      {t("Sin registro, sin anuncios y sin marca de agua. Las herramientas trabajan en tu equipo.")}
+      <nav>
+      <a href={pathOf("privacy", lang)}>{t("Privacidad")}</a>
+      <a href={pathOf("news", lang)}>{t("Novedades")}</a>
+      <a href={REPORT}>{t("Reportar un problema")}</a>
+      </nav>
+    </footer>
+  </div>
+</Base>
+<script>
+  import "../scripts/home";
+</script>

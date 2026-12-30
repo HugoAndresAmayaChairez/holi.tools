@@ -1,3 +1,4 @@
+import { t } from "../lib/i18n";
 /** Small DOM helpers shared by the workspaces. */
 export const $ = <T extends Element = HTMLElement>(selector: string, root: ParentNode = document): T => {
   const found = root.querySelector<T>(selector);
@@ -87,7 +88,7 @@ export async function work(button: HTMLButtonElement, done: string, job: () => P
   const label = $("span", button);
   const before = label.textContent ?? "";
   button.dataset.state = "run";
-  label.textContent = "Preparando…";
+  label.textContent = t("Preparando…");
   try {
     await job();
     button.dataset.state = "ok";
@@ -95,11 +96,11 @@ export async function work(button: HTMLButtonElement, done: string, job: () => P
   } catch (error) {
     console.error(error);
     button.dataset.state = "bad";
-    label.textContent = "No se pudo, intenta de nuevo";
+    label.textContent = t("No se pudo, intenta de nuevo");
   }
   setTimeout(() => {
     delete button.dataset.state;
-    if ([done, "No se pudo, intenta de nuevo"].includes(label.textContent ?? "")) label.textContent = before;
+    if ([done, t("No se pudo, intenta de nuevo")].includes(label.textContent ?? "")) label.textContent = before;
     button.dispatchEvent(new CustomEvent("settled"));
   }, 1800);
 }

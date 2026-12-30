@@ -1,13 +1,14 @@
+import { LOCALE, t } from "../i18n";
 import { ascii, note, notePlace, starts, text, viewOf, when, type Entry, type Group } from "./bytes";
 
 const TAGS: Record<number, [Group, string]> = {
-  0x010e: ["other", "Descripción"], 0x010f: ["device", "Marca"], 0x0110: ["device", "Modelo"], 0x0131: ["device", "Programa"],
-  0x0132: ["date", "Modificada"], 0x013b: ["person", "Autor"], 0x8298: ["person", "Derechos"],
-  0x9003: ["date", "Tomada"], 0x9004: ["date", "Digitalizada"], 0x9011: ["date", "Zona horaria"], 0x9286: ["other", "Comentario"],
-  0xa420: ["device", "Identificador único"], 0xa430: ["person", "Dueño de la cámara"], 0xa431: ["device", "Número de serie"],
-  0xa433: ["device", "Marca del lente"], 0xa434: ["device", "Lente"], 0xa435: ["device", "Serie del lente"],
-  0x829a: ["other", "Exposición"], 0x829d: ["other", "Apertura"], 0x8827: ["other", "ISO"], 0x920a: ["other", "Distancia focal"],
-  0x9c9b: ["other", "Título"], 0x9c9c: ["other", "Comentario"], 0x9c9d: ["person", "Autor"], 0x9c9e: ["other", "Palabras clave"], 0x9c9f: ["other", "Asunto"],
+  0x010e: ["other", t("Descripción")], 0x010f: ["device", t("Marca")], 0x0110: ["device", t("Modelo")], 0x0131: ["device", t("Programa")],
+  0x0132: ["date", t("Modificada")], 0x013b: ["person", t("Autor")], 0x8298: ["person", t("Derechos")],
+  0x9003: ["date", t("Tomada")], 0x9004: ["date", t("Digitalizada")], 0x9011: ["date", t("Zona horaria")], 0x9286: ["other", t("Comentario")],
+  0xa420: ["device", t("Identificador único")], 0xa430: ["person", t("Dueño de la cámara")], 0xa431: ["device", t("Número de serie")],
+  0xa433: ["device", t("Marca del lente")], 0xa434: ["device", t("Lente")], 0xa435: ["device", t("Serie del lente")],
+  0x829a: ["other", t("Exposición")], 0x829d: ["other", t("Apertura")], 0x8827: ["other", t("ISO")], 0x920a: ["other", t("Distancia focal")],
+  0x9c9b: ["other", t("Título")], 0x9c9c: ["other", t("Comentario")], 0x9c9d: ["person", t("Autor")], 0x9c9e: ["other", t("Palabras clave")], 0x9c9f: ["other", t("Asunto")],
 };
 const SIZES = [0, 1, 1, 2, 4, 8, 1, 1, 2, 4, 8, 4, 8];
 
@@ -67,7 +68,7 @@ export function readExif(tiff: Uint8Array, entries: Entry[]): number {
   const main = table(view.getUint32(4, little));
   const inner = main.fields.has(0x8769) ? table(number(main.fields.get(0x8769)!)).fields : new Map<number, Field>();
   for (const [tag, field] of [...main.fields, ...inner]) if (TAGS[tag]) say(tag, field);
-  if (inner.has(0x927c)) note(entries, "device", "Datos propios del fabricante", `${inner.get(0x927c)!.size.toLocaleString("es-MX")} bytes sin descifrar`);
+  if (inner.has(0x927c)) note(entries, "device", t("Datos propios del fabricante"), t("{0} bytes sin descifrar", inner.get(0x927c)!.size.toLocaleString(LOCALE)));
 
   const place = main.fields.get(0x8825);
   if (place) {
@@ -80,16 +81,16 @@ export function readExif(tiff: Uint8Array, entries: Entry[]): number {
       const value = number(field) + number(field, 1) / 60 + (Number.isFinite(seconds) ? seconds : 0) / 3600;
       return mark && /[SW]/i.test(words(mark)) ? -value : value;
     };
-    notePlace(entries, "Coordenadas", degrees(2), degrees(4));
+    notePlace(entries, t("Coordenadas"), degrees(2), degrees(4));
     const height = gps.get(6);
     if (height && Number.isFinite(number(height))) {
       const below = gps.get(5) && number(gps.get(5)!) === 1;
-      note(entries, "place", "Altura", `${below ? "-" : ""}${Math.round(number(height))} m`);
+      note(entries, "place", t("Altura"), `${below ? "-" : ""}${Math.round(number(height))} m`);
     }
     const day = gps.get(0x1d);
-    if (day) note(entries, "date", "Fecha del GPS", when(words(day)));
+    if (day) note(entries, "date", t("Fecha del GPS"), when(words(day)));
   }
-  if (main.next && table(main.next).fields.has(0x0201)) note(entries, "other", "Miniatura", "Una copia pequeña de la foto, a veces de antes de recortarla");
+  if (main.next && table(main.next).fields.has(0x0201)) note(entries, "other", t("Miniatura"), t("Una copia pequeña de la foto, a veces de antes de recortarla"));
   const turn = main.fields.get(0x0112);
   const orientation = turn ? number(turn) : 1;
   return orientation >= 1 && orientation <= 8 ? orientation : 1;
@@ -101,12 +102,12 @@ export function uprightExif(orientation: number): Uint8Array {
 }
 
 const XMP: [string, Group, string][] = [
-  ["dc:creator", "person", "Autor"], ["dc:rights", "person", "Derechos"], ["photoshop:Credit", "person", "Crédito"], ["photoshop:AuthorsPosition", "person", "Puesto"],
-  ["xmpRights:Owner", "person", "Dueño"], ["photoshop:City", "place", "Ciudad"], ["photoshop:State", "place", "Estado"],
-  ["photoshop:Country", "place", "País"], ["Iptc4xmpCore:Location", "place", "Lugar"], ["xmp:CreateDate", "date", "Creado"],
-  ["xmp:ModifyDate", "date", "Modificado"], ["photoshop:DateCreated", "date", "Creado"], ["xmp:CreatorTool", "device", "Programa"],
-  ["pdf:Producer", "device", "Generado con"], ["aux:SerialNumber", "device", "Número de serie"], ["aux:Lens", "device", "Lente"],
-  ["dc:title", "other", "Título"], ["dc:description", "other", "Descripción"], ["dc:subject", "other", "Palabras clave"], ["pdf:Keywords", "other", "Palabras clave"],
+  ["dc:creator", "person", t("Autor")], ["dc:rights", "person", t("Derechos")], ["photoshop:Credit", "person", t("Crédito")], ["photoshop:AuthorsPosition", "person", t("Puesto")],
+  ["xmpRights:Owner", "person", t("Dueño")], ["photoshop:City", "place", t("Ciudad")], ["photoshop:State", "place", t("Estado")],
+  ["photoshop:Country", "place", t("País")], ["Iptc4xmpCore:Location", "place", t("Lugar")], ["xmp:CreateDate", "date", t("Creado")],
+  ["xmp:ModifyDate", "date", t("Modificado")], ["photoshop:DateCreated", "date", t("Creado")], ["xmp:CreatorTool", "device", t("Programa")],
+  ["pdf:Producer", "device", t("Generado con")], ["aux:SerialNumber", "device", t("Número de serie")], ["aux:Lens", "device", t("Lente")],
+  ["dc:title", "other", t("Título")], ["dc:description", "other", t("Descripción")], ["dc:subject", "other", t("Palabras clave")], ["pdf:Keywords", "other", t("Palabras clave")],
 ];
 const plainXml = (value: string): string =>
   value.replace(/<\/rdf:li>\s*<rdf:li[^>]*>/g, ", ").replace(/<[^>]*>/g, "").replace(/&(lt|gt|quot|apos|amp|#\d+|#x[\da-f]+);/gi, (_, code: string) => {
@@ -131,16 +132,16 @@ export function readXmp(xml: string, entries: Entry[]): void {
     const [, degrees, minutes, side] = /^(\d+),([\d.]+)(?:,[\d.]+)?([NSEW])$/i.exec(value) ?? [];
     return degrees ? (Number(degrees) + Number(minutes) / 60) * (/[SW]/i.test(side) ? -1 : 1) : NaN;
   };
-  notePlace(entries, "Coordenadas", angle(field(xml, "exif:GPSLatitude")), angle(field(xml, "exif:GPSLongitude")));
-  if (/trainedAlgorithmicMedia/i.test(xml)) note(entries, "other", "Hecha con IA", "El archivo dice que la generó una IA");
+  notePlace(entries, t("Coordenadas"), angle(field(xml, "exif:GPSLatitude")), angle(field(xml, "exif:GPSLongitude")));
+  if (/trainedAlgorithmicMedia/i.test(xml)) note(entries, "other", t("Hecha con IA"), t("El archivo dice que la generó una IA"));
   const steps = xml.match(/stEvt:action/g)?.length ?? 0;
-  if (steps) note(entries, "other", "Historial de edición", `${steps} pasos guardados`);
+  if (steps) note(entries, "other", t("Historial de edición"), t("{0} pasos guardados", steps));
 }
 
 const IPTC: Record<number, [Group, string]> = {
-  5: ["other", "Título"], 25: ["other", "Palabra clave"], 55: ["date", "Fecha"], 80: ["person", "Autor"], 85: ["person", "Puesto"],
-  90: ["place", "Ciudad"], 92: ["place", "Lugar"], 95: ["place", "Estado"], 101: ["place", "País"], 110: ["person", "Crédito"],
-  116: ["person", "Derechos"], 120: ["other", "Descripción"], 122: ["person", "Redacción"],
+  5: ["other", t("Título")], 25: ["other", t("Palabra clave")], 55: ["date", t("Fecha")], 80: ["person", t("Autor")], 85: ["person", t("Puesto")],
+  90: ["place", t("Ciudad")], 92: ["place", t("Lugar")], 95: ["place", t("Estado")], 101: ["place", t("País")], 110: ["person", t("Crédito")],
+  116: ["person", t("Derechos")], 120: ["other", t("Descripción")], 122: ["person", t("Redacción")],
 };
 /** The press fields that Photoshop writes in a JPEG. */
 export function readIptc(bytes: Uint8Array, entries: Entry[]): void {

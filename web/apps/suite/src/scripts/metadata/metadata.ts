@@ -1,3 +1,4 @@
+import { count, LANG, t } from "../../lib/i18n";
 import type { Entry, Group, Report } from "../../lib/metadata/bytes";
 import { bytes } from "../../lib/image/plan";
 import { saveFile } from "../../lib/files";
@@ -15,37 +16,37 @@ let picked = "";
 let renamed = false;
 
 const GROUPS: Record<Group, { name: string; icon: string }> = {
-  place: { name: "Lugar", icon: "M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" },
-  person: { name: "Personas", icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
-  date: { name: "Fechas", icon: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4" },
-  device: { name: "Equipo y programas", icon: "M7 3h10v18H7zM11 18h2" },
-  other: { name: "Otros datos", icon: "M5 6h14M5 12h14M5 18h9" },
+  place: { name: t("Lugar"), icon: "M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21zM12 12a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" },
+  person: { name: t("Personas"), icon: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" },
+  date: { name: t("Fechas"), icon: "M5 6h14v14H5zM5 10h14M9 3v4M15 3v4" },
+  device: { name: t("Equipo y programas"), icon: "M7 3h10v18H7zM11 18h2" },
+  other: { name: t("Otros datos"), icon: "M5 6h14M5 12h14M5 18h9" },
 };
 const ORDER: Group[] = ["place", "person", "date", "device", "other"];
 const has = (item: Item, group: Group) => !!item.report?.entries.some((entry) => entry.group === group);
 
 function headline(item: Item): string {
   const { report } = item;
-  if (!report) return "Revisando…";
-  if (!report.kind || (!report.entries.length && !report.clean)) return "No pudimos revisarlo";
-  if (!report.entries.length) return "No encontramos datos ocultos";
+  if (!report) return t("Revisando…");
+  if (!report.kind || (!report.entries.length && !report.clean)) return t("No pudimos revisarlo");
+  if (!report.entries.length) return t("No encontramos datos ocultos");
   const place = has(item, "place");
   const person = has(item, "person");
-  if (place && person) return "Dice dónde se hizo y quién lo hizo";
-  if (place) return "Dice dónde se hizo";
-  if (person) return "Dice quién lo hizo";
-  if (has(item, "date")) return "Dice cuándo se hizo";
-  if (has(item, "device")) return "Dice con qué se hizo";
-  return "Guarda algunos datos extra";
+  if (place && person) return t("Dice dónde se hizo y quién lo hizo");
+  if (place) return t("Dice dónde se hizo");
+  if (person) return t("Dice quién lo hizo");
+  if (has(item, "date")) return t("Dice cuándo se hizo");
+  if (has(item, "device")) return t("Dice con qué se hizo");
+  return t("Guarda algunos datos extra");
 }
 function short(item: Item): [string, string] {
   const { report } = item;
-  if (!report) return ["Revisando…", ""];
-  if (!report.kind || (!report.entries.length && !report.clean)) return ["No se pudo revisar", ""];
-  const count = report.entries.length;
-  if (!count) return ["Sin datos ocultos", "ok"];
-  const words = `${count} ${count === 1 ? "dato" : "datos"}`;
-  return has(item, "place") ? [`${words}, con ubicación`, "hot"] : [words, ""];
+  if (!report) return [t("Revisando…"), ""];
+  if (!report.kind || (!report.entries.length && !report.clean)) return [t("No se pudo revisar"), ""];
+  const found = report.entries.length;
+  if (!found) return [t("Sin datos ocultos"), "ok"];
+  const words = count(found, "{0} dato", "{0} datos");
+  return has(item, "place") ? [t("{0}, con ubicación", words), "hot"] : [words, ""];
 }
 
 /* ---------- reading, one file after another ---------- */
@@ -56,13 +57,16 @@ function next() {
   if (busy || !item) return;
   busy = item.id;
   if (!worker) {
-    worker = new Worker(new URL("../../lib/metadata/inspect.worker.ts", import.meta.url), { type: "module" });
+    // The worker takes its language from its name, which the bundler wants written out.
+    worker = LANG === "en"
+      ? new Worker(new URL("../../lib/metadata/inspect.worker.ts", import.meta.url), { type: "module", name: "en" })
+      : new Worker(new URL("../../lib/metadata/inspect.worker.ts", import.meta.url), { type: "module", name: "es" });
     worker.onmessage = ({ data }: MessageEvent<{ id: string; report: Report & { left: Entry[] } }>) => done(data.id, data.report);
     worker.onerror = (event) => {
       console.error(event.message);
       worker?.terminate();
       worker = null;
-      done(busy, { kind: "", entries: [], clean: null, left: [], note: "Este archivo es demasiado grande para la memoria del navegador." });
+      done(busy, { kind: "", entries: [], clean: null, left: [], note: t("Este archivo es demasiado grande para la memoria del navegador.") });
     };
   }
   worker.postMessage({ id: item.id, file: item.file });
@@ -100,7 +104,7 @@ function drawList() {
   $("#list").replaceChildren(
     ...items.map((item) => {
       const [words, tone] = short(item);
-      const remove = el("button", { type: "button", class: "x", "aria-label": `Quitar ${item.file.name}`, onclick: () => {
+      const remove = el("button", { type: "button", class: "x", "aria-label": t("Quitar {0}", item.file.name), onclick: () => {
         const at = items.indexOf(item);
         items = items.filter((one) => one !== item);
         if (picked === item.id) picked = items[Math.min(at, items.length - 1)]?.id ?? "";
@@ -146,7 +150,7 @@ function drawReport(item: Item | undefined) {
         at && el("div", { class: "map" }, el("a", {
           class: "quiet", target: "_blank", rel: "noopener noreferrer",
           href: `https://www.openstreetmap.org/?mlat=${at[0]}&mlon=${at[1]}#map=16/${at[0]}/${at[1]}`,
-        }, "Ver en OpenStreetMap")),
+        }, t("Ver en OpenStreetMap"))),
       ),
     ];
   });
@@ -163,14 +167,14 @@ function drawChecks(item: Item | undefined) {
   const row = (state: string, words: string) => el("div", { class: "check", "data-state": state }, line((state === "ok" ? OK : NO), 22), el("span", {}, words));
   const rows: HTMLElement[] = [];
   const report = item?.report;
-  if (item && !report) rows.push(row("wait", "Leyendo el archivo…"));
+  if (item && !report) rows.push(row("wait", t("Leyendo el archivo…")));
   else if (report?.clean) {
-    const count = report.entries.length;
-    rows.push(row("ok", count ? `${count === 1 ? "Quitamos 1 dato" : `Quitamos ${count} datos`}` : "No había nada que quitar"));
-    rows.push(report.left.length ? row("bad", `Quedan ${report.left.length} datos que no pudimos quitar`) : row("ok", "Volvimos a leer la copia y ya no los tiene"));
-    rows.push(row("ok", "Misma calidad: no se vuelve a comprimir"));
+    const found = report.entries.length;
+    rows.push(row("ok", found ? count(found, "Quitamos {0} dato", "Quitamos {0} datos") : t("No había nada que quitar")));
+    rows.push(report.left.length ? row("bad", t("Quedan {0} datos que no pudimos quitar", report.left.length)) : row("ok", t("Volvimos a leer la copia y ya no los tiene")));
+    rows.push(row("ok", t("Misma calidad: no se vuelve a comprimir")));
     if (report.note) rows.push(row("bad", report.note));
-  } else if (report) rows.push(row("bad", report.note ?? "No podemos hacer una copia limpia de este archivo"));
+  } else if (report) rows.push(row("bad", report.note ?? t("No podemos hacer una copia limpia de este archivo")));
   $("#checks").replaceChildren(...rows);
 }
 function draw() {
@@ -189,7 +193,7 @@ function draw() {
   const button = $<HTMLButtonElement>("#export");
   if (button.dataset.state) return;
   button.disabled = waiting || !ready.length;
-  $("span", button).textContent = ready.length > 1 ? `Descargar ${ready.length} copias` : "Descargar copia limpia";
+  $("span", button).textContent = ready.length > 1 ? t("Descargar {0} copias", ready.length) : t("Descargar copia limpia");
 }
 
 /* ---------- saving ---------- */
@@ -197,7 +201,7 @@ function named(list: Item[]): { name: string; blob: Blob }[] {
   const used = new Set<string>();
   return list.map((item, at) => {
     const end = extension(item.file.name);
-    const base = renamed ? `archivo-${at + 1}` : `${item.file.name.replace(/\.[^.]{1,5}$/, "")}-limpio`;
+    const base = renamed ? t("archivo-{0}", at + 1) : t("{0}-limpio", item.file.name.replace(/\.[^.]{1,5}$/, ""));
     let name = end ? `${base}.${end}` : base;
     for (let copy = 2; used.has(name.toLowerCase()); copy++) name = end ? `${base}-${copy}.${end}` : `${base}-${copy}`;
     used.add(name.toLowerCase());
@@ -210,7 +214,7 @@ const cell = (value: string) => {
   return `"${safe.replace(/"/g, '""')}"`;
 };
 const button = $<HTMLButtonElement>("#export");
-button.addEventListener("click", () => void work(button, "Listo", () => saveAll(named(cleanable()), "copias-limpias.zip")));
+button.addEventListener("click", () => void work(button, t("Listo"), () => saveAll(named(cleanable()), `${t("copias-limpias")}.zip`)));
 button.addEventListener("settled", draw);
 $("#one").addEventListener("click", async () => {
   const item = cleanable().find((one) => one.id === picked);
@@ -219,18 +223,18 @@ $("#one").addEventListener("click", async () => {
     await saveAll(named([item]), "");
   } catch (error) {
     console.error(error);
-    toast("No se pudo descargar la copia.");
+    toast(t("No se pudo descargar la copia."));
   }
 });
 $("#csv").addEventListener("click", async () => {
   const rows = items.flatMap((item) => (item.report?.entries ?? []).map((entry) => [item.file.name, GROUPS[entry.group].name, entry.name, entry.value]));
-  const text = [["Archivo", "Tipo", "Dato", "Valor"], ...rows].map((row) => row.map(cell).join(",")).join("\r\n");
+  const text = [[t("Archivo"), t("Tipo"), t("Dato"), t("Valor")], ...rows].map((row) => row.map(cell).join(",")).join("\r\n");
   try {
     // The mark at the start makes Excel read the accents.
-    await saveFile("informe-metadatos.csv", new Blob(["\uFEFF", text], { type: "text/csv" }));
+    await saveFile(`${t("informe-metadatos")}.csv`, new Blob(["\uFEFF", text], { type: "text/csv" }));
   } catch (error) {
     console.error(error);
-    toast("No se pudo descargar el informe.");
+    toast(t("No se pudo descargar el informe."));
   }
 });
 $("#empty").addEventListener("click", () => {
@@ -238,7 +242,7 @@ $("#empty").addEventListener("click", () => {
   items = [];
   picked = "";
   draw();
-  toast("Lista vacía", { name: "Deshacer", run: () => { items = before; picked = before[0].id; draw(); next(); } });
+  toast(t("Lista vacía"), { name: t("Deshacer"), run: () => { items = before; picked = before[0].id; draw(); next(); } });
 });
 bindToggle("rename", (on) => { renamed = on; });
 takeFiles(add);

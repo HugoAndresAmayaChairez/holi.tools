@@ -1,0 +1,65 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Seg from "../components/Seg.astro";
+import Icon from "../components/Icon.astro";
+import ToolBar from "../components/ToolBar.astro";
+import "../styles/work.css";
+import "../styles/qr.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+---
+
+<Base lang={lang} page="bulk">
+  <div class="app">
+    <ToolBar lang={lang} tool="qr" page="bulk" history />
+    <aside class="panel left" aria-label={t("Datos")}>
+      <div class="sec grow" style="border:0">
+        <h2>{t("Lista")} <span class="v" id="count"></span></h2>
+        <p class="note">{t("Un código por línea: nombre, coma y contenido. También puedes pegar desde Excel.")}</p>
+        <label class="field grow">{t("Datos")}<textarea id="list" spellcheck="false"></textarea></label>
+        <p class="note danger" id="problem" role="status" hidden></p>
+        <label class="quiet">{t("Abrir archivo CSV")}<input type="file" id="file" accept=".csv,.txt,.tsv,text/csv,text/plain" aria-label={t("Abrir archivo CSV")} /></label>
+      </div>
+    </aside>
+    <main class="stage" aria-label={t("Hoja de etiquetas")}>
+      <h1 class="sr">{t("Crear códigos QR en lote")}</h1>
+      <div class="view sheet-view" style="place-items:start center"><div class="sheet" id="sheet"></div></div>
+      <div class="dock" id="pager">
+        <button type="button" class="icon" id="prev" aria-label={t("Hoja anterior")}><Icon d="M14 6l-6 6 6 6" /></button>
+        <span id="page"></span>
+        <button type="button" class="icon" id="next" aria-label={t("Hoja siguiente")}><Icon d="M10 6l6 6-6 6" /></button>
+      </div>
+    </main>
+    <aside class="panel right" aria-label={t("Ajustes de la hoja")}>
+      <div class="sec">
+        <h2>{t("Estilo")}</h2>
+        <div class="g6" id="styles"></div>
+        <p class="note" id="style-name"></p>
+      </div>
+      <div class="sec">
+        <h2>{t("Papel")}</h2>
+        <Seg id="paper" label={t("Papel")} options={[["carta", t("Carta")], ["a4", "A4"]]} value="carta" />
+      </div>
+      <div class="sec">
+        <h2>{t("Columnas")}</h2>
+        <Seg id="columns" label={t("Columnas")} options={[["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"]]} value="3" />
+      </div>
+      <div class="sec" style="border:0">
+        <div class="toggle-row">{t("Mostrar el nombre")}<button type="button" class="toggle" id="names" role="switch" aria-checked="true" aria-label={t("Mostrar el nombre")}></button></div>
+        <div class="toggle-row">{t("Líneas para recortar")}<button type="button" class="toggle" id="cuts" role="switch" aria-checked="true" aria-label={t("Líneas para recortar")}></button></div>
+      </div>
+      <div class="sec foot">
+        <Seg id="out" label={t("Formato")} options={[["pdf", t("Hoja PDF")], ["svg", t("ZIP con SVG")], ["png", t("ZIP con PNG")]]} value="pdf" />
+        <button type="button" class="go press" id="export"><b></b><span></span></button>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/qr/lote";
+</script>

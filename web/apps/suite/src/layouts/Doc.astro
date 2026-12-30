@@ -1,0 +1,23 @@
+---
+import Base from "./Base.astro";
+import { say, type Lang } from "../lib/i18n";
+import { LANGS, pathOf, type PageId } from "../lib/site";
+import "../styles/doc.css";
+
+interface Props {
+  lang: Lang;
+  page: PageId;
+}
+const { lang, page } = Astro.props;
+const t = say(lang);
+---
+
+<Base lang={lang} page={page} ground="#ffffff">
+  <div class="doc">
+    <header>
+      <a href={pathOf("home", lang)} class="home-link" aria-label={t("Volver al inicio de Holi")}>holi</a>
+      {LANGS.filter((item) => item.id !== lang).map((item) => <a href={pathOf(page, item.id)} lang={item.id} hreflang={item.id} data-lang={item.id}>{item.name}</a>)}
+    </header>
+    <main><slot /></main>
+  </div>
+</Base>

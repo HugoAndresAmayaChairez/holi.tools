@@ -1,4 +1,6 @@
+import { t } from "../../lib/i18n";
 import type { Done, Job, Reply } from "../../lib/image/image.worker";
+import { askPhoto } from "../../lib/image/ask";
 import { drawPhoto } from "../../lib/image/draw";
 import {
   bytes, centred, change, DEFAULTS, dragCrop, flip, formatOf, GOALS, goalOf, names, outputOf, RATIOS, turned, turnRight, UNTOUCHED,
@@ -135,7 +137,7 @@ function update() {
 
 /* ---------- opening ---------- */
 async function thumbnailOf(file: Blob): Promise<string> {
-  const photo = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const photo = await askPhoto(file);
   const scale = 96 / Math.min(photo.width, photo.height);
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = 96;
@@ -146,7 +148,7 @@ async function thumbnailOf(file: Blob): Promise<string> {
 async function add(files: Iterable<File>) {
   const all = [...files];
   const good = all.filter((file) => file.type.startsWith("image/") || /\.(heic|heif)$/i.test(file.name));
-  if (good.length < all.length) toast(good.length ? "Dejamos fuera los archivos que no son fotos" : "Elige archivos de imagen");
+  if (good.length < all.length) toast(good.length ? t("Dejamos fuera los archivos que no son fotos") : t("Elige archivos de imagen"));
   if (!good.length) return;
   const made = good.map((file): Photo => ({ id: crypto.randomUUID(), file, thumb: "" }));
   for (const photo of made) photos.set(photo.id, photo);
@@ -186,7 +188,7 @@ function rowOf(id: string): HTMLElement {
       photo.thumb ? el("img", { src: photo.thumb, alt: "" }) : el("span", { class: "blank" }),
       el("span", {}, el("b", {}, photo.file.name), el("small", {})),
     ),
-    el("button", { type: "button", class: "x", "aria-label": `Quitar ${photo.file.name}`, onclick: () => drop(id) }, ""),
+    el("button", { type: "button", class: "x", "aria-label": t("Quitar {0}", photo.file.name), onclick: () => drop(id) }, ""),
   );
   $(".x", row).append(line("M6 6l12 12M18 6L6 18", 18));
   rows.set(id, row);
@@ -197,7 +199,7 @@ const current = (photo: Photo) => (photo.result?.sign === signOf(photo.id) ? pho
 /** "−92 %" for the narrow list; the footer says it in words. */
 function short(before: number, after: number): string {
   const part = before ? Math.max(-99, Math.round((after / before - 1) * 100)) : 0;
-  return `${part > 0 ? "+" : part < 0 ? "−" : ""}${Math.abs(part)} %`;
+  return t("{0} %", `${part > 0 ? "+" : part < 0 ? "−" : ""}${Math.abs(part)}`);
 }
 function drawList() {
   const wanted = state.order.map(rowOf);
@@ -209,8 +211,8 @@ function drawList() {
     $("button", row).setAttribute("aria-current", String(id === picked));
     const made = current(photo);
     const note = $("small", row);
-    if (photo.failed && !made) note.textContent = "No se pudo abrir";
-    else if (!made) note.textContent = `${bytes(photo.file.size)} · trabajando…`;
+    if (photo.failed && !made) note.textContent = t("No se pudo abrir");
+    else if (!made) note.textContent = t("{0} · trabajando…", bytes(photo.file.size));
     else {
       const more = made.blob.size > photo.file.size;
       note.replaceChildren(`${bytes(photo.file.size)} → ${bytes(made.blob.size)} `, el("em", { class: more ? "up" : "" }, short(photo.file.size, made.blob.size)));
@@ -240,7 +242,7 @@ function drawStage() {
   view.classList.toggle("full", open && !cropping && zoom === "full");
   $("#ratios-box").hidden = !open || !cropping;
   $("#cropper").setAttribute("aria-pressed", String(cropping));
-  $("#cropper span").textContent = cropping ? "Listo" : "Recortar";
+  $("#cropper span").textContent = cropping ? t("Listo") : t("Recortar");
   $("#zoom").style.display = cropping ? "none" : "";
   const made = photo?.result;
   const fresh = photo && current(photo);
@@ -252,14 +254,14 @@ function drawStage() {
   if (photo.failed && !fresh) {
     wait.hidden = false;
     wait.textContent = photo.failed.error === "open"
-      ? "Este navegador no puede abrir esta foto. Si es HEIC, expórtala como JPG desde tu teléfono."
-      : "No alcanzó la memoria para esta foto. Prueba con un tamaño menor.";
+      ? t("Este navegador no puede abrir esta foto. Puede estar dañada o ser de un tipo poco común.")
+      : t("No alcanzó la memoria para esta foto. Prueba con un tamaño menor.");
     if (photo.failed.error === "open") compare.hidden = cropBox.hidden = true;
     return;
   }
   if (!fresh) {
     wait.hidden = false;
-    wait.textContent = state.settings.format === "avif" ? "Comprimiendo en AVIF, tarda un poco más…" : "Comprimiendo…";
+    wait.textContent = state.settings.format === "avif" ? t("Comprimiendo en AVIF, tarda un poco más…") : t("Comprimiendo…");
   }
   compare.classList.toggle("busy", !fresh);
   if (made && photo.before && !compare.hidden) {
@@ -274,8 +276,8 @@ function drawStage() {
     }
     const after = $<HTMLImageElement>("#after");
     if (after.src !== made.url) after.src = made.url;
-    $("#tag-before").textContent = `Antes ${bytes(photo.file.size)}`;
-    $("#tag-after").textContent = `Después ${bytes(made.blob.size)}`;
+    $("#tag-before").textContent = t("Antes {0}", bytes(photo.file.size));
+    $("#tag-after").textContent = t("Después {0}", bytes(made.blob.size));
   }
   if (cropping && photo.source) void drawCrop(photo);
 }
@@ -293,12 +295,13 @@ async function drawCrop(photo: Photo) {
   if (wholeBitmap?.id !== photo.id) {
     const { width, height } = photo.source!;
     const scale = Math.min(1, 1800 / Math.max(width, height));
-    const bitmap = await createImageBitmap(photo.file, {
-      imageOrientation: "from-image",
+    const open = await askPhoto(photo.file);
+    const bitmap = await createImageBitmap(open, {
       resizeWidth: Math.max(1, Math.round(width * scale)),
       resizeHeight: Math.max(1, Math.round(height * scale)),
       resizeQuality: "high",
     });
+    open.close();
     if (picked !== photo.id) return bitmap.close();
     wholeBitmap?.bitmap.close();
     wholeBitmap = { id: photo.id, bitmap };
@@ -314,17 +317,17 @@ async function drawCrop(photo: Photo) {
 }
 
 const NOTES: Record<string, string> = {
-  same: "Cada foto conserva su formato.",
-  jpg: "Se abre en cualquier parte. Lo transparente queda blanco.",
-  webp: "Más ligero que JPG y con transparencia. Ideal para páginas web.",
-  avif: "El más ligero. Tarda más y algunos programas aún no lo abren.",
-  png: "Para logos, capturas y dibujos. En fotos suele pesar más.",
+  same: t("Cada foto conserva su formato."),
+  jpg: t("Se abre en cualquier parte. Lo transparente queda blanco."),
+  webp: t("Más ligero que JPG y con transparencia. Ideal para páginas web."),
+  avif: t("El más ligero. Tarda más y algunos programas aún no lo abren."),
+  png: t("Para logos, capturas y dibujos. En fotos suele pesar más."),
 };
 function drawPanel() {
   const { settings } = state;
   const goal = goalOf(settings);
   $("#goals").querySelectorAll("button").forEach((button, at) => button.setAttribute("aria-pressed", String(GOALS[at].id === goal?.id)));
-  $("#goal-note").textContent = goal?.note ?? "Con tus propios ajustes.";
+  $("#goal-note").textContent = goal?.note ?? t("Con tus propios ajustes.");
   segs.format.set(settings.format);
   segs.aim.set(settings.aim);
   $("#format-note").textContent = NOTES[settings.format];
@@ -335,7 +338,7 @@ function drawPanel() {
   quality.style.setProperty("--p", `${((settings.quality - 20) / 80) * 100}%`);
   const photo = photos.get(picked);
   const exact = settings.quality === 100 && (photo ? formatOf(settings.format, photo.file.type) !== "jpg" : settings.format !== "jpg");
-  $("#quality-value").textContent = exact ? "Sin pérdida" : String(settings.quality);
+  $("#quality-value").textContent = exact ? t("Sin pérdida") : String(settings.quality);
   for (const key of ["weight", "width", "height"] as const) {
     const input = $<HTMLInputElement>(`#${key}`);
     if (document.activeElement !== input) input.value = settings[key] ? String(settings[key]) : "";
@@ -344,8 +347,8 @@ function drawPanel() {
   const made = photo && current(photo);
   if (photo?.source && state.order.includes(picked)) {
     const size = live ? outputOf(photo.source, { ...editOf(picked), crop: live }, settings).size : (made?.size ?? outputOf(photo.source, editOf(picked), settings).size);
-    note.textContent = `Esta sale de ${size.width} × ${size.height} px.${made && !made.fits ? " No se pudo bajar más." : ""}`;
-  } else note.textContent = "Conserva la proporción y nunca agranda una foto.";
+    note.textContent = [t("Esta sale de {0} × {1} px.", size.width, size.height), made && !made.fits && t("No se pudo bajar más.")].filter(Boolean).join(" ");
+  } else note.textContent = t("Conserva la proporción y nunca agranda una foto.");
   const ratio = editOf(picked).ratio;
   $("#ratios").querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed", String(button.value === ratio)));
   $("#ratio-all").hidden = state.order.length < 2;
@@ -365,12 +368,12 @@ function drawFoot() {
   const after = done.reduce((sum, photo) => sum + photo.result!.blob.size, 0);
   const sum = $("#sum");
   sum.hidden = !total;
-  if (waiting) sum.textContent = `Van ${done.length} de ${total}`;
+  if (waiting) sum.textContent = t("Van {0} de {1}", done.length, total);
   else sum.replaceChildren(`${bytes(before)} → ${bytes(after)} · `, el("strong", {}, change(before, after)));
   const button = $<HTMLButtonElement>("#export");
   if (!button.dataset.state) {
     button.disabled = !done.length || waiting > 0;
-    $("span", button).textContent = done.length + waiting > 1 ? `Descargar ${done.length + waiting} fotos` : "Descargar foto";
+    $("span", button).textContent = done.length + waiting > 1 ? t("Descargar {0} fotos", done.length + waiting) : t("Descargar foto");
   }
   const one = $<HTMLButtonElement>("#one");
   const photo = photos.get(picked);
@@ -434,7 +437,7 @@ $("#crop-reset").addEventListener("click", () => setEdit(picked, { ...editOf(pic
 $("#ratio-all").addEventListener("click", () => {
   const { ratio } = editOf(picked);
   const value = RATIOS.find((item) => item.id === ratio)?.value ?? 0;
-  if (!value) return toast("Elige primero una proporción");
+  if (!value) return toast(t("Elige primero una proporción"));
   const edits = { ...state.edits };
   let missing = 0;
   for (const id of state.order) {
@@ -443,14 +446,14 @@ $("#ratio-all").addEventListener("click", () => {
     else if (id !== picked) edits[id] = { ...editOf(id), ratio, crop: centred(turned(source, editOf(id).turn), value) };
   }
   put({ edits });
-  toast(missing ? "Faltan fotos por abrir, repítelo en un momento" : `Recorte ${ratio} en ${state.order.length} fotos`);
+  toast(missing ? t("Faltan fotos por abrir, repítelo en un momento") : t("Recorte {0} en {1} fotos", ratio, state.order.length));
 });
 $("#empty").addEventListener("click", () => {
   const { order } = state;
   picked = "";
   cropping = false;
   put({ order: [] });
-  toast("Lista vacía", { name: "Deshacer", run: () => { picked = order[0]; put({ order }); } });
+  toast(t("Lista vacía"), { name: t("Deshacer"), run: () => { picked = order[0]; put({ order }); } });
 });
 
 const cut = $("#cut");
@@ -524,10 +527,10 @@ takeFiles((files) => void add(files));
 
 async function save(all: Photo[]) {
   const named = names(all.map((photo) => ({ name: photo.file.name, format: photo.result!.format })));
-  await saveAll(all.map((photo, at) => ({ name: named[at], blob: photo.result!.blob })), "fotos.zip");
+  await saveAll(all.map((photo, at) => ({ name: named[at], blob: photo.result!.blob })), `${t("fotos")}.zip`);
 }
 const button = $<HTMLButtonElement>("#export");
-button.addEventListener("click", () => void work(button, "Listo", () => save(ready())));
+button.addEventListener("click", () => void work(button, t("Listo"), () => save(ready())));
 button.addEventListener("settled", draw);
 $("#one").addEventListener("click", async () => {
   const photo = photos.get(picked);
@@ -536,7 +539,7 @@ $("#one").addEventListener("click", async () => {
     await save([photo]);
   } catch (error) {
     console.error(error);
-    toast("No se pudo descargar la foto.");
+    toast(t("No se pudo descargar la foto."));
   }
 });
 draw();

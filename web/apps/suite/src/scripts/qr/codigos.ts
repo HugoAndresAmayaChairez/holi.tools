@@ -1,3 +1,4 @@
+import { count, LOCALE, t } from "../../lib/i18n";
 import { kindOf } from "../../lib/qr/content";
 import { loadEngine } from "../../lib/qr/engine";
 import * as library from "../../lib/qr/library";
@@ -13,7 +14,7 @@ let folder = "";
 let picked = "";
 const query = $<HTMLInputElement>("#find");
 
-const day = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric" });
+const day = new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", year: "numeric" });
 const content = (code: Saved) => {
   const kind = kindOf(code.kind);
   return kind.id === "wifi" ? (code.data.ssid ?? "") : (code.data[kind.fields[0].id] ?? "");
@@ -21,7 +22,7 @@ const content = (code: Saved) => {
 
 function openIn(id: string) {
   sessionStorage.setItem(OPEN_KEY, id);
-  $<HTMLAnchorElement>('.tabs a[href$="qr/"], .tabs a').click();
+  $<HTMLAnchorElement>('.tabs [data-page="qr"]').click();
 }
 document.addEventListener("click", (event) => {
   if ((event.target as Element).closest("[data-new]")) sessionStorage.setItem(OPEN_KEY, "");
@@ -34,7 +35,7 @@ async function change(code: Saved, note = "") {
 }
 
 function folders() {
-  const names = [...new Set(codes.map((code) => code.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
+  const names = [...new Set(codes.map((code) => code.folder).filter(Boolean))].sort((a, b) => a.localeCompare(b, LOCALE));
   if (folder && !names.includes(folder)) folder = "";
   const row = (name: string, value: string, count: number) =>
     el(
@@ -44,7 +45,7 @@ function folders() {
       el("span", {}, String(count)),
     );
   $("#folders").replaceChildren(
-    row("Todos", "", codes.length),
+    row(t("Todos"), "", codes.length),
     ...names.map((name) => row(name, name, codes.filter((code) => code.folder === name).length)),
   );
   return names;
@@ -61,14 +62,14 @@ function detail(names: string[]) {
     value: code.name,
     maxLength: 80,
     autocomplete: "off",
-    onchange: () => void change({ ...code, name: name.value.trim() || code.name }, "Nombre cambiado"),
+    onchange: () => void change({ ...code, name: name.value.trim() || code.name }, t("Nombre cambiado")),
   });
   const place = el("input", {
     value: code.folder,
     maxLength: 40,
-    placeholder: "Sin carpeta",
+    placeholder: t("Sin carpeta"),
     autocomplete: "off",
-    onchange: () => void change({ ...code, folder: place.value.trim() }, place.value.trim() ? `Movido a ${place.value.trim()}` : "Fuera de carpetas"),
+    onchange: () => void change({ ...code, folder: place.value.trim() }, place.value.trim() ? t("Movido a {0}", place.value.trim()) : t("Fuera de carpetas")),
   });
   place.setAttribute("list", "names");
   box.replaceChildren(
@@ -76,8 +77,8 @@ function detail(names: string[]) {
     el(
       "div",
       { class: "sec" },
-      el("label", { class: "field" }, "Nombre", name),
-      el("label", { class: "field" }, "Carpeta", place),
+      el("label", { class: "field" }, t("Nombre"), name),
+      el("label", { class: "field" }, t("Carpeta"), place),
       el("datalist", { id: "names" }, ...names.map((item) => el("option", { value: item }))),
     ),
     el(
@@ -85,7 +86,7 @@ function detail(names: string[]) {
       { class: "sec" },
       el("h2", {}, kindOf(code.kind).name),
       el("p", { class: "note found" }, content(code)),
-      el("p", { class: "note" }, `Guardado el ${day.format(code.created)}`),
+      el("p", { class: "note" }, t("Guardado el {0}", day.format(code.created))),
     ),
     el(
       "div",
@@ -93,27 +94,27 @@ function detail(names: string[]) {
       el(
         "div",
         { class: "two" },
-        el("button", { type: "button", class: "quiet", onclick: () => void duplicate(code) }, "Duplicar"),
-        el("button", { type: "button", class: "quiet danger", onclick: () => void erase(code) }, "Eliminar"),
+        el("button", { type: "button", class: "quiet", onclick: () => void duplicate(code) }, t("Duplicar")),
+        el("button", { type: "button", class: "quiet danger", onclick: () => void erase(code) }, t("Eliminar")),
       ),
-      el("button", { type: "button", class: "go press", onclick: () => openIn(code.id) }, el("b"), el("span", {}, "Editar y exportar")),
+      el("button", { type: "button", class: "go press", onclick: () => openIn(code.id) }, el("b"), el("span", {}, t("Editar y exportar"))),
     ),
   );
 }
 
 async function duplicate(code: Saved) {
   const { kind, data, design } = code;
-  const copy = library.create({ kind, data, design, folder: code.folder, name: `${code.name} (copia)`.slice(0, 80) });
+  const copy = library.create({ kind, data, design, folder: code.folder, name: t("{0} (copia)", code.name).slice(0, 80) });
   picked = copy.id;
   await library.put(copy);
   await load();
-  toast("Copia creada");
+  toast(t("Copia creada"));
 }
 async function erase(code: Saved) {
   await library.remove(code.id);
   picked = "";
   await load();
-  toast(`Se eliminó «${code.name}»`, { name: "Deshacer", run: () => void library.put(code).then(load) });
+  toast(t("Se eliminó «{0}»", code.name), { name: t("Deshacer"), run: () => void library.put(code).then(load) });
 }
 
 function draw() {
@@ -122,7 +123,7 @@ function draw() {
   const shown = codes.filter(
     (code) => (!folder || code.folder === folder) && plain(`${code.name} ${content(code)} ${kindOf(code.kind).name}`).includes(words),
   );
-  $("#heading").textContent = folder || "Mis códigos";
+  $("#heading").textContent = folder || t("Mis códigos");
   $("#rows").replaceChildren(
     ...shown.map((code) =>
       el(
@@ -147,13 +148,13 @@ function draw() {
   if (!shown.length) {
     $("#rows").append(
       codes.length
-        ? el("div", { class: "void" }, el("span", {}, "Ningún código coincide."))
+        ? el("div", { class: "void" }, el("span", {}, t("Ningún código coincide.")))
         : el(
             "div",
             { class: "void" },
-            el("b", {}, "Aquí van tus códigos"),
-            el("span", {}, "Crea uno y toca Guardar para tenerlo siempre a la mano."),
-            el("a", { class: "new press", href: $<HTMLAnchorElement>(".new").getAttribute("href"), "data-new": "" }, "Crear el primero"),
+            el("b", {}, t("Aquí van tus códigos")),
+            el("span", {}, t("Crea uno y toca Guardar para tenerlo siempre a la mano.")),
+            el("a", { class: "new press", href: $<HTMLAnchorElement>(".new").getAttribute("href"), "data-new": "" }, t("Crear el primero")),
           ),
     );
   }
@@ -169,10 +170,10 @@ async function load() {
 query.addEventListener("input", draw);
 $("#backup").addEventListener("click", async () => {
   try {
-    await saveFile("respaldo-holi-qr.json", library.toBackup(codes));
+    await saveFile(`${t("respaldo-holi-qr")}.json`, library.toBackup(codes));
   } catch (error) {
     console.error(error);
-    toast("No se pudo descargar el respaldo.");
+    toast(t("No se pudo descargar el respaldo."));
   }
 });
 $<HTMLInputElement>("#restore").addEventListener("change", async (event) => {
@@ -184,14 +185,14 @@ $<HTMLInputElement>("#restore").addEventListener("change", async (event) => {
   try {
     found = library.fromBackup(await file.text());
   } catch {
-    toast("Ese archivo no es un respaldo de Holi QR.");
+    toast(t("Ese archivo no es un respaldo de Holi QR."));
     return;
   }
   // Keep whichever copy was edited last.
   const newer = found.filter((code) => (codes.find((item) => item.id === code.id)?.updated ?? 0) < code.updated);
   await library.put(...newer);
   await load();
-  toast(newer.length ? `${newer.length} ${newer.length === 1 ? "código agregado" : "códigos agregados"}` : "Ya tenías todos esos códigos");
+  toast(newer.length ? count(newer.length, "{0} código agregado", "{0} códigos agregados") : t("Ya tenías todos esos códigos"));
 });
 
 loadEngine(FONT_URL)
@@ -199,6 +200,6 @@ loadEngine(FONT_URL)
   .catch((error) => {
     console.error(error);
     $("#rows").replaceChildren(
-      el("div", { class: "void" }, el("b", {}, "No pudimos abrir tus códigos"), el("span", {}, "Este navegador bloquea el guardado, por ejemplo en una ventana privada.")),
+      el("div", { class: "void" }, el("b", {}, t("No pudimos abrir tus códigos")), el("span", {}, t("Este navegador bloquea el guardado, por ejemplo en una ventana privada."))),
     );
   });

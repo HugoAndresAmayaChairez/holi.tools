@@ -1,0 +1,114 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import "../styles/work.css";
+import "../styles/files.css";
+import "../styles/image.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+---
+
+<Base lang={lang} page="image">
+  <div class="app files photo">
+    <ToolBar lang={lang} tool="image" page="image" history />
+    <aside class="panel left" aria-label={t("Fotos")}>
+      <div class="sec queue">
+        <h2>{t("Fotos")} <span class="v" id="count"></span></h2>
+        <div id="list"></div>
+        <div class="two">
+          <label class="quiet">{t("Agregar")}<input type="file" accept="image/*,.heic,.heif" multiple data-add aria-label={t("Agregar fotos")} /></label>
+          <button type="button" class="quiet" id="empty">{t("Vaciar")}</button>
+        </div>
+      </div>
+    </aside>
+    <main class="stage" aria-label={t("Vista previa")}>
+      <h1 class="sr">{t("Comprimir, recortar y convertir fotos")}</h1>
+      <div class="view" id="view">
+        <label class="drop" id="start">
+          <Icon d="M12 16V5M7 10l5-5 5 5M5 19h14" size={40} />
+          <b>{t("Suelta tus fotos aquí")}</b>
+          <span>{t("o tócame para elegirlas. JPG, PNG, WebP, AVIF, GIF y HEIC de iPhone, todas las que quieras.")}</span>
+          <input type="file" accept="image/*,.heic,.heif" multiple data-add aria-label={t("Elegir fotos")} />
+        </label>
+        <div class="cmp" id="cmp" hidden>
+          <canvas id="before" aria-hidden="true"></canvas>
+          <img id="after" alt={t("Resultado")} draggable="false" />
+          <span class="tag" id="tag-before"></span>
+          <span class="tag end" id="tag-after"></span>
+          <button type="button" class="cut" id="cut" role="slider" aria-label={t("Comparar antes y después")} aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><i></i></button>
+        </div>
+        <div class="cmp crop" id="crop" hidden>
+          <canvas id="whole" aria-hidden="true"></canvas>
+          <div class="shade"><i></i></div>
+          <div class="frame" id="frame" tabindex="0" role="group" aria-label={t("Recorte: flechas para moverlo, Mayús y flechas para cambiar su tamaño")}>
+            {["n", "s", "w", "e", "nw", "ne", "sw", "se"].map((grip) => <i data-grip={grip}></i>)}
+          </div>
+        </div>
+        <p class="wait" id="wait" role="status" hidden></p>
+      </div>
+      <div class="dock" id="dock" hidden>
+        <Seg id="zoom" label={t("Zoom")} options={[["fit", t("Ajustar")], ["full", t("Al 100 %")]]} value="fit" />
+        <button type="button" class="icon" id="turn" aria-label={t("Girar a la derecha")} title={t("Girar a la derecha")}><Icon d="M20 5v5h-5M19.5 10A8 8 0 1 0 20 14" /></button>
+        <button type="button" class="icon" id="flip" aria-label={t("Reflejar")} title={t("Reflejar")}><Icon d="M12 4v16M8.5 7.5 4 17h4.5zM15.5 7.5 20 17h-4.5z" /></button>
+        <button type="button" class="pill" id="cropper" aria-pressed="false"><Icon d="M7 3v14h14M3 7h14v14" /><span>{t("Recortar")}</span></button>
+      </div>
+    </main>
+    <aside class="panel right" aria-label={t("Ajustes")}>
+      <div class="sec" id="ratios-box" hidden>
+        <h2>{t("Proporción")}</h2>
+        <div class="g4" id="ratios"></div>
+        <div class="two">
+          <button type="button" class="quiet" id="ratio-all">{t("Usar en todas")}</button>
+          <button type="button" class="quiet" id="crop-reset">{t("Foto completa")}</button>
+        </div>
+      </div>
+      <div class="sec">
+        <h2>{t("¿Para qué es?")}</h2>
+        <div class="goals" id="goals"></div>
+        <p class="note" id="goal-note"></p>
+      </div>
+      <div class="sec">
+        <h2>{t("Formato")}</h2>
+        <Seg id="format" label={t("Formato")} options={[["same", t("Igual")], ["jpg", "JPG"], ["webp", "WebP"], ["avif", "AVIF"], ["png", "PNG"]]} value="same" />
+        <p class="note" id="format-note"></p>
+      </div>
+      <div class="sec">
+        <Seg id="aim" label={t("Meta")} options={[["quality", t("Calidad")], ["weight", t("Peso máximo")]]} value="quality" />
+        <div id="quality-box">
+          <h2><label for="quality">{t("Calidad")}</label> <span class="v" id="quality-value"></span></h2>
+          <input type="range" id="quality" min="20" max="100" />
+        </div>
+        <div id="weight-box" hidden>
+          <label class="field">{t("Cada foto pesará menos de (KB)")}<input id="weight" type="number" inputmode="numeric" min="5" max="50000" /></label>
+          <div class="chips" id="weights"></div>
+        </div>
+      </div>
+      <div class="sec">
+        <h2>{t("Tamaño máximo")} <span class="v">px</span></h2>
+        <div class="two">
+          <label class="field">{t("Ancho")}<input id="width" type="number" inputmode="numeric" min="1" max="16000" placeholder={t("Libre")} /></label>
+          <label class="field">{t("Alto")}<input id="height" type="number" inputmode="numeric" min="1" max="16000" placeholder={t("Libre")} /></label>
+        </div>
+        <p class="note" id="size-note">{t("Conserva la proporción y nunca agranda una foto.")}</p>
+      </div>
+      <div class="sec foot">
+        <p class="sum" id="sum" aria-live="polite"></p>
+        <div class="save">
+          <button type="button" class="quiet" id="one" hidden>{t("Solo esta")}</button>
+          <button type="button" class="go press" id="export" disabled><b></b><span>{t("Descargar")}</span></button>
+        </div>
+        <p class="note">{t("Las copias salen sin ubicación ni datos de la cámara.")}</p>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/image/image";
+</script>

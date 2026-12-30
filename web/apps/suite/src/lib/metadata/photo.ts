@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { unzlibSync } from "fflate";
 import { ascii, blobOf, note, starts, text, viewOf, type Entry, type Report } from "./bytes";
 import { readExif, readIptc, readXmp, uprightExif } from "./tags";
@@ -36,14 +37,14 @@ export function readJpeg(bytes: Uint8Array, upright = true): { entries: Entry[];
       if (starts(body, "Photoshop 3.0\0")) readIptc(body.slice(14), entries);
     } else if (mark === 0xfe) {
       keep = false;
-      note(entries, "other", "Comentario", text(body));
+      note(entries, "other", t("Comentario"), text(body));
     } else if (mark === 0xeb) {
       keep = false;
-      if (/c2pa/.test(text(body, "latin1"))) note(entries, "other", "Credenciales de contenido", "Un registro firmado de cómo se hizo la imagen");
+      if (/c2pa/.test(text(body, "latin1"))) note(entries, "other", t("Credenciales de contenido"), t("Un registro firmado de cómo se hizo la imagen"));
     } else if (mark >= 0xe0 && mark <= 0xef) {
       // Colour profiles and the Adobe marker change how the photo looks.
       keep = mark === 0xe0 || (mark === 0xe2 && starts(body, "ICC_PROFILE")) || (mark === 0xee && starts(body, "Adobe"));
-      if (mark === 0xe2 && starts(body, "MPF")) note(entries, "other", "Imágenes extra", "Otra versión de la foto escondida al final");
+      if (mark === 0xe2 && starts(body, "MPF")) note(entries, "other", t("Imágenes extra"), t("Otra versión de la foto escondida al final"));
     }
     if (keep) parts.push(bytes.subarray(at, at + size));
     at += size;
@@ -79,9 +80,9 @@ function pngChunk(type: string, body: Uint8Array): Uint8Array {
   return out;
 }
 const PNG_NAMES: Record<string, [Entry["group"], string]> = {
-  author: ["person", "Autor"], artist: ["person", "Autor"], copyright: ["person", "Derechos"], software: ["device", "Programa"], source: ["device", "Origen"],
-  "creation time": ["date", "Creada"], title: ["other", "Título"], description: ["other", "Descripción"], comment: ["other", "Comentario"],
-  parameters: ["other", "Instrucciones de IA"], prompt: ["other", "Instrucciones de IA"], workflow: ["other", "Flujo de IA"],
+  author: ["person", t("Autor")], artist: ["person", t("Autor")], copyright: ["person", t("Derechos")], software: ["device", t("Programa")], source: ["device", t("Origen")],
+  "creation time": ["date", t("Creada")], title: ["other", t("Título")], description: ["other", t("Descripción")], comment: ["other", t("Comentario")],
+  parameters: ["other", t("Instrucciones de IA")], prompt: ["other", t("Instrucciones de IA")], workflow: ["other", t("Flujo de IA")],
 };
 export function readPng(bytes: Uint8Array): { entries: Entry[]; parts: Uint8Array[] } {
   const entries: Entry[] = [];
@@ -105,7 +106,7 @@ export function readPng(bytes: Uint8Array): { entries: Entry[]; parts: Uint8Arra
           value = text(body[split + 1] ? unzlibSync(body.subarray(start)) : body.subarray(start));
         }
       } catch {
-        value = "No se pudo descifrar";
+        value = t("No se pudo descifrar");
       }
       if (name === "XML:com.adobe.xmp") readXmp(value, entries);
       else {
@@ -117,8 +118,8 @@ export function readPng(bytes: Uint8Array): { entries: Entry[]; parts: Uint8Arra
       if (turn > 1) parts.push(pngChunk("eXIf", uprightExif(turn)));
     } else if (type === "tIME" && size === 7) {
       const two = (value: number) => String(value).padStart(2, "0");
-      note(entries, "date", "Modificada", `${view.getUint16(at + 8)}-${two(body[2])}-${two(body[3])} ${two(body[4])}:${two(body[5])}`);
-    } else if (type === "caBX") note(entries, "other", "Credenciales de contenido", "Un registro firmado de cómo se hizo la imagen");
+      note(entries, "date", t("Modificada"), `${view.getUint16(at + 8)}-${two(body[2])}-${two(body[3])} ${two(body[4])}:${two(body[5])}`);
+    } else if (type === "caBX") note(entries, "other", t("Credenciales de contenido"), t("Un registro firmado de cómo se hizo la imagen"));
     else parts.push(bytes.subarray(at, next));
     at = next;
     if (type === "IEND") break;
@@ -149,7 +150,7 @@ export function readWebp(bytes: Uint8Array): { entries: Entry[]; parts: Uint8Arr
       }
     }
     else if (type === "XMP ") readXmp(text(body), entries);
-    else if (type === "C2PA") note(entries, "other", "Credenciales de contenido", "Un registro firmado de cómo se hizo la imagen");
+    else if (type === "C2PA") note(entries, "other", t("Credenciales de contenido"), t("Un registro firmado de cómo se hizo la imagen"));
     else {
       const part = bytes.slice(at, next);
       if (type === "VP8X") flags = part;
