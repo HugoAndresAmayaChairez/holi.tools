@@ -38,6 +38,8 @@ describe("search", () => {
     ["hacer karaoke", "audio-stems"],
     ["quitar la voz de una cancion", "audio-stems"],
     ["remove vocals", "audio-stems"],
+    ["imprimir conversación de whatsapp", "chat-pdf"],
+    ["exportar chat whatsapp", "chat-pdf"],
     ["ubicación", "meta-place"],
     ["pasar fotos a la compu", "drop-files"],
     ["comprmir pdf", "pdf-compress"],
@@ -62,6 +64,7 @@ describe("files", () => {
   it("offers only what every file allows", () => {
     expect(fileKind({ name: "IMG_1.HEIC", type: "" })).toBe("image");
     expect(fileKind({ name: "a.pdf", type: "" })).toBe("pdf");
+    expect(tasksFor([fileKind({ name: "Chat de WhatsApp con Ana.zip", type: "application/zip" })])[0].id).toBe("chat-pdf");
     const both = tasksFor(["pdf", "image"]).map((task) => task.id);
     expect(both).toEqual(["drop-files", "meta-see"]);
     expect(tasksFor(["pdf"])[0].tool).toBe("pdf");

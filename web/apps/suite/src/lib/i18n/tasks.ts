@@ -29,6 +29,7 @@ export const tasks = {
   "Convertir un audio a MP3": "Convert audio to MP3",
   "Escanear hojas con el celular": "Scan paper with your phone",
   "Sacar el texto de una foto": "Copy the text from a photo",
+  "Pasar un chat de WhatsApp a PDF": "Turn a WhatsApp chat into a PDF",
   "Grabar la pantalla": "Record your screen",
   "Grabar la pantalla con tu cámara": "Record your screen with your camera",
   "Grabar tu voz": "Record your voice",

@@ -83,6 +83,10 @@ export const PAGES = {
     en: { path: "/pdf/password/", title: "Add or remove a PDF password, free | Holi", description: "Lock a PDF with a password and AES-256, or save a copy without the password you already know. It all happens on your device." },
     es: { path: "/es/pdf/contrasena/", title: "Poner o quitar contraseña a un PDF, gratis | Holi", description: "Protege un PDF con contraseña y cifrado AES-256, o guarda una copia sin la contraseña que ya conoces. Todo ocurre en tu equipo." },
   },
+  chat: {
+    en: { path: "/chat/", title: "WhatsApp chat to PDF with photos, free | Holi", description: "Open the ZIP that WhatsApp exports and get a PDF with bubbles, photos and emojis. Pick the dates. Long chats, no sign-up, no upload." },
+    es: { path: "/es/chat/", title: "Pasar un chat de WhatsApp a PDF con fotos | Holi", description: "Abre el ZIP que exporta WhatsApp y obtén un PDF con burbujas, fotos y emojis. Elige las fechas. Chats largos, sin registro y sin subirlo." },
+  },
   all: {
     en: { path: "/all/", title: "Everything you can do, free | Holi", description: "The full list of what Holi does with your PDFs, photos, videos, recordings and QR codes. Free, with no sign-up and no watermark." },
     es: { path: "/es/todo/", title: "Todo lo que puedes hacer gratis | Holi", description: "La lista completa de lo que Holi hace con tus PDF, fotos, videos, grabaciones y códigos QR. Gratis, sin registro y sin marca de agua." },

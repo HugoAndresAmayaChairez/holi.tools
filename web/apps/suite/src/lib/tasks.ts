@@ -3,7 +3,7 @@ import { LIVE, pathOf, type PageId } from "./site";
 import { plain, TOOLS, type Tool } from "./tools";
 
 /** What a file is, to offer only what can be done with it. */
-export type FileKind = "image" | "video" | "audio" | "pdf" | "other";
+export type FileKind = "image" | "video" | "audio" | "pdf" | "chat" | "other";
 
 /**
  * One thing a person comes to do. Tools stay few and tasks can be many: a new
@@ -24,7 +24,7 @@ export interface Task {
   top?: true;
 }
 
-const ANY: FileKind[] = ["image", "video", "audio", "pdf", "other"];
+const ANY: FileKind[] = ["image", "video", "audio", "pdf", "chat", "other"];
 
 const ALL: Task[] = [
   { id: "pdf-merge", tool: "pdf", name: "Unir varios PDF en uno", words: "juntar combinar pegar documentos merge join combine", page: "pdf", files: ["pdf"], top: true },
@@ -60,6 +60,8 @@ const ALL: Task[] = [
   { id: "scan-pdf", tool: "scan", name: "Escanear hojas con el celular", words: "digitalizar documento papel recibo factura foto pdf sombras scanner camscanner document paper receipt phone", page: "scan", files: ["image"], top: true },
   { id: "scan-text", tool: "scan", name: "Sacar el texto de una foto", words: "ocr copiar letras leer imagen transcribir extract copy text image read", page: "scan", files: ["image"] },
 
+  { id: "chat-pdf", tool: "chat", name: "Pasar un chat de WhatsApp a PDF", words: "conversacion mensajes exportar guardar imprimir respaldo zip fotos burbujas convertir conversation messages export save print backup convert", page: "chat", files: ["chat"] },
+
   { id: "record-screen", tool: "record", name: "Grabar la pantalla", words: "captura video tutorial computadora screen recorder capture desktop", page: "record", start: "screen", top: true },
   { id: "record-both", tool: "record", name: "Grabar la pantalla con tu cámara", words: "video clase presentacion tutorial loom webcam screen camera lesson presentation", page: "record", start: "both" },
   { id: "record-voice", tool: "record", name: "Grabar tu voz", words: "audio microfono nota podcast grabadora sonido voice recorder mic sound note", page: "record", start: "voice" },
@@ -86,6 +88,7 @@ export const linkOf = (task: Task, lang: Lang): string => pathOf(task.page, lang
 export const toolOf = (task: Task): Tool => TOOLS.find((tool) => tool.id === task.tool)!;
 
 export function fileKind({ name, type }: { name: string; type: string }): FileKind {
+  if (/whatsapp.*\.(zip|txt)$|^_chat\.txt$/i.test(name)) return "chat";
   if (type === "application/pdf" || /\.pdf$/i.test(name)) return "pdf";
   if (type.startsWith("image/") || /\.(heic|heif|avif)$/i.test(name)) return "image";
   if (type.startsWith("audio/") || /\.(mp3|m4a|opus|ogg|flac|wav)$/i.test(name)) return "audio";
