@@ -1,9 +1,10 @@
 import {
-  ALL_FORMATS, AudioSampleSink, BlobSource, canEncodeAudio, canEncodeVideo, CanvasSink, Conversion, FlacOutputFormat, Input, MkvOutputFormat, MovOutputFormat,
+  ALL_FORMATS, AudioSampleSource, BlobSource, canEncodeAudio, canEncodeVideo, CanvasSink, Conversion, FlacOutputFormat, Input, MkvOutputFormat, MovOutputFormat,
   Mp3OutputFormat, Mp4OutputFormat, OggOutputFormat, Output, Quality, WavOutputFormat, WebMOutputFormat,
   type AudioCodec, type ConversionAudioOptions, type ConversionOptions, type ConversionVideoOptions, type InputVideoTrack, type MetadataTags, type OutputFormat, type VideoCodec,
 } from "mediabunny";
 import { formatOf, isAudio, mustEncode, planGif, planVideo, soundRate, span, weightOf, type AudioFormat, type Clip, type Settings, type Source } from "./plan";
+import { paused, pauses, steady } from "./steady";
 import { partsTarget } from "./target";
 
 /** `open`: unreadable file. `read`: a track this browser cannot decode. `codec`: a format it cannot write. `net`: a part that did not download. */
@@ -102,7 +103,7 @@ export async function loudness(file: Blob, source: Source, count: number): Promi
   try {
     const peaks = new Float32Array(count);
     let data = new Float32Array(0);
-    for await (const sample of new AudioSampleSink((await input.getPrimaryAudioTrack())!).samples()) {
+    for await (const sample of steady((await input.getPrimaryAudioTrack())!, 0, Infinity)) {
       const length = sample.numberOfFrames;
       if (data.length < length) data = new Float32Array(length);
       sample.copyTo(data, { planeIndex: 0, format: "f32-planar" });
@@ -153,12 +154,44 @@ async function run(
   try {
     const { target, parts } = partsTarget();
     const { start, end } = span(clip, source.duration);
+    const output = new Output({ format, target });
+    const until = end < source.duration - 0.01 ? end : undefined;
+    // New sound for a recording with pauses is laid down piece by piece; anything else goes the direct way.
+    const { audio: ear } = tracks;
+    const track = ear && !ear.discard && (ear.quality || ext === "wav") && (await input.getPrimaryAudioTrack());
+    const known = track && (await track.canDecode()) && (await pauses(track, start, until ?? Infinity));
+    if (track && known && paused(known, start, until ?? Infinity)) {
+      const picture = tracks.video?.discard || !source.video ? null : await Conversion.init({
+        input, output, tracks: "primary", composable: true, video: tracks.video, audio: { discard: true },
+        trim: { start, ...(until && { end: until }) }, showWarnings: false,
+      });
+      const lost = picture?.discardedTracks.find(({ reason }) => reason !== "discarded_by_user");
+      if (lost) throw new VideoError(/source_codec/.test(lost.reason) ? "read" : "codec");
+      const shape = { numberOfChannels: ear.numberOfChannels ?? (await track.getNumberOfChannels()), sampleRate: await track.getSampleRate() };
+      const common = await canEncodeAudio(ear.codec!, { ...shape, quality: ear.quality });
+      const sound = new AudioSampleSource({ codec: ear.codec!, quality: ear.quality, transform: common ? shape : { numberOfChannels: 2, sampleRate: 48_000 } });
+      output.addAudioTrack(sound);
+      output.setMetadataTags(source.video ? {} : songTags(await input.getMetadataTags()));
+      await output.start();
+      if (picture) picture.onProgress = (part) => progress(part);
+      const lay = async () => {
+        for await (const sample of steady(track, start, until ?? Infinity, known)) {
+          await sound.add(sample);
+          if (!picture) progress(Math.min(1, sample.timestamp / (end - start)));
+          sample.close();
+        }
+        sound.close();
+      };
+      await Promise.all([picture?.execute(), lay()]);
+      await output.finalize();
+      return parts.blob(MIME[ext]);
+    }
     const conversion = await Conversion.init({
       input,
-      output: new Output({ format, target }),
+      output,
       tracks: "primary",
       ...tracks,
-      trim: { ...(start > 0 && { start }), ...(end < source.duration - 0.01 && { end }) },
+      trim: { ...(start > 0 && { start }), ...(until && { end: until }) },
       tags: source.video ? () => ({}) : songTags,
       showWarnings: false,
     });
@@ -248,7 +281,14 @@ async function makeVideo(file: Blob, source: Source, clip: Clip, settings: Setti
 async function makeSound(file: Blob, source: Source, clip: Clip, settings: Settings, ext: AudioFormat, progress: Progress): Promise<Made> {
   if (!source.audio) throw new VideoError("read");
   const { codec, format } = SOUND[ext];
-  const whole = ext !== "wav" && source.audio.codec === codec && (source.audio.bitrate <= settings.sound * 1150 || !source.audio.readable);
+  let whole = ext !== "wav" && source.audio.codec === codec && (source.audio.bitrate <= settings.sound * 1150 || !source.audio.readable);
+  // MP3 and OGG have no place for pauses: they must become silence.
+  if (whole && source.audio.readable && (ext === "mp3" || ext === "ogg")) {
+    const input = openInput(file);
+    const { start, end } = span(clip, source.duration);
+    whole = !paused(await pauses((await input.getPrimaryAudioTrack())!, start, end), start, end);
+    input.dispose();
+  }
   if (!whole) await readyAudio(codec);
   const blob = await run(file, source, clip, format(weightOf(source, clip, settings)), ext, {
     video: { discard: true },

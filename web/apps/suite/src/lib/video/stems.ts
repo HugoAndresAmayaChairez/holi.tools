@@ -1,8 +1,9 @@
 import start, { Splitter } from "@holi/wasm-stems";
-import { AudioSample, AudioSampleSource, Conversion, NullTarget, Output, WavOutputFormat, type AudioSample as Sample } from "mediabunny";
+import { AudioSample, AudioSampleSource, NullTarget, Output, WavOutputFormat, type AudioSample as Sample } from "mediabunny";
 import { inspect, MIME, openInput, rate, readyAudio, songTags, SOUND, VideoError, type Made, type Progress } from "./convert";
 import { soundRate, span, weightOf, type AudioFormat, type Clip, type Settings, type Source } from "./plan";
 import type { StemAsk, StemReply } from "./stem.worker";
+import { steady } from "./steady";
 import { partsTarget } from "./target";
 
 /** The networks learned with sound at this rate. */
@@ -84,7 +85,7 @@ export async function makeStems(file: Blob, source: Source, clip: Clip, settings
       }
     };
 
-    // Reads, trims and resamples; its own output goes nowhere.
+    // Resamples; its own output goes nowhere.
     let heard = 0;
     const quiet = async (hole: number) => {
       for (; hole > 0; hole -= RATE) {
@@ -111,18 +112,17 @@ export async function makeStems(file: Blob, source: Source, clip: Clip, settings
       // An empty file cannot be closed, so the sound goes on to nowhere.
       return sample;
     };
-    const reading = await Conversion.init({
-      input,
-      output: new Output({ format: new WavOutputFormat(), target: new NullTarget() }),
-      tracks: "primary",
-      video: { discard: true },
-      audio: { codec: "pcm-s16", sampleRate: RATE, numberOfChannels: 2, forceTranscode: true, process: listen },
-      // Without a start it would begin at the first sound, not with the picture.
-      trim: { start: from, ...(end < source.duration - 0.01 && { end }) },
-      showWarnings: false,
-    });
-    if (!reading.isValid || reading.discardedTracks.some(({ reason }) => reason !== "discarded_by_user")) throw new VideoError("read");
-    await reading.execute();
+    const track = await input.getPrimaryAudioTrack();
+    if (!track || !(await track.canDecode())) throw new VideoError("read");
+    const reading = new Output({ format: new WavOutputFormat(), target: new NullTarget() });
+    const ear = new AudioSampleSource({ codec: "pcm-s16", transform: { sampleRate: RATE, numberOfChannels: 2, process: listen } });
+    reading.addAudioTrack(ear);
+    await reading.start();
+    for await (const sample of steady(track, from, end < source.duration - 0.01 ? end : Infinity)) {
+      await ear.add(sample);
+      sample.close();
+    }
+    await reading.finalize();
     if (!heard) throw new VideoError("read");
     // Sound that ends before the picture is filled up, so every file lasts what was asked.
     await quiet(Math.round(length * RATE) - heard);
