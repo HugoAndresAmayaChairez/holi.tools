@@ -49,6 +49,17 @@ export const TOOLS: Tool[] = [
     glyph:
       '<path fill-rule="evenodd" d="M3.5 12s3.2-5 8.5-5 8.5 5 8.5 5-3.2 5-8.5 5-8.5-5-8.5-5zM12 14.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2z" fill="currentColor"/>',
   },
+  {
+    id: "scan",
+    name: "Scan",
+    summary: "Convierte fotos de hojas en un PDF limpio y saca el texto.",
+    keywords: "scan escanear escaner digitalizar documento documentos hoja hojas papel recibo factura credencial ine pdf ocr texto foto camara sombras scanner document documents paper receipt sheet text photo camera",
+    page: "scan",
+    color: "#0f7a3d",
+    ink: "#ffffff",
+    glyph:
+      '<path d="M5 8.5V5h3.5M15.5 5H19v3.5M19 15.5V19h-3.5M8.5 19H5v-3.5M7.5 12h9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  },
 ];
 
 export const plain = (text: string): string =>

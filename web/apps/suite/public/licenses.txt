@@ -7,6 +7,10 @@ libheif and libde265 (LGPL-3.0), through libheif-js: opens HEIC photos.
   Served unmodified as a separate WebAssembly file.
 MozJPEG (BSD-3-Clause), libwebp (BSD-3-Clause) and libaom/libavif (BSD-2-Clause),
   through jSquash (Apache-2.0): https://github.com/jamsinclair/jSquash
+Tesseract (Apache-2.0), through tesseract.js: reads the text in Scan, with the
+  Spanish and English data of the Tesseract project (Apache-2.0).
+  https://github.com/tesseract-ocr/tesseract
+  https://github.com/naptha/tesseract.js
 pdf-lib (MIT): https://github.com/Hopding/pdf-lib
 fflate (MIT): https://github.com/101arrowz/fflate
 Unbounded and Onest fonts (SIL Open Font License 1.1)

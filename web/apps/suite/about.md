@@ -14,6 +14,16 @@ La web nueva de holi.tools, en un solo origen: portada y Holi QR (crear, mis có
 - `/metadata/` lee y limpia sin recomprimir: JPG, PNG, WebP, HEIC, AVIF, MP4, MOV, PDF, Office, OpenDocument y MP3. Cada copia limpia se vuelve a leer antes de ofrecerla.
 - Las herramientas que trabajan con una lista de archivos comparten `src/styles/files.css` y `src/scripts/files.ts`.
 
+## Scan
+
+- `/scan/` convierte fotos de hojas en PDF o JPG. Flujo: foto o cámara → memoria → descarga. Nada se guarda ni se envía; solo los ajustes quedan en `localStorage` (`holi.scan`).
+- `src/lib/scan/detect.ts` busca la hoja en una copia de 360 px: bordes, líneas y el mejor cuadrilátero, ajustado al final a menos de un píxel. Si no está seguro devuelve `null` y la pantalla pide revisar las esquinas.
+- `geometry.ts` deduce la proporción real de la hoja por la perspectiva; cerca de carta o A4 usa la medida exacta. `warp.ts` endereza y `clean.ts` quita sombras.
+- `scan.worker.ts` hace todo el trabajo con píxeles, una hoja a la vez. La cámara usa otro worker para el contorno en vivo.
+- `pdf.ts` guarda JPEG o un bit por píxel (Tinta) y, si se pide, el texto invisible encima.
+- `read.ts` usa Tesseract. El lector y los idiomas salen de este mismo sitio (`/ocr/` se copia de npm al compilar) y se descargan solo al pedir texto: unos 4 MB.
+- Los textos están en `src/lib/i18n/scan.ts`.
+
 ## Idiomas y páginas
 
 - `src/lib/i18n/en.ts` es el catálogo: el texto en español es la clave. En scripts y workers se usa `t("…")`; en páginas, `say(lang)`. TypeScript avisa si falta una traducción. Un worker recibe el idioma en su `name`.
