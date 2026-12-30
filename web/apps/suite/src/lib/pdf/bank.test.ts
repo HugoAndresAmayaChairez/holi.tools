@@ -137,6 +137,28 @@ ${head}
     expect(readStatement([[]]).trouble).toBe("scan");
     expect(readStatement([page("Este es un contrato con bastante texto. ".repeat(12))]).trouble).toBe("none");
   });
+
+  it("tells a month without movements and a scan with misread amounts", () => {
+    const quiet = page(`
+ Banco Santander Mexico, S.A., Institucion de Banca Multiple
+ PERIODO DEL 01-JUN-2026 AL 30-JUN-2026
+ SALDO FINAL DEL PERIODO ANTERIOR:                          $500.00
+ FECHA     FOLIO    DESCRIPCION          DEPOSITO      RETIRO      SALDO
+                    TOTAL                    0.00        0.00
+                         SALDO FINAL DEL PERIODO:           $500.00`);
+    expect(readStatement([quiet]).trouble).toBe("empty");
+    const guessed = page(`
+ FECHA       DESCRIPCION                    CARGOS     ABONOS       SALDO
+ 01/05/2026  COMPRA                         100.00                $6.191.62
+ 02/05/2026  DEPOSITO DE NOMINA                         50.00     $1.493.271.76
+ 03/05/2026  OTRO DEPOSITO DE LA EMPRESA                70.00     $1.510.543.80`);
+    expect(readStatement([guessed]).trouble).toBe("guessed");
+  });
+
+  it("leaves notes to the customer out of the last movement", () => {
+    const made = readStatement([page(`${BBVA.split("\n").slice(0, 9).join("\n")}\n Estimado Cliente, su contrato cambio\n y puede consultarlo en la sucursal`)]);
+    expect(made.accounts[0].rows.at(-1)!.text).not.toMatch(/Estimado|sucursal/);
+  });
 });
 
 it("keeps formulas as text in CSV", () => {

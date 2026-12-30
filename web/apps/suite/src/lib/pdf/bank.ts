@@ -38,8 +38,8 @@ export interface Statement {
   from: string;
   to: string;
   accounts: Account[];
-  /** Why there is nothing: a scan, letters without meaning, or no table of movements. */
-  trouble?: "scan" | "coded" | "none";
+  /** Why there is nothing: a scan, a scan with text guessed by a machine, letters without meaning, a month without movements, or no table. */
+  trouble?: "scan" | "guessed" | "coded" | "empty" | "none";
 }
 
 const plain = (text: string) => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
@@ -261,6 +261,7 @@ export function readStatement(pages: Word[][]): Statement {
     let on = !headed && !!draft;
     let sure = false;
     let bottom = 0;
+    let foot = false;
     let edge: number | null = null;
     for (let at = 0; at < lines.length; at++) {
       const line = lines[at];
@@ -268,6 +269,7 @@ export function readStatement(pages: Word[][]): Statement {
       if (header) {
         columns = header.columns;
         on = sure = true;
+        foot = false;
         draft ??= begin();
         at = header.next - 1;
         bottom = lines[at].y;
@@ -299,10 +301,13 @@ export function readStatement(pages: Word[][]): Statement {
         row = null;
         continue;
       }
+      // Notes to the customer close a page; nothing after them belongs to a movement.
+      if (/^ESTIMAD[OA]\b.{0,6}\bCLIENTE\b/.test(line.text)) foot = true;
       if (LEGAL.test(line.text)) continue;
       const own = start && (edge === null || Math.abs(line.words[0].x0 - edge) < 9) ? start : null;
       // Too far below to belong to the last movement: the foot of the page, amounts included.
-      if (!own && row && line.y - bottom > line.size * 4.5) continue;
+      if (!own && (foot || (row && line.y - bottom > line.size * 4.5))) continue;
+      foot = false;
       let rest = line.words;
       if (own) {
         edge ??= line.words[0].x0;
@@ -343,7 +348,9 @@ export function readStatement(pages: Word[][]): Statement {
   const openings = said("\\bSALDO (?:FINAL DEL PERIODO ANTERIOR|ANTERIOR|INICIAL)(?: DEL (?:PERIODO|MES))?");
   const closings = said("\\bSALDO (?:FINAL(?: DEL (?:PERIODO|MES)(?! ANTERIOR))?|AL CORTE)");
   const useful = drafts.filter((one) => one.rows.some((item) => item.out !== null || item.in !== null));
-  if (!useful.length) return nothing("none");
+  // A bank never prints "6.191.62": a scanner guessed those letters, and it cannot be trusted with money.
+  if ((text.match(/(?:^|[\s$])\d{1,3}(?:\.\d{3})+\.\d\d(?!\d)/gm)?.length ?? 0) > 2) return nothing("guessed");
+  if (!useful.length) return nothing(columns && openings.length && closings.includes(openings[0]) ? "empty" : "none");
   if (useful.length === 1) {
     const [one] = useful;
     one.opening ??= openings[0] ?? null;

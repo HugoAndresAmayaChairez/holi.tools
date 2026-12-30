@@ -46,6 +46,8 @@ async function read(doc: Doc) {
 }
 const TROUBLE = {
   scan: t("Es un escaneo o una foto, sin texto dentro. Todavía no podemos leer esos. Descarga el PDF original desde la página o la app de tu banco."),
+  guessed: t("Es un escaneo, y el texto que trae dentro tiene cantidades mal leídas. Descarga el PDF original desde la página o la app de tu banco."),
+  empty: t("Esta cuenta no tuvo movimientos en el periodo: su saldo inicial y final son iguales."),
   coded: t("Este PDF guarda sus letras en clave y no se pueden leer. Le pasa a algunos estados de cuenta."),
   none: t("No encontramos una tabla con fecha, retiros y depósitos. Por ahora no leemos tarjetas de crédito."),
 };
@@ -94,7 +96,7 @@ export function drawBank(): void {
   }
   if (made.trouble) {
     table.replaceChildren(el("p", { class: "note say" }, TROUBLE[made.trouble]));
-    facts.replaceChildren(...(made.bank ? [el("b", {}, BANKS[made.bank])] : []), check("bad", TROUBLE[made.trouble]));
+    facts.replaceChildren(...(made.bank ? [el("b", {}, BANKS[made.bank])] : []), check(made.trouble === "empty" ? "wait" : "bad", TROUBLE[made.trouble]));
     return;
   }
   table.replaceChildren(...made.accounts.map((account, at) => tableOf(account, made.accounts.length > 1 ? t("Cuenta {0}", at + 1) : "")));
