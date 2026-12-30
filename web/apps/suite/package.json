@@ -17,6 +17,7 @@
     "@holi/wasm-png": "workspace:*",
     "@holi/wasm-qr-paths": "workspace:*",
     "@holi/wasm-qr-reader": "workspace:*",
+    "@holi/wasm-stems": "workspace:*",
     "@jsquash/avif": "^2.1.1",
     "@jsquash/jpeg": "^1.6.0",
     "@jsquash/webp": "^1.5.0",

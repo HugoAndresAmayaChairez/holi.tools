@@ -33,3 +33,5 @@ La web nueva de holi.tools, en un solo origen: portada y Holi QR (crear, mis có
 - `src/scripts/video/timeline.ts` es la tira para recortar; no guarda estado.
 - El GIF se escribe con gifenc y omite los píxeles que no cambian.
 - Sin lector para AVI, WMV ni GIF de entrada.
+- Separar voz y música: `stems.ts` lee el sonido a 44,100 Hz, `crates/wasm/wasm-stems` (Rust, RTen, 0.9 MB comprimido) hace las cuentas y dos `stem.worker.ts` corren a la vez las dos redes de Spleeter 2stems, en `public/models/` (19.7 MB cada una, pesos en 16 bits). Se descargan solo al usarlo. La música es la canción menos la voz, así que juntas dan el original. Si cambia un modelo, cambia el número de su nombre: se guardan un año en caché.
+- `zip.ts` arma el ZIP con referencias a los archivos, sin copiarlos en memoria.

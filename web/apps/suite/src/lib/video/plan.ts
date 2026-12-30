@@ -6,8 +6,12 @@ export type VideoFormat = "mp4" | "webm";
 export type AudioFormat = "mp3" | "m4a" | "wav" | "ogg";
 export type Format = "same" | VideoFormat | "gif" | AudioFormat;
 
+/** Which part of the sound to save: everything, or voice and music apart. */
+export type Stems = "all" | "voice" | "music" | "both";
+
 export interface Settings {
   format: Format;
+  stems: Stems;
   /** Aim for a quality, or for a maximum weight. */
   aim: "quality" | "weight";
   /** 100 copies the original track when it fits the new format. */
@@ -23,7 +27,7 @@ export interface Settings {
   gifWidth: number;
   gifFps: number;
 }
-export const DEFAULTS: Settings = { format: "mp4", aim: "quality", quality: 70, weight: 16, size: 0, fps: 0, sound: 192, gifWidth: 480, gifFps: 14 };
+export const DEFAULTS: Settings = { format: "mp4", stems: "all", aim: "quality", quality: 70, weight: 16, size: 0, fps: 0, sound: 192, gifWidth: 480, gifFps: 14 };
 
 export const GOALS: { id: string; name: string; note: string; settings: Settings }[] = [
   { id: "whatsapp", name: "WhatsApp", note: t("MP4 de menos de 16 MB, para enviarlo como video y no como documento."), settings: { ...DEFAULTS, aim: "weight", weight: 16, size: 720, fps: 30 } },
@@ -32,14 +36,16 @@ export const GOALS: { id: string; name: string; note: string; settings: Settings
   { id: "cut", name: t("Solo recortar"), note: t("Al instante y sin perder calidad."), settings: { ...DEFAULTS, format: "same" } },
   { id: "gif", name: "GIF", note: t("Animación sin sonido. Mejor de pocos segundos."), settings: { ...DEFAULTS, format: "gif" } },
   { id: "sound", name: t("Sacar el audio"), note: t("Guarda solo el sonido en MP3."), settings: { ...DEFAULTS, format: "mp3" } },
+  { id: "stems", name: t("Separar voz y música"), note: t("Una canción o video en dos archivos: solo la voz y solo la música, para karaoke o para editar."), settings: { ...DEFAULTS, format: "mp3", stems: "both" } },
 ];
 
 /** Settings that change the result of each format; the rest do not count when comparing. */
 function relevant(settings: Settings): string {
-  const { format, aim, quality, weight, size, fps, sound, gifWidth, gifFps } = settings;
-  if (format === "same" || format === "wav") return format;
+  const { format, stems, aim, quality, weight, size, fps, sound, gifWidth, gifFps } = settings;
+  if (format === "same") return format;
+  if (format === "wav") return [format, stems].join();
   if (format === "gif") return [format, gifWidth, gifFps].join();
-  if (isAudio(format)) return [format, sound].join();
+  if (isAudio(format)) return [format, stems, sound].join();
   return [format, aim, aim === "weight" ? weight : quality, size, fps].join();
 }
 export const goalOf = (settings: Settings) => GOALS.find((goal) => relevant(goal.settings) === relevant(settings));
@@ -116,6 +122,8 @@ export function planVideo(source: Source, clip: Clip, settings: Settings): Video
   let { from, size } = resized(video, clip, settings.size);
   const same = !reframed(clip) && clip.turn === 0 && size.width >= video.width - 1 && size.height >= video.height - 1;
   const steady = !settings.fps || video.fps <= settings.fps + 1;
+  // A copy can only begin at a key frame, so it would keep moments from before the cut.
+  const { start } = span(clip, source.duration);
   const part = source.duration ? seconds / source.duration : 1;
   const weighs = source.size * part - (clip.mute ? ((source.audio?.bitrate ?? 0) * seconds) / 8 : 0);
 
@@ -142,13 +150,16 @@ export function planVideo(source: Source, clip: Clip, settings: Settings): Video
     return {
       from, size, fps, video: bits, audio,
       about: ((bits + audio) * seconds) / 8,
-      copy: same && steady && plays && weighs <= limit * 0.98,
+      copy: same && steady && start === 0 && plays && weighs <= limit * 0.98,
       fits: total - audio >= load(size, fps) * least * 0.35,
     };
   }
   const bits = Math.round(capped(load(size, fps) * 0.02 * 10 ** (settings.quality / 100) * thrift, video, size, format));
   const audio = sound ? (settings.quality >= 90 ? 192_000 : settings.quality >= 50 ? 128_000 : 96_000) : 0;
-  const copy = settings.quality === 100 && same && steady;
+  const holds = format === "mp4"
+    ? ["avc", "hevc", "vp9", "av1"].includes(video.codec ?? "") && (!sound || ["aac", "mp3", "opus"].includes(source.audio!.codec ?? ""))
+    : ["vp8", "vp9", "av1"].includes(video.codec ?? "") && (!sound || ["opus", "vorbis"].includes(source.audio!.codec ?? ""));
+  const copy = settings.quality === 100 && same && steady && start === 0 && holds;
   return { from, size, fps, video: bits, audio, about: copy ? weighs : ((bits + audio) * seconds) / 8, copy, fits: true };
 }
 /** Spending more than the original did only adds weight. */
@@ -186,8 +197,10 @@ export function weightOf(source: Source, clip: Clip, settings: Settings): number
   if (format === "gif") return 0;
   if (format === "same") return source.duration ? (source.size * length) / source.duration : 0;
   if (!source.audio && isAudio(format)) return 0;
-  if (format === "wav") return length * source.audio!.rate * source.audio!.channels * 2;
-  if (isAudio(format)) return (length * soundRate(source, settings)) / 8;
+  const files = settings.stems === "both" ? 2 : 1;
+  // Parts always come out in stereo at 44,100 Hz.
+  if (format === "wav") return files * length * (settings.stems === "all" ? source.audio!.rate * source.audio!.channels : 88_200) * 2;
+  if (isAudio(format)) return (files * length * soundRate(source, settings)) / 8;
   return planVideo(source, clip, settings).about;
 }
 

@@ -42,7 +42,7 @@ export const TOOLS: Tool[] = [
     id: "video",
     name: "Video",
     summary: "Comprime, recorta y convierte video y audio.",
-    keywords: "video audio musica sonido cancion comprimir recortar cortar convertir whatsapp gif mp4 mov webm mkv mp3 m4a wav ogg extraer voz ringtone tono peso music sound song compress trim cut convert extract voice",
+    keywords: "video audio musica sonido cancion comprimir recortar cortar convertir whatsapp gif mp4 mov webm mkv mp3 m4a wav ogg extraer separar voz karaoke pista instrumental vocal stems ringtone tono peso music sound song compress trim cut convert extract voice",
     page: "video",
     color: "#0b63b5",
     ink: "#ffffff",

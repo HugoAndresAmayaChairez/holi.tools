@@ -8,7 +8,7 @@ export type Reply =
   | { id: string; source: Source }
   | { id: string; strip: ImageBitmap; thumb: ImageBitmap }
   | { id: string; peaks: Float32Array }
-  | { id: string; part: number }
+  | { id: string; part: number; fetching?: boolean }
   | { id: string; made: Made }
   | { id: string; trouble: Trouble }
   | { id: string; seen: true };
@@ -34,10 +34,10 @@ self.onmessage = async ({ data }: MessageEvent<Ask>) => {
   try {
     if (data.kind === "look") return await look(data.id, data.file);
     let last = 0;
-    const made = await convert(data.file, data.source, data.clip, data.settings, (part) => {
+    const made = await convert(data.file, data.source, data.clip, data.settings, (part, fetching) => {
       if (performance.now() - last < 80) return;
       last = performance.now();
-      say({ id: data.id, part });
+      say({ id: data.id, part, fetching });
     });
     say({ id: data.id, made });
   } catch (error) {

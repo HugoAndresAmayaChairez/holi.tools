@@ -13,6 +13,7 @@ members = [
   "crates/wasm/wasm-qr-paths",
   "crates/wasm/wasm-qr-reader",
   "crates/wasm/wasm-qr-svg",
+  "crates/wasm/wasm-stems",
 ]
 
 [profile.release]
@@ -41,4 +42,16 @@ opt-level = 3
 [profile.release.package.fdeflate]
 opt-level = 3
 [profile.release.package.color_quant]
+opt-level = 3
+[profile.release.package.holi_wasm_stems]
+opt-level = 3
+[profile.release.package.rten]
+opt-level = 3
+[profile.release.package.rten-simd]
+opt-level = 3
+[profile.release.package.rten-gemm]
+opt-level = 3
+[profile.release.package.rten-vecmath]
+opt-level = 3
+[profile.release.package.rten-tensor]
 opt-level = 3
