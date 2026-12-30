@@ -1,16 +1,17 @@
 //! Try the engine on real files:
-//! arrange out.pdf [--lock word] [--key word] [--reverse] file.pdf...
+//! arrange out.pdf [--lock word] [--key word] [--reverse] [--drop-last] file.pdf...
 use holi_pdf::{build, save, PagePlan, Source};
 
 fn main() {
     let mut args = std::env::args().skip(1);
     let out = args.next().expect("output");
-    let (mut lock, mut key, mut reverse, mut files) = (None, None, false, Vec::new());
+    let (mut lock, mut key, mut reverse, mut drop_last, mut files) = (None, None, false, false, Vec::new());
     while let Some(arg) = args.next() {
         match arg.as_str() {
             "--lock" => lock = args.next(),
             "--key" => key = args.next(),
             "--reverse" => reverse = true,
+            "--drop-last" => drop_last = true,
             _ => files.push(arg),
         }
     }
@@ -23,6 +24,9 @@ fn main() {
         .enumerate()
         .flat_map(|(source, file)| (0..file.page_count()).map(move |page| PagePlan { source, page, turn: 0, marks: Vec::new() }))
         .collect();
+    if drop_last {
+        plan.pop();
+    }
     if reverse {
         plan.reverse();
     }
