@@ -329,6 +329,9 @@ importers:
       '@fontsource-variable/unbounded':
         specifier: ^5.2.8
         version: 5.3.1
+      '@holi/qr-live':
+        specifier: workspace:*
+        version: link:../../packages/qr-live
       '@holi/wasm-png':
         specifier: workspace:*
         version: link:../../../crates/wasm/wasm-png

@@ -1,3 +1,4 @@
+import { cardLines as card, escapeCard, readTarget, vcard } from "@holi/qr-live";
 import { t } from "../i18n";
 /** What a code can hold, the fields each kind asks for and its encoded text. */
 export type Data = Record<string, string>;
@@ -26,8 +27,6 @@ const digits = (text: string) => text.replace(/\D/g, "");
 const phone = (text: string) => (text.trim().startsWith("+") ? "+" : "") + digits(text);
 const handle = (text: string) => encodeURIComponent(text.trim().replace(/^@/, ""));
 const escapeWifi = (text: string) => text.replace(/([\\;,:"])/g, "\\$1");
-const escapeCard = (text: string) =>
-  text.replace(/\\/g, "\\\\").replace(/\r?\n/g, "\\n").replace(/([,;])/g, "\\$1");
 
 /** Phones open a bare domain as a search, so links always carry a scheme. */
 export function link(text: string): string {
@@ -36,8 +35,6 @@ export function link(text: string): string {
   return `https://${url}`;
 }
 
-const card = (rows: [string, string][]) =>
-  rows.filter(([, text]) => text).map(([key, text]) => `${key}:${text}`).join("\r\n");
 const stamp = (local: string) => {
   const flat = local.replace(/[-:]/g, "");
   return flat.length === 13 ? `${flat}00` : flat;
@@ -109,19 +106,7 @@ export const KINDS: Kind[] = [
     build: (d) => {
       const name = value(d, "name");
       if (!name) return "";
-      const [first, ...rest] = name.split(/\s+/);
-      return card([
-        ["BEGIN", "VCARD"],
-        ["VERSION", "3.0"],
-        ["N", `${escapeCard(rest.join(" "))};${escapeCard(first)};;;`],
-        ["FN", escapeCard(name)],
-        ["ORG", escapeCard(value(d, "org"))],
-        ["TITLE", escapeCard(value(d, "role"))],
-        ["TEL", phone(value(d, "tel"))],
-        ["EMAIL", value(d, "mail")],
-        ["URL", link(value(d, "web"))],
-        ["END", "VCARD"],
-      ]);
+      return vcard({ name, tel: phone(value(d, "tel")), mail: value(d, "mail"), org: value(d, "org"), role: value(d, "role"), web: link(value(d, "web")) });
     },
   },
   {
@@ -293,6 +278,10 @@ export const KINDS: Kind[] = [
 ];
 
 export const kindOf = (id: string): Kind => KINDS.find((kind) => kind.id === id) ?? KINDS[0];
+
+/** Kinds that open a web page. Only those can go through a link that changes later. */
+export const isWeb = (kind: Kind): boolean =>
+  !!readTarget(kind.build(Object.fromEntries(kind.fields.map(({ id }) => [id, id === "tel" ? "5550100" : "ejemplo.com"]))));
 
 /** The name proposed when a code is saved. */
 export function suggestName(kind: Kind, data: Data): string {

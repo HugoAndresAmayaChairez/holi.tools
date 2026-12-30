@@ -23,3 +23,10 @@ La web nueva de holi.tools, en un solo origen: portada y Holi QR (crear, mis có
 - `src/lib/news.ts` es el registro de versiones; la primera debe coincidir con `package.json`.
 - `public/_headers` y `_redirects` son para Cloudflare. `public/sw.js` retira el service worker de la web anterior.
 - HEIC: `src/lib/image/open.ts` usa el lector del navegador y, si no puede, libheif (1.5 MB, solo al abrir una).
+
+## QR editables y páginas
+
+- Solo aparecen si `PUBLIC_QR_API` y `PUBLIC_QR_LINKS` están puestas al compilar (`LIVE` en `src/lib/site.ts`). Un código fijo sigue sin usar el servidor.
+- `src/lib/qr/live.ts` habla con el servidor y guarda la clave en este navegador. `src/scripts/qr/key.ts` la muestra, la copia, la pasa a otro equipo y la cambia.
+- `/qr/paginas/` edita páginas de enlaces, menús y contactos; la vista previa usa el mismo HTML que publica el servidor (`packages/qr-live`).
+- El servidor, cómo correrlo y cómo publicarlo: `../qr-links/about.md`.

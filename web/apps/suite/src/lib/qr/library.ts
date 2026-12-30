@@ -1,6 +1,19 @@
+import { readId, readPage, readRules, type Page, type Rules } from "@holi/qr-live";
 import { t } from "../i18n";
-import { KINDS, type Data } from "./content";
+import { KINDS, kindOf, type Data } from "./content";
 import { readDesign, type Design } from "./design";
+import { linkOf, type LiveLink } from "./live";
+
+/** What we last knew of an editable code. The server has the final word. */
+export interface Live {
+  id: string;
+  state: LiveLink["state"];
+  target: string;
+  rules: Rules;
+  total: number;
+  /** Set when it opens a page of ours instead of an address. */
+  page?: Page;
+}
 
 export interface Saved {
   id: string;
@@ -9,6 +22,8 @@ export interface Saved {
   kind: string;
   data: Data;
   design: Design;
+  /** Present in codes that can be edited after printing. */
+  live?: Live;
   created: number;
   updated: number;
 }
@@ -68,23 +83,52 @@ export const toBackup = (codes: Saved[]): Blob =>
 export function fromBackup(text: string): Saved[] {
   const raw = JSON.parse(text);
   if (raw?.app !== "holi-qr" || raw.version !== 1 || !Array.isArray(raw.codes)) throw new Error("Backup");
-  return raw.codes.flatMap((item: Partial<Saved> | null) => {
-    if (!item || typeof item.id !== "string" || !KINDS.some((kind) => kind.id === item.kind)) return [];
-    const data = Object.fromEntries(
-      Object.entries(item.data ?? {}).filter(([, text]) => typeof text === "string"),
-    ) as Data;
-    const time = (at: unknown) => (typeof at === "number" && Number.isFinite(at) ? at : Date.now());
-    return [
-      {
-        id: item.id,
-        name: String(item.name ?? "").slice(0, 80) || t("Sin nombre"),
-        folder: String(item.folder ?? "").slice(0, 40),
-        kind: item.kind as string,
-        data,
-        design: readDesign(item.design),
-        created: time(item.created),
-        updated: time(item.updated),
+  return raw.codes.flatMap((item: unknown) => readSaved(item) ?? []);
+}
+
+/** A code from a file or from the server, cleaned, or null when it is not one. */
+function readSaved(raw: unknown): Saved | null {
+  const item = raw as Partial<Saved> | null;
+  if (!item || typeof item.id !== "string" || !KINDS.some((kind) => kind.id === item.kind)) return null;
+  const data = Object.fromEntries(Object.entries(item.data ?? {}).filter(([, text]) => typeof text === "string")) as Data;
+  const time = (at: unknown) => (typeof at === "number" && Number.isFinite(at) ? at : Date.now());
+  const live = item.live;
+  const liveId = readId(String(live?.id ?? ""));
+  return {
+    id: item.id,
+    name: String(item.name ?? "").slice(0, 80) || t("Sin nombre"),
+    folder: String(item.folder ?? "").slice(0, 40),
+    kind: item.kind as string,
+    data,
+    design: readDesign(item.design),
+    ...(live && liveId && {
+      live: {
+        id: liveId,
+        state: live.state === "paused" || live.state === "blocked" ? live.state : "on",
+        target: String(live.target ?? ""),
+        rules: readRules(live.rules) ?? {},
+        total: Number(live.total) || 0,
+        ...(live.page && { page: readPage(live.page) }),
       },
-    ];
-  });
+    }),
+    created: time(item.created),
+    updated: time(item.updated),
+  };
+}
+
+/** What the code itself says: its short link when it can be edited, its content when it cannot. */
+export const textOf = (code: Pick<Saved, "kind" | "data" | "live">): string =>
+  code.live ? linkOf(code.live.id) : kindOf(code.kind).build(code.data);
+
+/** The part of a code the server keeps so another device can draw it. */
+export const lookOf = ({ name, folder, kind, data, design }: Omit<Saved, "id" | "created" | "updated">) => ({ name, folder, kind, data, design });
+
+/** The same code after the server answered. */
+export function fromLink(link: LiveLink, known?: Saved): Saved {
+  const look = (link.look ?? {}) as Partial<Saved>;
+  const { id, state, rules, total, created, updated } = link;
+  const live = { id, state, target: link.target ?? "", rules, total, ...(link.page && { page: link.page }) };
+  const fallback = { kind: "url", data: { url: link.target ?? "" } };
+  const base = { ...look, id: known?.id ?? `live-${id}`, live, created, updated };
+  return (readSaved(base) ?? readSaved({ ...base, ...fallback }))!;
 }

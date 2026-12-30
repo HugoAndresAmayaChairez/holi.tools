@@ -1,5 +1,8 @@
+import { enLive } from "./en-live";
+
 /** Every text people read. The Spanish text is its own key. `{0}` marks a value. */
 export const en = {
+  ...enLive,
   // Shared
   "Volver al inicio de Holi": "Back to the Holi home page",
   "Buscar herramienta": "Find a tool",

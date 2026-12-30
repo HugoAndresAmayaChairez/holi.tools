@@ -19,6 +19,10 @@ export const PAGES = {
     en: { path: "/qr/codes/", title: "My QR codes | Holi", description: "The QR codes you saved in this browser: find them, sort them into folders and download a backup." },
     es: { path: "/es/qr/codigos/", title: "Mis códigos QR | Holi", description: "Tus códigos QR guardados en este navegador: búscalos, ordénalos en carpetas y descarga un respaldo." },
   },
+  pages: {
+    en: { path: "/qr/pages/", title: "Link pages, menus and contact cards with a QR code | Holi", description: "Make a page with your links, your menu or your contact details, open it with a QR code and edit it whenever you want. Free, no sign-up." },
+    es: { path: "/es/qr/paginas/", title: "Páginas de enlaces, menús y tarjetas con QR | Holi", description: "Crea una página con tus enlaces, tu menú o tus datos de contacto, ábrela con un código QR y edítala cuando quieras. Gratis y sin registro." },
+  },
   bulk: {
     en: { path: "/qr/bulk/", title: "Bulk QR code generator and label sheets, free | Holi", description: "Paste a list or open a CSV and get a PDF sheet of QR labels, or a ZIP with every code. Up to 1,000 at a time." },
     es: { path: "/es/qr/lote/", title: "Códigos QR en lote y etiquetas, gratis | Holi", description: "Pega una lista o abre un CSV y obtén una hoja de etiquetas QR en PDF o un ZIP con cada código. Hasta 1,000 a la vez." },
@@ -46,6 +50,9 @@ export const PAGES = {
 } as const satisfies Record<string, Record<Lang, Words>>;
 
 export type PageId = keyof typeof PAGES;
+/** Editable codes and hosted pages need their server; without its address the site leaves them out. */
+export const LIVE = !!(import.meta.env.PUBLIC_QR_API && import.meta.env.PUBLIC_QR_LINKS);
+export const PAGE_IDS = (Object.keys(PAGES) as PageId[]).filter((page) => LIVE || page !== "pages");
 export const LANGS: { id: Lang; name: string }[] = [
   { id: "en", name: "English" },
   { id: "es", name: "Español" },
@@ -55,9 +62,11 @@ export const pathOf = (page: PageId, lang: Lang): string => PAGES[page][lang].pa
 export const DONATE = "https://ko-fi.com/holitools";
 export const REPORT = "https://github.com/HugoAndresAmayaChairez/holi.tools/issues/new";
 
-export const QR_TABS: [page: PageId, name: Text][] = [
+const TABS: [page: PageId, name: Text][] = [
   ["qr", "Crear"],
   ["codes", "Mis códigos"],
+  ["pages", "Páginas"],
   ["bulk", "Lote"],
   ["read", "Leer"],
 ];
+export const QR_TABS = TABS.filter(([page]) => PAGE_IDS.includes(page));

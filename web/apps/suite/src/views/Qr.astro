@@ -6,6 +6,8 @@ import Seg from "../components/Seg.astro";
 import ToolBar from "../components/ToolBar.astro";
 import "../styles/work.css";
 import "../styles/qr.css";
+import "../styles/live.css";
+import { LIVE, pathOf } from "../lib/site";
 
 interface Props {
   lang: Lang;
@@ -18,12 +20,25 @@ const t = say(lang);
   <div class="app">
     <ToolBar lang={lang} tool="qr" page="qr" history />
     <aside class="panel left" aria-label={t("Contenido")}>
-      <div class="sec">
+      <div class="sec" id="page-of" hidden>
+        <h2>{t("Página")}</h2>
+        <p class="note" id="page-name"></p>
+        <a href={pathOf("pages", lang)} class="quiet" id="edit-page">{t("Editar la página")}</a>
+      </div>
+      <div class="sec" id="kinds-of">
         <h2>{t("Contenido")} <span class="v" id="kind-name"></span></h2>
         <div class="g4" id="kinds"></div>
         <button type="button" class="link" id="more-kinds" aria-expanded="false" aria-controls="kinds"></button>
       </div>
       <div class="sec" id="fields" style="border:0"></div>
+      {
+        LIVE && (
+          <div class="sec" id="mode-of" style="border:0">
+            <Seg id="mode" label={t("Tipo de código")} options={[["fixed", t("Fijo")], ["live", t("Editable")]]} value="fixed" />
+            <p class="note mode-note" id="mode-note"></p>
+          </div>
+        )
+      }
       <div class="sec checks" aria-live="polite">
         <h2>{t("Revisión")}</h2>
         <div id="checks"></div>
@@ -31,6 +46,7 @@ const t = say(lang);
     </aside>
     <main class="stage dots" aria-label={t("Vista previa")}>
       <h1 class="sr">{t("Crear un código QR")}</h1>
+      <p class="unsaved" id="unsaved" hidden>{t("Muestra: guárdalo o expórtalo para que funcione")}</p>
       <div class="view"><div class="art" id="art"></div></div>
       <div class="dock">
         <Seg id="view" label={t("Vista")} options={[["code", t("Código")], ["sign", t("Cartel")]]} value="code" />
