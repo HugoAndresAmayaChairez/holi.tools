@@ -7,7 +7,7 @@ export function takeFiles(add: (files: File[]) => void): void {
       if (files.length) add(files);
     }),
   );
-  const app = document.querySelector(".app");
+  const app = document.querySelector(".app, .room");
   addEventListener("paste", (event) => {
     const files = [...(event.clipboardData?.files ?? [])];
     if (files.length) add(files);

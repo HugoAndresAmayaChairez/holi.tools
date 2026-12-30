@@ -50,6 +50,14 @@ export const TOOLS: Tool[] = [
     ink: "#ffffff",
     glyph:
       '<path d="M4.5 8.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2zM10.2 9.2v5.6l4.6-2.8z" fill="currentColor" fill-rule="evenodd"/>',
+    id: "drop",
+    name: "Drop",
+    summary: "Abre una sala, chatea y pasa archivos de un equipo a otro.",
+    keywords: "drop pasar enviar mandar compartir transferir archivos fotos videos celular telefono compu computadora airdrop pairdrop sala chat texto enlace share send transfer files photos phone computer room",
+    page: "drop",
+    color: "#0b63b5",
+    ink: "#ffffff",
+    glyph: '<path d="M20 4 3.500 10.500l6.200 2.300z M20 4l-6.500 16.500-2.500-6.400z" fill="currentColor"/>',
   },
   {
     id: "metadata",

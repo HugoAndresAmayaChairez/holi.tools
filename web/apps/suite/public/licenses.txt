@@ -25,6 +25,7 @@ YuNet (MIT, Copyright (c) 2020 Shiqi Yu): finds faces. Unmodified.
   https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet
 pdf-lib (MIT): https://github.com/Hopding/pdf-lib
 fflate (MIT): https://github.com/101arrowz/fflate
+yjs (MIT): https://github.com/yjs/yjs
 Unbounded and Onest fonts (SIL Open Font License 1.1)
 Mediabunny (MPL-2.0): reads and writes video and audio. Served unmodified.
   https://github.com/Vanilagy/mediabunny

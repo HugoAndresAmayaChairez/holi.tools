@@ -53,6 +53,9 @@ export const PAGES = {
   scan: {
     en: { path: "/scan/", title: "Scan documents to PDF with your phone or PC | Holi", description: "Turn photos of paper into a clean PDF: finds the sheet, straightens it, removes shadows and reads the text. No sign-up, no watermark." },
     es: { path: "/es/scan/", title: "Escanear documentos a PDF gratis, sin app | Holi", description: "Convierte fotos de hojas en un PDF limpio: encuentra la hoja, la endereza, quita sombras y saca el texto. Sin registro ni marca de agua." },
+  drop: {
+    en: { path: "/drop/", title: "Share files and chat between devices, free | Holi", description: "Open a room with a code and a password to chat and pass photos, videos and files straight from one device to another. No sign-up." },
+    es: { path: "/es/drop/", title: "Pasar archivos y chatear entre equipos, gratis | Holi", description: "Abre una sala con código y contraseña para chatear y pasar fotos, videos y archivos directo de un equipo a otro. Sin registro." },
   },
   privacy: {
     en: { path: "/privacy/", title: "Privacy | Holi", description: "What Holi does with your files, what stays in your browser and what the server can see." },

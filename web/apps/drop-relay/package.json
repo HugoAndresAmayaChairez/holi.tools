@@ -1,0 +1,14 @@
+{
+  "name": "holi-drop-relay",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Introduces the devices of a Holi Drop room. Files never pass through it.",
+  "scripts": {
+    "dev": "wrangler dev --port 8787",
+    "check": "wrangler deploy --dry-run"
+  },
+  "devDependencies": {
+    "wrangler": "^4.128.0"
+  }
+}

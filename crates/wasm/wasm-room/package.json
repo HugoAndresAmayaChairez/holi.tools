@@ -1,0 +1,16 @@
+{
+  "name": "@holi/wasm-room",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Holi Drop rooms: codes, passwords and key agreement (WASM)",
+  "license": "AGPL-3.0",
+  "main": "pkg/holi_wasm_room.js",
+  "types": "pkg/holi_wasm_room.d.ts",
+  "exports": { ".": { "types": "./pkg/holi_wasm_room.d.ts", "default": "./pkg/holi_wasm_room.js" } },
+  "files": ["pkg"],
+  "scripts": {
+    "build": "wasm-pack build --target web --release",
+    "build:dev": "wasm-pack build --target web --dev"
+  }
+}

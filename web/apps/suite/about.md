@@ -62,3 +62,21 @@ La web nueva de holi.tools, en un solo origen: portada y Holi QR (crear, mis có
 - `src/lib/qr/live.ts` habla con el servidor y guarda la clave en este navegador. `src/scripts/qr/key.ts` la muestra, la copia, la pasa a otro equipo y la cambia.
 - `/qr/paginas/` edita páginas de enlaces, menús y contactos; la vista previa usa el mismo HTML que publica el servidor (`packages/qr-live`).
 - El servidor, cómo correrlo y cómo publicarlo: `../qr-links/about.md`.
+
+## Holi Drop
+
+Salas temporales para chatear y pasar archivos por conexiones directas (WebRTC), de hasta 8 equipos. Solo se entra con invitación: no hay directorio de salas.
+
+- Entrar pide código y contraseña. El código llega al servidor; la contraseña no. Antes de intercambiar direcciones, cada par demuestra que la conoce con SPAKE2 y acuerda las claves que cifran la presentación (`crates/core/holi-room`). A los 10 intentos fallidos en 10 minutos se deja de responder.
+- El enlace y el QR llevan ambos en el fragmento, que no se envía al servidor. Al entrar se quita de la barra de direcciones.
+- `src/lib/drop/net.ts` conecta, `session.ts` pasa mensajes y archivos y los reanuda, `src/scripts/drop/view.ts` dibuja la sala. Ningún archivo se envía sin que alguien lo pida; las fotos de hasta 10 MB se piden solas.
+- Un archivo vive en el equipo de quien lo comparte: si sale o recarga, deja de estar disponible. Lo recibido se escribe en el disco privado del navegador y se borra al día siguiente.
+- `web/apps/drop-relay` es el servidor, en Rust sobre Cloudflare. Sabe el código, cuántos equipos hay, sus direcciones IP y la hora. No ve nombres, mensajes ni archivos.
+- Quienes están en una sala pueden conocer la dirección IP de los demás, como en toda conexión directa. "Ocultar mi IP" se elige antes de entrar: solo usa TURN y quita la dirección propia de lo que se envía (`ice.ts`). Si no hay TURN, no deja entrar.
+- TURN también rescata a quienes no logran conexión directa. Cuesta 0.05 USD por GB después de 1,000 GB al mes. `TURN_PER_DAY` limita cuántas credenciales se dan al día, no los GB.
+- La pantalla (`screen.ts`) viaja en una conexión aparte por espectador y solo si la pide. Los navegadores de celular pueden verla, no compartirla.
+- Las notas (`note.ts`) usan Yjs, que une lo que varios escriben a la vez. Se carga al abrirlas. Viven en los equipos de la sala y se pierden cuando todos se van.
+- Al sacar a alguien cambia la contraseña. No se borra lo que esa persona ya había descargado.
+- `PUBLIC_DROP_RELAY` indica la dirección del servidor. Al publicarlo hay que añadirla a `connect-src` en `public/_headers`.
+
+Falta: Safari, Firefox, celulares reales, redes distintas y desplegar el servidor en `holi.tools`.

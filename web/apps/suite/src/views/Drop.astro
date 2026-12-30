@@ -1,0 +1,15 @@
+---
+import type { Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import DropApp from "../components/DropApp.astro";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+---
+
+<Base lang={lang} page="drop" ground="#17151f"><DropApp lang={lang} /></Base>
+<script>
+  import "../scripts/drop/drop";
+</script>
