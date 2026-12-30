@@ -1,3 +1,4 @@
+import { count, t } from "../../lib/i18n";
 import { grid, PAPER, parseRows, type PaperName, type Row } from "../../lib/qr/batch";
 import { DEFAULT_DESIGN, PRESETS, readDesign, type Design } from "../../lib/qr/design";
 import { loadEngine, makePaths, outline, sceneOf } from "../../lib/qr/engine";
@@ -18,11 +19,11 @@ interface State {
   out: "pdf" | "svg" | "png";
 }
 const KEY = "holi.qr.batch";
-const example = Array.from({ length: 12 }, (_, at) => `Mesa ${at + 1}, https://ejemplo.com/mesa/${at + 1}`).join("\n");
+const example = Array.from({ length: 12 }, (_, at) => t("Mesa {0}, https://ejemplo.com/mesa/{0}", at + 1)).join("\n");
 const saved = store.read<Partial<State>>(KEY) ?? {};
 let state: State = {
   text: typeof saved.text === "string" ? saved.text : example,
-  style: typeof saved.style === "string" ? saved.style : "Clásica",
+  style: typeof saved.style === "string" ? saved.style : "classic",
   paper: saved.paper === "a4" ? "a4" : "carta",
   columns: [2, 3, 4, 5, 6].includes(saved.columns as number) ? (saved.columns as number) : 3,
   names: saved.names !== false,
@@ -33,11 +34,11 @@ let page = 0;
 
 /** The look of the code being edited in the first tab, offered as one more style. */
 const mine = store.read<{ design?: unknown }>(DRAFT_KEY)?.design;
-const styles: { name: string; design: Design }[] = [
-  ...(mine ? [{ name: "Tu diseño", design: readDesign(mine) }] : []),
-  ...PRESETS.map((preset) => ({ name: preset.name, design: { ...DEFAULT_DESIGN, ...preset.design } })),
+const styles: { id: string; name: string; design: Design }[] = [
+  ...(mine ? [{ id: "mine", name: t("Tu diseño"), design: readDesign(mine) }] : []),
+  ...PRESETS.map((preset) => ({ id: preset.id, name: preset.name, design: { ...DEFAULT_DESIGN, ...preset.design } })),
 ].map((item) => ({ ...item, design: { ...item.design, label: "none" as const } }));
-const design = () => (styles.find((item) => item.name === state.style) ?? styles.find((item) => item.name === "Clásica")!).design;
+const design = () => (styles.find((item) => item.id === state.style) ?? styles.find((item) => item.id === "classic")!).design;
 
 const history = new History(state, (value) => {
   state = value;
@@ -135,24 +136,24 @@ function render() {
     })
     .join("");
   const cuts = now.cuts.map(([x1, y1, x2, y2]) => `M${x1} ${y1}L${x2} ${y2}`).join("");
-  $("#sheet").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Hoja ${page + 1} de ${pages}"><path d="${cuts}" stroke="#b9b5c8" stroke-width="0.7" stroke-dasharray="3 3" fill="none"/>${inner}</svg>`;
+  $("#sheet").innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="${t("Hoja {0} de {1}", page + 1, pages)}"><path d="${cuts}" stroke="#b9b5c8" stroke-width="0.7" stroke-dasharray="3 3" fill="none"/>${inner}</svg>`;
 
   const text = $<HTMLTextAreaElement>("#list");
   if (text.value !== state.text) text.value = state.text;
-  $("#count").textContent = `${rows.length} ${rows.length === 1 ? "código" : "códigos"}`;
+  $("#count").textContent = count(rows.length, "{0} código", "{0} códigos");
   const long = rows.filter((row) => !makePaths(row.text, look));
   const problem = $("#problem");
   problem.hidden = !left && !long.length;
   problem.textContent = long.length
-    ? `«${long[0].name.slice(0, 40)}» es demasiado largo para un código${long.length > 1 ? `, y ${long.length - 1} más` : ""}.`
-    : `Se usan los primeros 1,000. Quedaron fuera ${left}.`;
+    ? t(long.length > 1 ? "«{0}» es demasiado largo para un código, y {1} más." : "«{0}» es demasiado largo para un código.", long[0].name.slice(0, 40), long.length - 1)
+    : t("Se usan los primeros 1,000. Quedaron fuera {0}.", left);
   $("#pager").hidden = pages < 2;
-  $("#page").textContent = `Hoja ${page + 1} de ${pages}`;
+  $("#page").textContent = t("Hoja {0} de {1}", page + 1, pages);
   $<HTMLButtonElement>("#prev").disabled = page === 0;
   $<HTMLButtonElement>("#next").disabled = page === pages - 1;
   const at = styles.findIndex((item) => item.design === look);
   $("#styles").querySelectorAll("button").forEach((button, index) => button.setAttribute("aria-pressed", String(index === at)));
-  $("#style-name").textContent = styles[at].name === "Tu diseño" ? "Tu diseño de la pestaña Crear" : styles[at].name;
+  $("#style-name").textContent = styles[at].id === "mine" ? t("Tu diseño de la pestaña Crear") : styles[at].name;
   segs.paper.set(state.paper);
   segs.columns.set(String(state.columns));
   segs.out.set(state.out);
@@ -162,7 +163,7 @@ function render() {
   button.disabled = !rows.length || long.length > 0;
   if (!button.dataset.state) {
     $("span", button).textContent =
-      state.out === "pdf" ? `Exportar ${pages} ${pages === 1 ? "hoja" : "hojas"}` : `Exportar ${rows.length} ${rows.length === 1 ? "archivo" : "archivos"}`;
+      state.out === "pdf" ? count(pages, "Exportar {0} hoja", "Exportar {0} hojas") : count(rows.length, "Exportar {0} archivo", "Exportar {0} archivos");
   }
   store.write(KEY, state);
 }
@@ -174,7 +175,7 @@ async function exportAll() {
     const pages = Math.ceil(rows.length / grid(state.paper, state.columns, state.names).perPage);
     const sheets = Array.from({ length: pages }, (_, at) => sheet(at));
     const [width, height] = PAPER[state.paper];
-    await saveFile("etiquetas-qr.pdf", await sheetsPdf([width, height], sheets, "Etiquetas QR"));
+    await saveFile(`${t("etiquetas-qr")}.pdf`, await sheetsPdf([width, height], sheets, t("Etiquetas QR")));
     return;
   }
   const { zipSync } = await import("fflate");
@@ -185,7 +186,7 @@ async function exportAll() {
     files[`${String(at + 1).padStart(digits, "0")}-${fileName(row.name)}.${state.out}`] = new Uint8Array(await blob.arrayBuffer());
   }
   const zip = zipSync(files, { level: state.out === "png" ? 0 : 6 });
-  await saveFile("codigos-qr.zip", new Blob([zip as BlobPart], { type: "application/zip" }));
+  await saveFile(`${t("codigos-qr")}.zip`, new Blob([zip as BlobPart], { type: "application/zip" }));
 }
 
 const segs = {
@@ -200,7 +201,7 @@ loadEngine(FONT_URL)
   .then(() => {
     $("#styles").replaceChildren(
       ...styles.map((item, at) => {
-        const button = el("button", { type: "button", class: "tile", title: item.name, "aria-label": item.name, onclick: () => put({ style: item.name }) });
+        const button = el("button", { type: "button", class: "tile", title: item.name, "aria-label": item.name, onclick: () => put({ style: item.id }) });
         button.innerHTML = toSvg(sceneOf("holi", { ...item.design, margin: 1 }), `estilo${at}`, 38);
         button.style.background = item.design.paper || "#fff";
         return button;
@@ -226,11 +227,11 @@ loadEngine(FONT_URL)
     $("#prev").addEventListener("click", () => { page--; render(); });
     $("#next").addEventListener("click", () => { page++; render(); });
     const button = $<HTMLButtonElement>("#export");
-    button.addEventListener("click", () => void work(button, "Listo", exportAll));
+    button.addEventListener("click", () => void work(button, t("Listo"), exportAll));
     button.addEventListener("settled", render);
     render();
   })
   .catch((error) => {
     console.error(error);
-    $("#sheet").replaceChildren(el("div", { class: "void" }, el("b", {}, "No se pudo cargar"), el("span", {}, "Vuelve a abrir la página.")));
+    $("#sheet").replaceChildren(el("div", { class: "void" }, el("b", {}, t("No se pudo cargar")), el("span", {}, t("Vuelve a abrir la página."))));
   });

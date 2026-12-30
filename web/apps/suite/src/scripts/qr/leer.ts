@@ -1,3 +1,4 @@
+import { t } from "../../lib/i18n";
 import { readFile, readImage, ReaderError } from "../../lib/qr/reader";
 import { toBlob } from "../../lib/qr/export";
 import { $, el, toast } from "../ui";
@@ -19,7 +20,7 @@ const parseUrl = (text: string): URL | null => {
   }
 };
 
-function say(title: string, help: string) {
+function tell(title: string, help: string) {
   $("#title").textContent = title;
   $("#help").textContent = help;
 }
@@ -27,7 +28,7 @@ function reset() {
   turn++;
   stream?.getTracks().forEach((track) => track.stop());
   stream = null;
-  camera.textContent = "Usar la cámara";
+  camera.textContent = t("Usar la cámara");
   show.replaceChildren();
   actions.replaceChildren();
   found.hidden = true;
@@ -37,7 +38,7 @@ function reset() {
 
 function result(text: string) {
   const site = /^https?:\/\//i.test(text) ? parseUrl(text) : null;
-  say("Esto dice", site ? `Lleva a ${site.hostname}. Ábrelo solo si lo conoces.` : "El código guarda este texto.");
+  tell(t("Esto dice"), site ? t("Lleva a {0}. Ábrelo solo si lo conoces.", site.hostname) : t("El código guarda este texto."));
   found.textContent = text;
   found.hidden = false;
   actions.replaceChildren(
@@ -49,16 +50,16 @@ function result(text: string) {
         onclick: async () => {
           try {
             await navigator.clipboard.writeText(text);
-            toast("Copiado");
+            toast(t("Copiado"));
           } catch {
             getSelection()?.selectAllChildren(found);
-            toast("Quedó seleccionado, cópialo con Ctrl+C");
+            toast(t("Quedó seleccionado, cópialo con Ctrl+C"));
           }
         },
       },
-      "Copiar",
+      t("Copiar"),
     ),
-    ...(site ? [el("a", { class: "new press", href: site.href, target: "_blank", rel: "noopener noreferrer" }, "Abrir enlace")] : []),
+    ...(site ? [el("a", { class: "new press", href: site.href, target: "_blank", rel: "noopener noreferrer" }, t("Abrir enlace"))] : []),
   );
 }
 
@@ -67,25 +68,25 @@ async function open(file: File | Blob | null | undefined) {
   reset();
   const now = turn;
   shown = URL.createObjectURL(file);
-  show.append(el("img", { src: shown, alt: "Imagen elegida" }));
-  say("Leyendo…", "");
+  show.append(el("img", { src: shown, alt: t("Imagen elegida") }));
+  tell(t("Leyendo…"), "");
   try {
     const text = await readFile(file);
     if (now !== turn) return;
-    if (text === null) say("No encontramos un código", "Prueba con una imagen más nítida o recortada cerca del código.");
+    if (text === null) tell(t("No encontramos un código"), t("Prueba con una imagen más nítida o recortada cerca del código."));
     else result(text);
   } catch (error) {
     console.error(error);
     if (now !== turn) return;
-    if (error instanceof ReaderError) say("El lector no cargó", "Revisa tu conexión e intenta de nuevo.");
-    else say("No pudimos abrir ese archivo", "Elige una imagen PNG, JPG o WebP.");
+    if (error instanceof ReaderError) tell(t("El lector no cargó"), t("Revisa tu conexión e intenta de nuevo."));
+    else tell(t("No pudimos abrir ese archivo"), t("Elige una imagen PNG, JPG o WebP."));
   }
 }
 
 camera.addEventListener("click", async () => {
   if (stream) {
     reset();
-    say("¿Qué dice este código?", "Suelta una imagen, pégala o elige un archivo.");
+    tell(t("¿Qué dice este código?"), t("Suelta una imagen, pégala o elige un archivo."));
     return;
   }
   reset();
@@ -98,13 +99,13 @@ camera.addEventListener("click", async () => {
     }
     stream = feed;
   } catch {
-    say("No hay cámara disponible", "Da permiso en el navegador o elige una imagen.");
+    tell(t("No hay cámara disponible"), t("Da permiso en el navegador o elige una imagen."));
     return;
   }
-  camera.textContent = "Apagar la cámara";
+  camera.textContent = t("Apagar la cámara");
   const video = el("video", { muted: true, playsInline: true, srcObject: stream });
   show.append(video);
-  say("Apunta al código", "Se lee solo en cuanto aparece.");
+  tell(t("Apunta al código"), t("Se lee solo en cuanto aparece."));
   await video.play();
   const canvas = document.createElement("canvas");
   const pen = canvas.getContext("2d");
@@ -125,7 +126,7 @@ camera.addEventListener("click", async () => {
       } catch (error) {
         console.error(error);
         reset();
-        say("El lector no cargó", "Revisa tu conexión e intenta de nuevo.");
+        tell(t("El lector no cargó"), t("Revisa tu conexión e intenta de nuevo."));
         return;
       }
     }

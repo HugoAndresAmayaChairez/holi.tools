@@ -1,4 +1,5 @@
 /** The room on screen: people on the left, the chat in the middle, files on the right. */
+import { LOCALE, t } from "../../lib/i18n";
 import { onlyLink, showSize, showTime } from "../../lib/drop/protocol";
 import { isPicture, showCode, type Actions, type Line, type Person, type Room, type Shared } from "../../lib/drop/room";
 import { $, el, line as icon, toast } from "../ui";
@@ -21,7 +22,7 @@ const I = {
   eye: "M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z",
   check: "M5 12.500l4.500 4.500L19 7.500",
 };
-const clock = (at: number) => new Date(at).toLocaleTimeString("es-MX", { hour: "numeric", minute: "2-digit" });
+const clock = (at: number) => new Date(at).toLocaleTimeString(LOCALE, { hour: "numeric", minute: "2-digit" });
 const button = (name: string, d: string, run: (event: MouseEvent) => void, extra = "") =>
   el("button", { type: "button", class: `ib ${extra}`, "aria-label": name, title: name, onclick: run }, icon(d, 20));
 const copy = (text: string, said: string) =>
@@ -48,7 +49,7 @@ export function showRoom(room: Room, act: Actions) {
   let over = false;
 
   const who = (id: string): Person =>
-    room.people.get(id) ?? { id, name: "Alguien que salió", device: "", lead: false, online: false };
+    room.people.get(id) ?? { id, name: t("Alguien que salió"), device: "", lead: false, online: false };
   const iLead = () => who(room.me).lead;
 
   // ---- Reading position
@@ -74,13 +75,13 @@ export function showRoom(room: Room, act: Actions) {
   }
   function picture(file: Shared): HTMLElement {
     const image = el("img", { src: file.url, alt: file.name, loading: "lazy" });
-    return el("button", { type: "button", class: "pic", "aria-label": `Ver ${file.name}`, onclick: () => zoom(file) }, image);
+    return el("button", { type: "button", class: "pic", "aria-label": t("Ver {0}", file.name), onclick: () => zoom(file) }, image);
   }
   function zoom(file: Shared) {
     const box = $<HTMLDialogElement>("#zoom");
     box.replaceChildren(
       el("img", { src: file.url, alt: file.name }),
-      el("div", { class: "zoom-bar" }, el("span", {}, el("b", {}, file.name), ` ${showSize(file.size)} · ${who(file.from).name}`), button("Guardar", I.down, () => act.save(file)), button("Cerrar", I.close, () => box.close())),
+      el("div", { class: "zoom-bar" }, el("span", {}, el("b", {}, file.name), ` ${showSize(file.size)} · ${who(file.from).name}`), button(t("Guardar"), I.down, () => act.save(file)), button(t("Cerrar"), I.close, () => box.close())),
     );
     box.showModal();
   }
@@ -106,20 +107,20 @@ export function showRoom(room: Room, act: Actions) {
   }
   function status(file: Shared): string {
     const size = showSize(file.size);
-    if (file.from === room.me) return file.taken ? `${size} · ${file.taken === 1 ? "Lo tiene 1 persona" : `Lo tienen ${file.taken}`}` : size;
-    if (file.state === "wait") return `${size} · En fila`;
-    if (file.state === "run") return `${showSize(file.moved)} de ${size}${file.speed ? ` · ${showTime((file.size - file.moved) / file.speed)}` : ""}`;
-    if (file.state === "pause") return `${showSize(file.moved)} de ${size} · En pausa`;
-    if (file.state === "gone") return `${size} · Ya no está disponible`;
-    if (file.state === "full") return `${size} · No cabe en este equipo`;
-    if (file.state === "bad") return `${size} · Falló, intenta de nuevo`;
+    if (file.from === room.me) return file.taken ? `${size} · ${file.taken === 1 ? t("Lo tiene 1 persona") : t("Lo tienen {0} personas", file.taken)}` : size;
+    if (file.state === "wait") return t("{0} · En fila", size);
+    if (file.state === "run") return `${t("{0} de {1}", showSize(file.moved), size)}${file.speed ? ` · ${showTime((file.size - file.moved) / file.speed)}` : ""}`;
+    if (file.state === "pause") return t("{0} · En pausa", t("{0} de {1}", showSize(file.moved), size));
+    if (file.state === "gone") return t("{0} · Ya no está disponible", size);
+    if (file.state === "full") return t("{0} · No cabe en este equipo", size);
+    if (file.state === "bad") return t("{0} · Falló, intenta de nuevo", size);
     return size;
   }
   function action(file: Shared): Node | "" {
     if (file.from === room.me || file.state === "gone") return "";
-    if (["wait", "run", "pause"].includes(file.state)) return button(`Cancelar ${file.name}`, I.close, () => act.cancel(file));
-    if (file.state === "done") return button(`Guardar ${file.name}`, I.down, () => act.save(file), "ready");
-    return button(`Descargar ${file.name}`, I.down, () => act.get(file));
+    if (["wait", "run", "pause"].includes(file.state)) return button(t("Cancelar {0}", file.name), I.close, () => act.cancel(file));
+    if (file.state === "done") return button(t("Guardar {0}", file.name), I.down, () => act.save(file), "ready");
+    return button(t("Descargar {0}", file.name), I.down, () => act.get(file));
   }
   const attachment = (file: Shared) =>
     watch(file, el("div", { class: "att" }), () =>
@@ -140,7 +141,7 @@ export function showRoom(room: Room, act: Actions) {
     );
   }
   function body(line: Line): (Node | "")[] {
-    if (line.removed) return [el("p", { class: "removed" }, "Mensaje borrado")];
+    if (line.removed) return [el("p", { class: "removed" }, t("Mensaje borrado"))];
     const files = line.files.map((id) => room.files.get(id)).filter((file): file is Shared => !!file);
     const pictures = files.filter((file) => isPicture(file.type)).length;
     return [
@@ -153,10 +154,10 @@ export function showRoom(room: Room, act: Actions) {
     return el(
       "div",
       { class: "tools" },
-      ...QUICK.slice(0, 3).map((emoji) => el("button", { type: "button", class: "ib em", "aria-label": `Reaccionar ${emoji}`, onclick: () => act.react(line, emoji) }, emoji)),
-      button("Responder", I.reply, () => answer(line)),
-      line.text ? button("Copiar", I.copy, () => copy(line.text, "Copiado")) : "",
-      line.from === room.me ? button("Borrar para todos", I.trash, () => act.remove(line)) : "",
+      ...QUICK.slice(0, 3).map((emoji) => el("button", { type: "button", class: "ib em", "aria-label": t("Reaccionar {0}", emoji), onclick: () => act.react(line, emoji) }, emoji)),
+      button(t("Responder"), I.reply, () => answer(line)),
+      line.text ? button(t("Copiar"), I.copy, () => copy(line.text, t("Copiado"))) : "",
+      line.from === room.me ? button(t("Borrar para todos"), I.trash, () => act.remove(line)) : "",
     );
   }
   function row(line: Line): HTMLElement {
@@ -169,7 +170,7 @@ export function showRoom(room: Room, act: Actions) {
       "li",
       { class: `ln${first ? " first" : ""}${line.from === room.me ? " mine" : ""}`, tabIndex: -1 },
       quoted &&
-        el("button", { type: "button", class: "quote", onclick: () => jump(quoted) }, avatar(quoted.from, 18), el("b", {}, who(quoted.from).name), el("span", {}, quoted.removed ? "Mensaje borrado" : quoted.text || room.files.get(quoted.files[0])?.name || "")),
+        el("button", { type: "button", class: "quote", onclick: () => jump(quoted) }, avatar(quoted.from, 18), el("b", {}, who(quoted.from).name), el("span", {}, quoted.removed ? t("Mensaje borrado") : quoted.text || room.files.get(quoted.files[0])?.name || "")),
       first ? avatar(line.from, 42) : el("time", { class: "when" }, clock(line.at)),
       el("div", { class: "main" }, first && el("header", {}, el("b", { style: `color:${colorFor(line.from)}` }, from.name), el("time", {}, clock(line.at))), content),
       tools(line),
@@ -217,8 +218,8 @@ export function showRoom(room: Room, act: Actions) {
       if ($("#files").querySelector(`[data-id="${file.id}"]`)) continue;
       const holder = el("li", { class: "fl", "data-id": file.id });
       watch(file, holder, () => [
-        file.url && isPicture(file.type) ? el("button", { type: "button", class: "thumb", "aria-label": `Ver ${file.name}`, onclick: () => zoom(file) }, el("img", { src: file.url, alt: "" })) : el("span", { class: "thumb", style: `--c:${colorOf(file.type)}` }, paper(file, 46)),
-        el("span", { class: "what" }, el("b", { title: file.name }, file.name), el("small"), el("span", { class: "track" }, el("i")), el("span", { class: "by" }, avatar(file.from, 18), file.from === room.me ? "Tú" : who(file.from).name)),
+        file.url && isPicture(file.type) ? el("button", { type: "button", class: "thumb", "aria-label": t("Ver {0}", file.name), onclick: () => zoom(file) }, el("img", { src: file.url, alt: "" })) : el("span", { class: "thumb", style: `--c:${colorOf(file.type)}` }, paper(file, 46)),
+        el("span", { class: "what" }, el("b", { title: file.name }, file.name), el("small"), el("span", { class: "track" }, el("i")), el("span", { class: "by" }, avatar(file.from, 18), file.from === room.me ? t("Tú") : who(file.from).name)),
         action(file),
       ]);
       $("#files").prepend(holder);
@@ -236,24 +237,23 @@ export function showRoom(room: Room, act: Actions) {
         const mine = person.id === room.me;
         return el(
           "li",
-          {},
+          { class: person.away ? "away" : undefined },
           avatar(person.id, 38),
-          el("span", { class: "what" }, el("b", {}, person.name, person.lead && el("i", { class: "crown", title: "Lidera la sala" }, icon(I.crown, 16))), el("small", {}, mine ? "Tú" : person.route === "relay" ? `${person.device} · por servidor de paso` : person.device)),
-          iLead() && !mine && button(`Opciones para ${person.name}`, I.more, (event) => menu(event.currentTarget as HTMLElement, person)),
+          el("span", { class: "what" }, el("b", {}, person.name, person.lead && el("i", { class: "crown", title: t("Lidera la sala") }, icon(I.crown, 16))), el("small", {}, mine ? t("Tú") : person.away ? t("Reconectando…") : person.route === "relay" ? t("{0} · por servidor de paso", person.device) : person.device)),
+          iLead() && !mine && button(t("Opciones para {0}", person.name), I.more, (event) => menu(event.currentTarget as HTMLElement, person)),
         );
       }),
     );
     const me = who(room.me);
     $("#me-face").replaceChildren(avatar(me.id, 38));
     if (document.activeElement !== $("#my-name")) $<HTMLInputElement>("#my-name").value = me.name;
-    $("#leave span").textContent = "Salir";
     $("#close").hidden = !iLead() || over;
-    text.placeholder = all.length > 1 ? "Escribe un mensaje" : "Escribe mientras llegan los demás";
+    text.placeholder = all.length > 1 ? t("Escribe un mensaje") : t("Escribe mientras llegan los demás");
   }
   function menu(near: HTMLElement, person: Person) {
     const box = $("#menu");
     const item = (name: string, run: () => void, extra = "") => el("button", { type: "button", class: extra, onclick: () => { box.hidePopover(); run(); } }, name);
-    box.replaceChildren(item("Pasarle el mando", () => act.lead(person)), item("Sacar de la sala", () => act.kick(person), "bad"));
+    box.replaceChildren(item(t("Pasarle el mando"), () => act.lead(person)), item(t("Sacar de la sala"), () => act.kick(person), "bad"));
     box.showPopover();
     const at = near.getBoundingClientRect();
     box.style.left = `${Math.min(at.left, innerWidth - box.offsetWidth - 12)}px`;
@@ -272,11 +272,11 @@ export function showRoom(room: Room, act: Actions) {
     open = !open;
     drawDetails();
   };
-  $("#d-code-copy").onclick = () => copy(showCode(room.code), "Código copiado");
-  $("#d-pass-copy").onclick = () => copy(room.password, "Contraseña copiada");
+  $("#d-code-copy").onclick = () => copy(showCode(room.code), t("Código copiado"));
+  $("#d-pass-copy").onclick = () => copy(room.password, t("Contraseña copiada"));
   function tick() {
     const left = Math.max(0, room.until - Date.now()) / 1000;
-    $("#d-left").textContent = over ? "Cerrada" : showTime(left);
+    $("#d-left").textContent = over ? t("Cerrada") : showTime(left);
   }
   const ticking = setInterval(tick, 5000);
 
@@ -288,9 +288,9 @@ export function showRoom(room: Room, act: Actions) {
     $("#i-qr").innerHTML = await act.qr(room.link);
   }
   document.querySelectorAll<HTMLElement>("[data-invite]").forEach((item) => (item.onclick = () => void invite()));
-  $("#i-link").onclick = () => copy(room.link, "Invitación copiada");
-  $("#i-code-copy").onclick = () => copy(showCode(room.code), "Código copiado");
-  $("#i-pass-copy").onclick = () => copy(room.password, "Contraseña copiada");
+  $("#i-link").onclick = () => copy(room.link, t("Invitación copiada"));
+  $("#i-code-copy").onclick = () => copy(showCode(room.code), t("Código copiado"));
+  $("#i-pass-copy").onclick = () => copy(room.password, t("Contraseña copiada"));
   document.querySelectorAll<HTMLDialogElement>("dialog").forEach((box) =>
     box.addEventListener("click", (event) => {
       if (event.target === box || (event.target as Element).closest("[data-shut]")) box.close();
@@ -309,7 +309,7 @@ export function showRoom(room: Room, act: Actions) {
     answering = line;
     $("#answering").hidden = !line;
     if (line) {
-      $("#answering span").replaceChildren("Respondes a ", el("b", {}, who(line.from).name));
+      $("#answering span").replaceChildren(`${t("Respondes a")} `, el("b", {}, who(line.from).name));
       text.focus();
     }
   }
@@ -317,7 +317,7 @@ export function showRoom(room: Room, act: Actions) {
     $("#staged").hidden = !staged.length;
     $("#staged").replaceChildren(
       ...staged.map((item) =>
-        el("li", {}, item.url ? el("img", { src: item.url, alt: "" }) : paper(item.file, 52), el("b", { title: item.file.name }, item.file.name), el("small", {}, showSize(item.file.size)), button(`Quitar ${item.file.name}`, I.close, () => { staged = staged.filter((other) => other !== item); drawStaged(); })),
+        el("li", {}, item.url ? el("img", { src: item.url, alt: "" }) : paper(item.file, 52), el("b", { title: item.file.name }, item.file.name), el("small", {}, showSize(item.file.size)), button(t("Quitar {0}", item.file.name), I.close, () => { staged = staged.filter((other) => other !== item); drawStaged(); })),
       ),
     );
     ready();
@@ -375,7 +375,7 @@ export function showRoom(room: Room, act: Actions) {
     $("#ask p").textContent = note;
     $("#ask .row").replaceChildren(
       ...options.map(([name, run, kind]) => el("button", { type: "button", class: `btn press ${kind ?? ""}`, onclick: () => { box.close(); run(); } }, name)),
-      el("button", { type: "button", class: "btn plain press", "data-shut": "" }, "Cancelar"),
+      el("button", { type: "button", class: "btn plain press", "data-shut": "" }, t("Cancelar")),
     );
     box.showModal();
   }
@@ -383,11 +383,11 @@ export function showRoom(room: Room, act: Actions) {
     const mine = [...room.files.values()].some((file) => file.from === room.me);
     const heir = [...room.people.values()].find((person) => person.online && person.id !== room.me);
     if (over || (!iLead() && !mine)) return act.leave();
-    const gone = mine ? "Lo que compartiste dejará de estar disponible para quien no lo haya descargado." : "";
-    if (!iLead() || !heir) return ask("¿Salir de la sala?", gone || "La sala queda abierta diez minutos por si vuelves.", [["Salir", act.leave, "red"]]);
-    ask("¿Salir de la sala?", `Tú la lideras. Puedes dejar a ${heir.name} al mando. ${gone}`, [[`Dejar al mando a ${heir.name}`, () => { act.lead(heir); act.leave(); }], ["Cerrar la sala para todos", act.close, "red"]]);
+    const gone = mine ? t("Lo que compartiste dejará de estar disponible para quien no lo haya descargado.") : "";
+    if (!iLead() || !heir) return ask(t("¿Salir de la sala?"), gone || t("La sala queda abierta diez minutos por si vuelves."), [[t("Salir"), act.leave, "red"]]);
+    ask(t("¿Salir de la sala?"), `${t("Tú la lideras. Puedes dejar a {0} al mando.", heir.name)} ${gone}`, [[t("Dejar al mando a {0}", heir.name), () => { act.lead(heir); act.leave(); }], [t("Cerrar la sala para todos"), act.close, "red"]]);
   };
-  $("#close").onclick = () => ask("¿Cerrar la sala para todos?", "Se desconecta a todas las personas y el código deja de servir. Cada quien conserva lo que ya descargó.", [["Cerrar sala", act.close, "red"]]);
+  $("#close").onclick = () => ask(t("¿Cerrar la sala para todos?"), t("Se desconecta a todas las personas y el código deja de servir. Cada quien conserva lo que ya descargó."), [[t("Cerrar sala"), act.close, "red"]]);
 
   document.querySelectorAll<HTMLButtonElement>("[data-go]").forEach(
     (tab) =>
@@ -417,6 +417,7 @@ export function showRoom(room: Room, act: Actions) {
   if (!TOUCH) text.focus();
 
   return {
+    ask,
     stage,
     invite,
     message,
@@ -428,10 +429,15 @@ export function showRoom(room: Room, act: Actions) {
       cards.get(file.id)?.forEach((update) => update());
       drawFiles();
     },
+    unfile(id: string) {
+      cards.delete(id);
+      $("#files").querySelector(`[data-id="${id}"]`)?.remove();
+      drawFiles();
+    },
     typing(ids: string[]) {
       const names = ids.map((id) => who(id).name);
       $("#typing").hidden = !names.length;
-      $("#typing span").textContent = names.length > 2 ? "Varias personas escriben" : `${names.join(" y ")} ${names.length > 1 ? "escriben" : "escribe"}`;
+      $("#typing span").textContent = names.length > 2 ? t("Varias personas escriben") : names.length > 1 ? t("{0} escriben", t("{0} y {1}", ...names)) : t("{0} escribe", names[0] ?? "");
     },
     /** The room is over, but what arrived can still be saved. */
     ended(why: string) {

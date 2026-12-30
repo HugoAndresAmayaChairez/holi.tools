@@ -28,6 +28,6 @@
 }
 @media (max-width: 760px) {
   #list { flex-direction: row; overflow: auto hidden; }
-  .ph { width: 230px; }
+  .ph { width: 230px; content-visibility: visible; }
   .files .left:has(#list:empty) { display: none; }
 }

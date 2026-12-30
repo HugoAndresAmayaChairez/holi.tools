@@ -1,3 +1,4 @@
+import { LOCALE, t } from "../i18n";
 /** What to do with each photo: pure decisions, no pixels. */
 export type Format = "same" | "jpg" | "webp" | "avif" | "png";
 export type Encoded = Exclude<Format, "same">;
@@ -16,10 +17,10 @@ export interface Settings {
 export const DEFAULTS: Settings = { format: "same", aim: "quality", quality: 80, weight: 300, width: 0, height: 0 };
 
 export const GOALS: { id: string; name: string; note: string; settings: Settings }[] = [
-  { id: "light", name: "Aligerar", note: "Mismo formato y tamaño, mucho menos peso.", settings: DEFAULTS },
-  { id: "web", name: "Página web", note: "WebP de hasta 1920 px por lado.", settings: { ...DEFAULTS, format: "webp", quality: 78, width: 1920, height: 1920 } },
-  { id: "mail", name: "Correo o trámite", note: "JPG de menos de 500 KB, para formularios con límite.", settings: { ...DEFAULTS, format: "jpg", aim: "weight", weight: 500, width: 2000, height: 2000 } },
-  { id: "best", name: "Sin pérdida", note: "PNG con cada píxel intacto.", settings: { ...DEFAULTS, format: "png", quality: 100 } },
+  { id: "light", name: t("Aligerar"), note: t("Mismo formato y tamaño, mucho menos peso."), settings: DEFAULTS },
+  { id: "web", name: t("Página web"), note: t("WebP de hasta 1920 px por lado."), settings: { ...DEFAULTS, format: "webp", quality: 78, width: 1920, height: 1920 } },
+  { id: "mail", name: t("Correo o trámite"), note: t("JPG de menos de 500 KB, para formularios con límite."), settings: { ...DEFAULTS, format: "jpg", aim: "weight", weight: 500, width: 2000, height: 2000 } },
+  { id: "best", name: t("Sin pérdida"), note: t("PNG con cada píxel intacto."), settings: { ...DEFAULTS, format: "png", quality: 100 } },
 ];
 export const goalOf = (settings: Settings) =>
   GOALS.find((goal) => (Object.keys(DEFAULTS) as (keyof Settings)[]).every((key) => goal.settings[key] === settings[key]
@@ -43,7 +44,7 @@ export const WHOLE: Crop = { x: 0, y: 0, width: 1, height: 1 };
 export const UNTOUCHED: Edit = { turn: 0, mirror: false, crop: WHOLE, ratio: "free" };
 
 export const RATIOS: { id: string; name: string; value: number }[] = [
-  { id: "free", name: "Libre", value: 0 },
+  { id: "free", name: t("Libre"), value: 0 },
   { id: "1:1", name: "1:1", value: 1 },
   { id: "4:5", name: "4:5", value: 4 / 5 },
   { id: "9:16", name: "9:16", value: 9 / 16 },
@@ -174,13 +175,13 @@ export async function underWeight<T extends { size: number }>(
 export function bytes(size: number): string {
   if (size < 1000) return `${size} B`;
   if (size < 1e6) return `${Math.round(size / 1000)} KB`;
-  return `${(size / 1e6).toLocaleString("es-MX", { maximumFractionDigits: size < 1e7 ? 1 : 0 })} MB`;
+  return `${(size / 1e6).toLocaleString(LOCALE, { maximumFractionDigits: size < 1e7 ? 1 : 0 })} MB`;
 }
 /** Change in weight as people read it: "72 % menos". */
 export function change(before: number, after: number): string {
   if (!before) return "";
   const part = Math.min(99, Math.round((1 - after / before) * 100));
-  return part === 0 ? "igual de pesada" : part > 0 ? `${part} % menos` : `${-part} % más`;
+  return part === 0 ? t("igual de pesada") : part > 0 ? t("{0} % menos", part) : t("{0} % más", -part);
 }
 
 /** File names without repeats, with the new extension. */

@@ -1,0 +1,62 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import ToolBar from "../components/ToolBar.astro";
+import "../styles/work.css";
+import "../styles/files.css";
+import "../styles/metadata.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+---
+
+<Base lang={lang} page="metadata">
+  <div class="app files meta">
+    <ToolBar lang={lang} tool="metadata" page="metadata" />
+    <aside class="panel left" aria-label={t("Archivos")}>
+      <div class="sec queue">
+        <h2>{t("Archivos")} <span class="v" id="count"></span></h2>
+        <div id="list"></div>
+        <div class="two">
+          <label class="quiet">{t("Agregar")}<input type="file" multiple data-add aria-label={t("Agregar archivos")} /></label>
+          <button type="button" class="quiet" id="empty">{t("Vaciar")}</button>
+        </div>
+      </div>
+    </aside>
+    <main class="stage" aria-label={t("Lo que revela")}>
+      <div class="start" id="start">
+        <label class="drop">
+          <Icon d="M12 16V5M7 10l5-5 5 5M5 19h14" size={40} />
+          <b>{t("¿Qué dicen tus archivos de ti?")}</b>
+          <span>{t("Suéltalos aquí o tócame para elegirlos. Fotos, videos, PDF, Word, Excel, PowerPoint y MP3.")}</span>
+          <input type="file" multiple data-add aria-label={t("Elegir archivos")} />
+        </label>
+      </div>
+      <article class="report" id="report" aria-live="polite" hidden></article>
+    </main>
+    <aside class="panel right" aria-label={t("Copia limpia")}>
+      <div class="sec">
+        <h2>{t("Copia limpia")}</h2>
+        <div class="checks" id="checks"></div>
+      </div>
+      <div class="sec" style="border:0">
+        <div class="toggle-row">{t("Cambiar también el nombre")}<button type="button" class="toggle" id="rename" role="switch" aria-checked="false" aria-label={t("Cambiar también el nombre")}></button></div>
+        <p class="note">{t("Nombres como IMG_20260501 también dicen la fecha. La copia se llamará archivo-1.")}</p>
+      </div>
+      <div class="sec foot">
+        <div class="save">
+          <button type="button" class="quiet" id="one" hidden>{t("Solo este")}</button>
+          <button type="button" class="go press" id="export" disabled><b></b><span>{t("Descargar copia limpia")}</span></button>
+        </div>
+        <button type="button" class="link" id="csv" disabled>{t("Descargar informe en CSV")}</button>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/metadata/metadata";
+</script>

@@ -1,3 +1,4 @@
+import { count, LOCALE, t } from "../../lib/i18n";
 import { KINDS, kindOf, suggestName, type Data, type Field } from "../../lib/qr/content";
 import {
   BALLS,
@@ -86,7 +87,7 @@ const press = (root: string, value: string) =>
 function swatches(root: string, colors: [string, string][], key: "ink" | "ink2" | "paper") {
   const own = el("input", {
     type: "color",
-    "aria-label": "Elegir otro color",
+    "aria-label": t("Elegir otro color"),
     oninput: (event: Event) => style({ [key]: (event.target as HTMLInputElement).value }, key),
   });
   $(root).replaceChildren(
@@ -102,7 +103,7 @@ function swatches(root: string, colors: [string, string][], key: "ink" | "ink2" 
       if (color) button.style.background = color;
       return button;
     }),
-    el("label", { class: "sw own", title: "Otro color" }, own),
+    el("label", { class: "sw own", title: t("Otro color") }, own),
   );
 }
 function markSwatch(root: string, color: string) {
@@ -151,11 +152,11 @@ function build() {
   );
   press("#kinds", kind.id);
   const more = $("#more-kinds");
-  more.textContent = allKinds ? "Ver menos" : `Ver los ${KINDS.length} tipos`;
+  more.textContent = allKinds ? t("Ver menos") : t("Ver los {0} tipos", KINDS.length);
   more.setAttribute("aria-expanded", String(allKinds));
   $("#fields").replaceChildren(
     ...kind.fields.map((field) =>
-      el("label", { class: "field" }, field.optional ? `${field.label} (opcional)` : field.label, control(field)),
+      el("label", { class: "field" }, field.optional ? t("{0} (opcional)", field.label) : field.label, control(field)),
     ),
   );
 }
@@ -183,15 +184,15 @@ function verify(expected: string) {
     checks.read = null;
     return;
   }
-  check("read", "wait", "Leyendo el código como una cámara…");
+  check("read", "wait", t("Leyendo el código como una cámara…"));
   timer = window.setTimeout(async () => {
     try {
       const good = await readScene(scene(), expected);
       if (turn !== reading) return;
-      check("read", good ? "ok" : "bad", good ? "Lo leímos y dice lo correcto" : "Nuestro lector no pudo leerlo, prueba otra forma o color");
+      check("read", good ? "ok" : "bad", good ? t("Lo leímos y dice lo correcto") : t("Nuestro lector no pudo leerlo, prueba otra forma o color"));
     } catch (error) {
       console.error(error);
-      if (turn === reading) check("read", "bad", "No pudimos probar la lectura en este navegador");
+      if (turn === reading) check("read", "bad", t("No pudimos probar la lectura en este navegador"));
     }
   }, 350);
 }
@@ -207,7 +208,7 @@ function render(beat = false) {
   art.innerHTML = toSvg(scene());
   const picture = art.firstElementChild as SVGSVGElement;
   picture.setAttribute("role", "img");
-  picture.setAttribute("aria-label", fits ? `Código QR de tipo ${kind.name}` : "Código QR vacío");
+  picture.setAttribute("aria-label", fits ? t("Código QR de tipo {0}", kind.name) : t("Código QR vacío"));
   art.classList.toggle("empty", !fits);
   art.classList.toggle("see", !design.paper && look.view === "code");
   if (beat) {
@@ -223,8 +224,8 @@ function render(beat = false) {
   $("#ball-name").textContent = name(BALLS, design.ball);
   $("#ink-name").textContent = design.ink;
   $("#ink2-name").textContent = design.ink2;
-  $("#paper-name").textContent = design.paper || "Transparente";
-  $("#logo-name").textContent = design.logo === "file" ? "Tu logo" : (LOGOS.find((logo) => logo.id === design.logo)?.name ?? "");
+  $("#paper-name").textContent = design.paper || t("Transparente");
+  $("#logo-name").textContent = design.logo === "file" ? t("Tu logo") : (LOGOS.find((logo) => logo.id === design.logo)?.name ?? "");
   press("#bodies", design.body);
   press("#frames", design.frame);
   press("#balls", design.ball);
@@ -240,8 +241,8 @@ function render(beat = false) {
       const on = Object.entries(PRESETS[at].design).every(([key, value]) => design[key as keyof Design] === value);
       button.setAttribute("aria-pressed", String(on));
     });
-  range("#margin", design.margin, `${design.margin} ${design.margin === 1 ? "módulo" : "módulos"}`);
-  range("#logo-size", design.logoSize, `${design.logoSize} %`);
+  range("#margin", design.margin, count(design.margin, "{0} módulo", "{0} módulos"));
+  range("#logo-size", design.logoSize, t("{0} %", design.logoSize));
   segs.fill.set(design.fill);
   segs.label.set(design.label);
   segs.level.set(levelOf(design));
@@ -251,22 +252,22 @@ function render(beat = false) {
   type("#sign-title", draft.title);
   $<HTMLInputElement>("#sign-title").placeholder = kind.title;
 
-  check("content", fits ? "ok" : "bad", fits ? kind.help : content ? "El contenido es demasiado largo para un código" : "Falta el contenido");
+  check("content", fits ? "ok" : "bad", fits ? kind.help : content ? t("El contenido es demasiado largo para un código") : t("Falta el contenido"));
   const { ratio, dark } = contrast(design);
-  const round = ratio.toLocaleString("es-MX", { maximumFractionDigits: 1 });
+  const round = ratio.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
   check(
     "contrast",
     dark && ratio >= 4 ? "ok" : "bad",
-    !dark ? "El código debe ser más oscuro que el fondo" : ratio >= 4 ? `Contraste alto, ${round} a 1` : `Contraste bajo, ${round} a 1`,
+    !dark ? t("El código debe ser más oscuro que el fondo") : ratio >= 4 ? t("Contraste alto, {0} a 1", round) : t("Contraste bajo, {0} a 1", round),
   );
-  check("margin", design.margin >= 4 ? "ok" : "bad", design.margin >= 4 ? "Margen suficiente para escanear" : "Usa un margen de 4 o más");
+  check("margin", design.margin >= 4 ? "ok" : "bad", design.margin >= 4 ? t("Margen suficiente para escanear") : t("Usa un margen de 4 o más"));
   const words = look.view === "sign" ? title() : design.label === "bottom" || design.label === "top" ? design.labelText : "";
   const { missing } = outline(words);
-  if (missing) check("letters", "bad", `Esta letra no se puede dibujar en el marco: ${missing}`);
+  if (missing) check("letters", "bad", t("Esta letra no se puede dibujar en el marco: {0}", missing));
   else checks.letters = null;
   verify(fits ? content : "");
   exportLabel(fits);
-  $("#save").textContent = openId ? "Guardar cambios" : "Guardar";
+  $("#save").textContent = openId ? t("Guardar cambios") : t("Guardar");
   $<HTMLButtonElement>("#save").disabled = !fits;
   store.write(DRAFT_KEY, { ...draft, id: openId });
 }
@@ -287,7 +288,7 @@ function exportLabel(fits: boolean) {
   button.disabled = !fits;
   $("#pixels-row").hidden = look.format === "svg" || look.format === "pdf";
   if (!button.dataset.state) {
-    $("span", button).textContent = `Exportar ${look.format === "webp" ? "WebP" : look.format.toUpperCase()}`;
+    $("span", button).textContent = t("Exportar {0}", look.format === "webp" ? "WebP" : look.format.toUpperCase());
   }
 }
 
@@ -321,7 +322,7 @@ async function useLogo(file: File | undefined) {
     });
     style({ logo: "file", logoFile: url }, "", true);
   } catch {
-    toast("No pudimos abrir esa imagen. Prueba con PNG, JPG o SVG.");
+    toast(t("No pudimos abrir esa imagen. Prueba con PNG, JPG o SVG."));
   }
 }
 
@@ -336,20 +337,20 @@ async function save() {
     await library.put(code);
     openId = code.id;
     render();
-    toast(known ? "Cambios guardados" : `Guardado como «${code.name}»`, {
-      name: "Ver mis códigos",
-      run: () => $<HTMLAnchorElement>('.tabs a[href*="codigos"]').click(),
+    toast(known ? t("Cambios guardados") : t("Guardado como «{0}»", code.name), {
+      name: t("Ver mis códigos"),
+      run: () => $<HTMLAnchorElement>('.tabs [data-page="codes"]').click(),
     });
   } catch (error) {
     console.error(error);
-    toast("Este navegador no permite guardar. Puedes exportar el archivo.");
+    toast(t("Este navegador no permite guardar. Puedes exportar el archivo."));
   }
 }
 
 function setZoom(value: number) {
   zoom = Math.min(1.6, Math.max(0.4, Math.round(value * 10) / 10));
   $("#art").style.transform = `scale(${zoom})`;
-  $("#zoom").textContent = `${Math.round(zoom * 100)} %`;
+  $("#zoom").textContent = t("{0} %", Math.round(zoom * 100));
 }
 
 const segs = {
@@ -365,7 +366,7 @@ const segs = {
   label: bindSeg("label", (value) => style({ label: value as FrameKind }, "", true)),
   level: bindSeg("level", (value) => {
     if (hasLogo(draft.design)) {
-      toast("Con logo se usa siempre la resistencia máxima.");
+      toast(t("Con logo se usa siempre la resistencia máxima."));
       render();
     } else style({ level: value as Level }, "", true);
   }),
@@ -403,11 +404,11 @@ async function start() {
     el(
       "label",
       { class: "tile kind own-logo" },
-      "Subir",
+      t("Subir"),
       el("input", {
         type: "file",
         accept: "image/*",
-        "aria-label": "Subir un logo",
+        "aria-label": t("Subir un logo"),
         onchange: (event: Event) => {
           const input = event.target as HTMLInputElement;
           void useLogo(input.files?.[0]);
@@ -423,7 +424,7 @@ async function start() {
         type: "button",
         class: "tile",
         title: preset.name,
-        "aria-label": `Plantilla ${preset.name}`,
+        "aria-label": t("Plantilla {0}", preset.name),
         onclick: () => style(preset.design, "", true),
       });
       button.innerHTML = toSvg(sceneOf("holi", design), `plantilla${at}`, 38);
@@ -457,7 +458,7 @@ async function start() {
   const button = $<HTMLButtonElement>("#export");
   button.addEventListener("click", () => {
     const name = fileName(suggestName(kindOf(draft.kind), draft.data));
-    void work(button, "Listo", async () =>
+    void work(button, t("Listo"), async () =>
       saveFile(`${name}.${look.format}`, await exportScene(scene(), look.format, Number(pixels.value), name)),
     );
   });
@@ -471,6 +472,6 @@ async function start() {
 start().catch((error) => {
   console.error(error);
   $("#art").replaceChildren(
-    el("div", { class: "void" }, el("b", {}, "No se pudo cargar el creador"), el("span", {}, "Revisa tu conexión y vuelve a abrir la página.")),
+    el("div", { class: "void" }, el("b", {}, t("No se pudo cargar el creador")), el("span", {}, t("Revisa tu conexión y vuelve a abrir la página."))),
   );
 });

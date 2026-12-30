@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 /** Hand a finished file to the person. A host page may replace how it is saved. */
 export type Saver = (name: string, blob: Blob) => Promise<void> | void;
 
@@ -18,7 +19,7 @@ export async function saveFile(name: string, blob: Blob): Promise<void> {
 }
 
 /** A name every desktop system accepts. */
-export function fileName(text: string, fallback = "codigo-qr"): string {
+export function fileName(text: string, fallback = t("codigo-qr")): string {
   const clean = text
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")

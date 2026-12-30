@@ -1,0 +1,365 @@
+/**
+ * Meeting the others. The relay only introduces devices: before any address is
+ * exchanged, each pair proves it knows the password (crates/core/holi-room) and
+ * agrees on keys that encrypt the introduction. Chat and files go directly.
+ */
+import init, { Handshake, type Keys } from "@holi/wasm-room";
+import type { Channel } from "./session";
+
+/** For example wss://drop.holi.tools. */
+const RELAY = ((import.meta.env.PUBLIC_DROP_RELAY as string | undefined) ?? "").replace(/\/$/, "");
+const HTTP = RELAY.replace(/^ws/, "http");
+const STUN: RTCIceServer = { urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] };
+/** Wrong passwords accepted before we stop answering for a while. */
+const MISSES = 10;
+const REST = 10 * 60_000;
+
+export type Why = "taken" | "missing" | "full" | "password" | "alone" | "slow" | "offline";
+export type End = "closed" | "expired" | "kicked";
+export interface Ticket {
+  code: string;
+  /** Read each time, because the leader may change it. */
+  password(): string;
+  /** The leader's secret. */
+  key?: string;
+  /** Opens a new room that lasts this long. */
+  minutes?: number;
+  /** We were already in, so an empty room is no surprise. */
+  again?: boolean;
+}
+export interface NetEvents {
+  channel(channel: Channel, seat: number, connection: RTCPeerConnection): void;
+  kicked(seat: number): void;
+  lead(seat: number | null, key?: string): void;
+  until(time: number): void;
+  end(why: End): void;
+}
+export interface Net {
+  readonly seat: number;
+  kick(seat: number): void;
+  lead(seat: number): void;
+  close(): void;
+  leave(): void;
+}
+
+type Hand =
+  | { k: "a" | "b"; m: string }
+  | { k: "c" | "d"; p: string }
+  | { k: "x"; slow?: boolean }
+  | { k: "s"; d: string };
+type Heard =
+  | { t: "welcome"; you: number; people: number[]; lead: number | null; until: number }
+  | { t: "in"; id: number }
+  | { t: "out"; id: number; kicked: boolean }
+  | { t: "from"; id: number; data: string }
+  | { t: "lead"; id: number; key?: string }
+  | { t: "no"; why: "taken" | "missing" | "full" };
+
+const pack = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes));
+const unpack = (text: unknown): Uint8Array => Uint8Array.from(atob(String(text)), (one) => one.charCodeAt(0));
+
+export async function isOpen(code: string): Promise<boolean | null> {
+  if (!RELAY) return null;
+  try {
+    const { status } = await fetch(`${HTTP}/room/${code}`, { signal: AbortSignal.timeout(8000) });
+    return status === 204 ? true : status === 404 ? false : null;
+  } catch {
+    return null;
+  }
+}
+async function turn(): Promise<RTCIceServer[]> {
+  try {
+    const reply = await fetch(`${HTTP}/turn`, { method: "POST", signal: AbortSignal.timeout(4000) });
+    return reply.ok ? ((await reply.json()) as { iceServers: RTCIceServer[] }).iceServers : [];
+  } catch {
+    return [];
+  }
+}
+
+/** One other device in the room, from the handshake to the open connection. */
+class Link {
+  hand: Handshake | null = null;
+  keys: Keys | null = null;
+  trusted = false;
+  pc: RTCPeerConnection | null = null;
+  channel: RTCDataChannel | null = null;
+  tries = 0;
+  timer = 0;
+  private queue: Promise<unknown> = Promise.resolve();
+  constructor(readonly id: number, readonly starts: boolean) {}
+
+  /** Answers and addresses must be applied in the order they came. */
+  then(job: () => Promise<unknown>): void {
+    this.queue = this.queue.then(job).catch((error) => console.warn("drop", error));
+  }
+  reset(): void {
+    clearTimeout(this.timer);
+    this.hand?.free();
+    this.keys?.free();
+    this.hand = this.keys = null;
+    this.trusted = false;
+    this.pc?.close();
+    this.pc = this.channel = null;
+  }
+}
+
+export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: Net } | { why: Why }> {
+  if (!RELAY) return { why: "offline" };
+  const [, extra] = await Promise.all([init(), turn()]);
+  const config: RTCConfiguration = { iceServers: [STUN, ...extra] };
+  const links = new Map<number, Link>();
+  /** Every open connection, including those whose number in the room is old. */
+  const pcs = new Set<RTCPeerConnection>();
+  let misses: number[] = [];
+  let socket: WebSocket;
+  let seat = 0;
+  let key = ticket.key;
+  let inside = false;
+  let over = false;
+  let pulse = 0;
+  let waits = 0;
+
+  let settle: (why: Why | null) => void = () => undefined;
+  const entered = new Promise<Why | null>((resolve) => (settle = resolve));
+  let refused = 0;
+
+  const tell = (message: object) => {
+    if (socket.readyState === WebSocket.OPEN) socket.send(JSON.stringify(message));
+  };
+  const hand = (id: number, message: Hand) => tell({ t: "to", id, data: JSON.stringify(message) });
+
+  // ---- Shaking hands. The newcomer starts, so it is the first to show it knows the password.
+
+  function start(link: Link) {
+    link.reset();
+    link.hand = new Handshake(true, ticket.code, ticket.password(), seat, link.id);
+    hand(link.id, { k: "a", m: pack(link.hand.message()) });
+    link.timer = window.setTimeout(() => retry(link), 20_000);
+  }
+  function retry(link: Link) {
+    if (over || !link.starts || links.get(link.id) !== link) return;
+    link.reset();
+    link.timer = window.setTimeout(() => start(link), Math.min(15_000, 700 * 2 ** link.tries++));
+  }
+  function no(slow: boolean) {
+    refused++;
+    if (slow) return settle("slow");
+    // One device with an old password must not speak for everyone.
+    if (refused >= links.size) settle("password");
+    else setTimeout(() => settle("password"), 2000);
+  }
+  function trust(link: Link) {
+    link.trusted = true;
+    settle(null);
+    const pc = (link.pc = new RTCPeerConnection(config));
+    pcs.add(pc);
+    // Both sides open the same numbered channel, so nothing else needs agreeing.
+    const channel = (link.channel = pc.createDataChannel("holi-drop", { negotiated: true, id: 700 }));
+    const seal = (value: object) => {
+      if (link.pc === pc && link.keys) hand(link.id, { k: "s", d: pack(link.keys.seal(new TextEncoder().encode(JSON.stringify(value)))) });
+    };
+    pc.onicecandidate = ({ candidate }) => candidate && seal({ ice: candidate });
+    pc.onconnectionstatechange = () => {
+      if (link.pc !== pc) return;
+      if (pc.connectionState === "connected") {
+        clearTimeout(link.timer);
+        link.tries = 0;
+      }
+      if (pc.connectionState === "failed") {
+        channel.close();
+        retry(link);
+      }
+    };
+    channel.addEventListener("close", () => {
+      pc.close();
+      pcs.delete(pc);
+      if (link.pc === pc) retry(link);
+    });
+    events.channel(channel, link.id, pc);
+    if (link.starts)
+      link.then(async () => {
+        await pc.setLocalDescription();
+        seal({ sdp: pc.localDescription });
+      });
+    return seal;
+  }
+  const seals = new WeakMap<Link, (value: object) => void>();
+  function shake(id: number, data: string) {
+    const message = JSON.parse(data) as Hand;
+    let link = links.get(id);
+    if (message.k === "a") {
+      const now = Date.now();
+      misses = misses.filter((time) => now - time < REST);
+      if (misses.length >= MISSES) return hand(id, { k: "x", slow: true });
+      if (link?.starts) return;
+      link?.reset();
+      links.set(id, (link = new Link(id, false)));
+      const mine = new Handshake(false, ticket.code, ticket.password(), id, seat);
+      const sent = pack(mine.message());
+      link.keys = mine.finish(unpack(message.m)) ?? null;
+      if (link.keys) hand(id, { k: "b", m: sent });
+      return;
+    }
+    if (!link) return;
+    if (message.k === "b" && link.starts && link.hand) {
+      const mine = link.hand;
+      link.hand = null;
+      link.keys = mine.finish(unpack(message.m)) ?? null;
+      if (link.keys) hand(id, { k: "c", p: pack(link.keys.proof()) });
+    } else if (message.k === "c" && !link.starts && link.keys && !link.trusted) {
+      if (link.keys.check(unpack(message.p))) {
+        hand(id, { k: "d", p: pack(link.keys.proof()) });
+        seals.set(link, trust(link));
+      } else {
+        misses.push(Date.now());
+        link.reset();
+        hand(id, { k: "x" });
+      }
+    } else if (message.k === "d" && link.starts && link.keys && !link.trusted) {
+      if (link.keys.check(unpack(message.p))) seals.set(link, trust(link));
+      else no(false);
+    } else if (message.k === "x" && link.starts && !link.trusted) {
+      link.reset();
+      if (!inside) no(!!message.slow);
+      else retry(link);
+    } else if (message.k === "s" && link.trusted && link.keys && link.pc) {
+      // Opened right away: they only open in the order they were sealed.
+      const text = link.keys.open(unpack(message.d));
+      if (!text) return;
+      const { sdp, ice } = JSON.parse(new TextDecoder().decode(text)) as { sdp?: RTCSessionDescriptionInit; ice?: RTCIceCandidateInit };
+      const { pc } = link;
+      const seal = seals.get(link);
+      link.then(async () => {
+        if (sdp) {
+          await pc.setRemoteDescription(sdp);
+          if (sdp.type === "offer") {
+            await pc.setLocalDescription();
+            seal?.({ sdp: pc.localDescription });
+          }
+        }
+        if (ice) await pc.addIceCandidate(ice);
+      });
+    }
+  }
+
+  // ---- The relay
+
+  function hear(message: Heard) {
+    switch (message.t) {
+      case "welcome": {
+        seat = message.you;
+        waits = 0;
+        // Old numbers mean nothing now. Open connections stay until a new one replaces them.
+        for (const link of links.values()) clearTimeout(link.timer);
+        links.clear();
+        events.until(message.until);
+        events.lead(message.lead);
+        for (const id of message.people) {
+          const link = new Link(id, true);
+          links.set(id, link);
+          start(link);
+        }
+        if (!message.people.length) settle(ticket.minutes || ticket.again || key ? null : "alone");
+        return;
+      }
+      case "out": {
+        const link = links.get(message.id);
+        if (message.kicked) {
+          link?.reset();
+          events.kicked(message.id);
+        } else if (link && link.channel?.readyState !== "open") link.reset();
+        else if (link) clearTimeout(link.timer);
+        links.delete(message.id);
+        return;
+      }
+      case "from":
+        try {
+          shake(message.id, message.data);
+        } catch (error) {
+          console.warn("drop", error);
+        }
+        return;
+      case "lead":
+        if (message.key) key = message.key;
+        return events.lead(message.id, message.key);
+      case "no":
+        settle(message.why);
+        if (inside && message.why === "missing") finish("closed");
+    }
+  }
+  function finish(why: End) {
+    if (over) return;
+    stop();
+    events.end(why);
+  }
+  function stop() {
+    over = true;
+    clearInterval(pulse);
+    socket.close();
+    for (const link of links.values()) link.reset();
+    links.clear();
+    for (const pc of pcs) pc.close();
+  }
+  function connect() {
+    const mine = (socket = new WebSocket(`${RELAY}/room/${ticket.code}`));
+    let heard = Date.now();
+    clearInterval(pulse);
+    pulse = window.setInterval(() => {
+      if (Date.now() - heard > 45_000) mine.close();
+      else if (mine.readyState === WebSocket.OPEN) mine.send("ping");
+    }, 20_000);
+    mine.onopen = () => tell(ticket.minutes && !inside ? { t: "create", key, minutes: ticket.minutes } : { t: "join", key });
+    mine.onmessage = ({ data }) => {
+      heard = Date.now();
+      if (data !== "pong" && mine === socket) hear(JSON.parse(String(data)) as Heard);
+    };
+    mine.onclose = ({ code }) => {
+      if (over || mine !== socket) return;
+      const ends: Record<number, End> = { 4001: "closed", 4002: "expired", 4003: "kicked" };
+      if (ends[code]) return inside ? finish(ends[code]) : settle("missing");
+      if (!inside) return settle("offline");
+      // The connections between devices go on; the relay is only needed for whoever arrives.
+      setTimeout(() => !over && connect(), Math.min(20_000, 600 * 2 ** waits++));
+    };
+  }
+  connect();
+  // Back from sleep or on another network: do not wait for the next beat.
+  const wake = () => inside && !over && socket.close();
+  addEventListener("online", wake);
+
+  const why = await Promise.race([entered, new Promise<Why>((resolve) => setTimeout(() => resolve("offline"), 20_000))]);
+  if (why) {
+    stop();
+    return { why };
+  }
+  inside = true;
+  return {
+    net: {
+      get seat() {
+        return seat;
+      },
+      kick: (id) => tell({ t: "kick", id }),
+      lead: (id) => tell({ t: "lead", id }),
+      close: () => tell({ t: "close" }),
+      leave() {
+        removeEventListener("online", wake);
+        stop();
+      },
+    },
+  };
+}
+
+/** How the data really travels, from the connection itself. */
+export async function routeOf(connection: RTCPeerConnection): Promise<"local" | "direct" | "relay" | undefined> {
+  const stats = await connection.getStats().catch(() => null);
+  if (!stats) return undefined;
+  const all = new Map<string, Record<string, unknown>>();
+  stats.forEach((item) => all.set(item.id, item));
+  const items = [...all.values()];
+  const chosen = items.find((item) => item.type === "transport" && item.selectedCandidatePairId)?.selectedCandidatePairId as string | undefined;
+  const pair = (chosen && all.get(chosen)) || items.find((item) => item.type === "candidate-pair" && item.nominated && item.state === "succeeded");
+  if (!pair) return undefined;
+  const kinds = [all.get(pair.localCandidateId as string), all.get(pair.remoteCandidateId as string)].map((item) => item?.candidateType);
+  if (kinds.includes("relay")) return "relay";
+  return kinds.every((kind) => kind === "host" || kind === "prflx") ? "local" : "direct";
+}

@@ -119,6 +119,10 @@ pub struct Room {
 
 impl DurableObject for Room {
     fn new(state: State, _env: Env) -> Self {
+        // Devices ask whether they are still connected. Answering does not wake the room.
+        if let Ok(pair) = WebSocketRequestResponsePair::new("ping", "pong") {
+            state.set_websocket_auto_response(&pair);
+        }
         Self { state }
     }
 

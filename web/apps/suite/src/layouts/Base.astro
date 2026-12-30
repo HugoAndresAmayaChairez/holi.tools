@@ -1,30 +1,82 @@
 ---
 import "@fontsource-variable/onest/wght.css";
 import "@fontsource-variable/unbounded/wght.css";
+import type { Lang } from "../lib/i18n";
+import { LANGS, PAGES, pathOf, type PageId } from "../lib/site";
 import "../styles/base.css";
 
 interface Props {
-  title: string;
-  description: string;
-  path: string;
+  lang: Lang;
+  page: PageId;
   /** Colour behind the page and in the browser's own bar. */
   ground?: string;
 }
-const { title, description, path, ground = "#eeedf3" } = Astro.props;
-const url = new URL(path, Astro.site).href;
+const { lang, page, ground = "#eeedf3" } = Astro.props;
+const { path, title, description } = PAGES[page][lang];
+const full = (to: string) => new URL(to, Astro.site).href;
+const isTool = !["home", "privacy", "news", "codes"].includes(page);
+const facts = {
+  "@context": "https://schema.org",
+  "@type": page === "home" ? "WebSite" : "WebApplication",
+  name: page === "home" ? "Holi" : title.split(" | ")[0],
+  description,
+  url: full(path),
+  inLanguage: lang,
+  ...(isTool && {
+    applicationCategory: "UtilitiesApplication",
+    operatingSystem: "Any",
+    isAccessibleForFree: true,
+    offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
+  }),
+};
 ---
 
 <!doctype html>
-<html lang="es" style={`background:${ground}`}>
+<html lang={lang} style={`background:${ground}`}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
+    {
+      page === "home" && lang === "en" && (
+        <script is:inline>
+          // The first visit follows the browser's language; after that, the person's choice.
+          try {
+            var chosen = localStorage.getItem("holi.lang") || (/^es/i.test(navigator.language) ? "es" : "en");
+            if (chosen === "es") location.replace("/es/");
+          } catch (error) {}
+        </script>
+      )
+    }
     <meta name="description" content={description} />
     <meta name="theme-color" content={ground} />
-    <meta name="robots" content="noindex" />
-    <link rel="canonical" href={url} />
+    <link rel="canonical" href={full(path)} />
+    {LANGS.map(({ id }) => <link rel="alternate" hreflang={id} href={full(pathOf(page, id))} />)}
+    <link rel="alternate" hreflang="x-default" href={full(pathOf(page, "en"))} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Holi" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={full(path)} />
+    <meta property="og:locale" content={lang === "es" ? "es_MX" : "en_US"} />
+    <meta property="og:image" content={full(`/og/${lang}.png`)} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script is:inline type="application/ld+json" set:html={JSON.stringify(facts)} />
   </head>
-  <body><slot /></body>
+  <body>
+    <slot />
+    <script>
+      document.addEventListener("click", (event) => {
+        const link = (event.target as Element).closest<HTMLElement>("[data-lang]");
+        try {
+          if (link) localStorage.setItem("holi.lang", link.dataset.lang ?? "");
+        } catch {
+          // Without storage the link still works.
+        }
+      });
+    </script>
+  </body>
 </html>

@@ -1,0 +1,27 @@
+---
+import Doc from "../layouts/Doc.astro";
+import { say, type Lang } from "../lib/i18n";
+import { NEWS } from "../lib/news";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+const day = new Intl.DateTimeFormat(lang === "en" ? "en-US" : "es-MX", { dateStyle: "long", timeZone: "UTC" });
+---
+
+<Doc lang={lang} page="news">
+  <h1>{t("Novedades")}</h1>
+  {
+    NEWS.map(({ version, date, items }) => (
+      <section>
+        <h2>{t("Versión {0}", version)}</h2>
+        <p class="when">{day.format(new Date(date))}</p>
+        <ul>
+          {items[lang].map((item) => <li>{item}</li>)}
+        </ul>
+      </section>
+    ))
+  }
+</Doc>

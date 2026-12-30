@@ -345,6 +345,7 @@ input[type=range]::-moz-range-thumb {
   background: #f1f0f6;
 }
 .mi svg {
+  flex: none;
   transition: transform .3s cubic-bezier(.3,1.7,.5,1);
 }
 .mi:hover svg {
@@ -575,4 +576,10 @@ label.tile:focus-within, label.quiet:focus-within { outline: 3px solid var(--ac)
   .tabs a { padding: 0 10px; }
   .tabs a::after { left: 10px; right: 10px; }
   .acts { margin-left: auto; }
+  .bar { position: relative; z-index: 5; }
+  .switch { position: static; }
+  .menu { top: 62px; left: 12px; right: 12px; width: auto; max-width: none; }
 }
+.menu .more { display: flex; flex-wrap: wrap; gap: 2px 4px; margin-top: 6px; padding-top: 8px; border-top: 1px solid #e2e0ea; }
+.menu .more a { padding: 9px 10px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #4c485a; text-decoration: none; }
+.menu .more a:hover { background: #eeedf3; color: #17151f; }

@@ -7,6 +7,8 @@ export interface Person {
   lead: boolean;
   route?: "local" | "direct" | "relay";
   online: boolean;
+  /** Lost the connection a moment ago. */
+  away?: boolean;
 }
 export type FileState = "offer" | "wait" | "run" | "pause" | "done" | "gone" | "full" | "bad";
 export interface Shared {

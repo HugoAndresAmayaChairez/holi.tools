@@ -1,0 +1,13 @@
+/tools/qr/ /qr/ 301
+/tools/image/ /image/ 301
+/tools/metadata/ /metadata/ 301
+/tools/* / 302
+/es/tools/qr/ /es/qr/ 301
+/es/tools/image/ /es/image/ 301
+/es/tools/metadata/ /es/metadata/ 301
+/es/tools/* /es/ 302
+/zh/* / 302
+/hi/* / 302
+/ar/* / 302
+/bn/* / 302
+/pt/* / 302

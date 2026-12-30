@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { newId, type Device, type DeviceKind } from "./protocol";
 
 /** What this browser calls itself, for example "iPhone" or "Windows · Firefox". */
@@ -6,7 +7,7 @@ export function describe(agent: string, touch: number): { name: string; kind: De
   if (/iPhone/.test(agent)) return { name: "iPhone", kind: "phone" };
   // An iPad says it is a Mac, but no Mac has a touch screen.
   if (/iPad/.test(agent) || (/Macintosh/.test(agent) && touch > 1)) return { name: "iPad", kind: "tablet" };
-  if (/Android/.test(agent)) return /Mobile/.test(agent) ? { name: "Celular Android", kind: "phone" } : { name: "Tableta Android", kind: "tablet" };
+  if (/Android/.test(agent)) return /Mobile/.test(agent) ? { name: t("Celular Android"), kind: "phone" } : { name: t("Tableta Android"), kind: "tablet" };
   const system = /Windows/.test(agent) ? "Windows" : /Macintosh/.test(agent) ? "Mac" : /CrOS/.test(agent) ? "Chromebook" : "Linux";
   return { name: `${system} · ${browser}`, kind: "computer" };
 }
@@ -21,5 +22,6 @@ export function thisDevice(): Device {
   } catch {
     id ||= newId();
   }
-  return { id, ...describe(navigator.userAgent, navigator.maxTouchPoints) };
+  const { name, kind } = describe(navigator.userAgent, navigator.maxTouchPoints);
+  return { id, name, kind, label: name };
 }

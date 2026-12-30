@@ -1,11 +1,14 @@
+import type { Text } from "./i18n";
+import type { PageId } from "./site";
+
 export interface Tool {
   id: string;
   name: string;
-  summary: string;
-  /** Words people search for, without accents. */
+  summary: Text;
+  /** Words people search for in every language, without accents. */
   keywords: string;
   /** Absent while the tool is not part of this site yet. */
-  href?: string;
+  page?: PageId;
   color: string;
   ink: string;
   /** Glyph markup for a 24 by 24 box; `currentColor` is the foreground. */
@@ -17,8 +20,8 @@ export const TOOLS: Tool[] = [
     id: "qr",
     name: "QR",
     summary: "Crea códigos con tu estilo y etiquetas en lote.",
-    keywords: "qr codigo enlace wifi menu etiqueta lote contacto whatsapp leer escanear",
-    href: "/qr/",
+    keywords: "qr codigo enlace wifi menu etiqueta lote contacto whatsapp leer escanear code link label bulk contact read scan",
+    page: "qr",
     color: "#4b3fd0",
     ink: "#ffffff",
     glyph:
@@ -28,8 +31,8 @@ export const TOOLS: Tool[] = [
     id: "image",
     name: "Image",
     summary: "Comprime, recorta y convierte fotos.",
-    keywords: "image imagen foto fotos comprimir recortar convertir girar redimensionar jpg png webp avif peso tamano",
-    href: "/image/",
+    keywords: "image imagen foto fotos comprimir recortar convertir girar redimensionar jpg png webp avif heic peso tamano photo picture compress crop convert resize rotate",
+    page: "image",
     color: "#e8442e",
     ink: "#17151f",
     glyph:
@@ -38,9 +41,9 @@ export const TOOLS: Tool[] = [
   {
     id: "drop",
     name: "Drop",
-    summary: "Pasa archivos del celular a la compu, y al revés.",
-    keywords: "drop pasar enviar mandar compartir transferir archivos fotos videos celular telefono compu computadora airdrop texto enlace",
-    href: "/drop/",
+    summary: "Abre una sala, chatea y pasa archivos de un equipo a otro.",
+    keywords: "drop pasar enviar mandar compartir transferir archivos fotos videos celular telefono compu computadora airdrop pairdrop sala chat texto enlace share send transfer files photos phone computer room",
+    page: "drop",
     color: "#0b63b5",
     ink: "#ffffff",
     glyph: '<path d="M20 4 3.500 10.500l6.200 2.300z M20 4l-6.500 16.500-2.500-6.400z" fill="currentColor"/>',
@@ -49,8 +52,8 @@ export const TOOLS: Tool[] = [
     id: "metadata",
     name: "Metadata",
     summary: "Mira qué revela un archivo y descarga una copia limpia.",
-    keywords: "metadata metadatos exif archivo ubicacion gps camara privacidad limpiar quitar autor pdf word video foto",
-    href: "/metadata/",
+    keywords: "metadata metadatos exif archivo ubicacion gps camara privacidad limpiar quitar autor pdf word video foto file location camera privacy clean remove author",
+    page: "metadata",
     color: "#ffffff",
     ink: "#17151f",
     glyph:

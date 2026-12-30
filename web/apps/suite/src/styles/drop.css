@@ -89,6 +89,10 @@ body { background: var(--ink); overflow: hidden; }
 #people li:hover { background: #ffffff0d; }
 #people .what b { display: flex; align-items: center; gap: 6px; }
 #people .ib svg { stroke-width: 3; }
+.away { opacity: 0.5; }
+.gate[data-wait] form, .gate[data-wait] .in { pointer-events: none; }
+.strip { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 6px; margin-top: 6px; font-size: 15px; color: var(--dim); cursor: pointer; }
+.strip input { width: 20px; height: 20px; accent-color: var(--sun); }
 .crown { display: grid; color: var(--sun); }
 .room dl, .box dl { margin: 0; display: grid; gap: 2px; }
 dl div { padding: 6px; }

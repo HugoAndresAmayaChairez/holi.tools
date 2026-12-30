@@ -1,0 +1,129 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import "../styles/work.css";
+import "../styles/qr.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+---
+
+<Base lang={lang} page="qr">
+  <div class="app">
+    <ToolBar lang={lang} tool="qr" page="qr" history />
+    <aside class="panel left" aria-label={t("Contenido")}>
+      <div class="sec">
+        <h2>{t("Contenido")} <span class="v" id="kind-name"></span></h2>
+        <div class="g4" id="kinds"></div>
+        <button type="button" class="link" id="more-kinds" aria-expanded="false" aria-controls="kinds"></button>
+      </div>
+      <div class="sec" id="fields" style="border:0"></div>
+      <div class="sec checks" aria-live="polite">
+        <h2>{t("Revisión")}</h2>
+        <div id="checks"></div>
+      </div>
+    </aside>
+    <main class="stage dots" aria-label={t("Vista previa")}>
+      <h1 class="sr">{t("Crear un código QR")}</h1>
+      <div class="view"><div class="art" id="art"></div></div>
+      <div class="dock">
+        <Seg id="view" label={t("Vista")} options={[["code", t("Código")], ["sign", t("Cartel")]]} value="code" />
+        <button type="button" class="icon" id="less" aria-label={t("Alejar")}><Icon d="M5 12h14" /></button>
+        <button type="button" class="zoom" id="zoom" aria-label={t("Volver al 100 %")}>{t("{0} %", 100)}</button>
+        <button type="button" class="icon" id="more" aria-label={t("Acercar")}><Icon d="M5 12h14M12 5v14" /></button>
+      </div>
+    </main>
+    <aside class="panel right" aria-label={t("Diseño")}>
+      <div class="sec">
+        <h2>{t("Plantillas")}</h2>
+        <div class="g6" id="presets"></div>
+      </div>
+      <div class="sec" style="padding-bottom:14px">
+        <Seg id="tabs" label={t("Apartado de diseño")} options={[["shape", t("Forma")], ["color", t("Color")], ["logo", t("Logo")], ["label", t("Marco")]]} value="shape" />
+      </div>
+      <div data-tab="shape">
+        <div class="sec">
+          <h2>{t("Módulos")} <span class="v" id="body-name"></span></h2>
+          <div class="g4 small" id="bodies"></div>
+        </div>
+        <div class="sec">
+          <h2>{t("Marco de las esquinas")} <span class="v" id="frame-name"></span></h2>
+          <div class="g4 small" id="frames"></div>
+        </div>
+        <div class="sec">
+          <h2>{t("Centro de las esquinas")} <span class="v" id="ball-name"></span></h2>
+          <div class="g6" id="balls"></div>
+        </div>
+        <div class="sec tight">
+          <label class="h" for="margin">{t("Margen")} <span class="v" id="margin-name"></span></label>
+          <input id="margin" type="range" min="0" max="8" />
+        </div>
+      </div>
+      <div data-tab="color" hidden>
+        <div class="sec">
+          <h2>{t("Relleno")}</h2>
+          <Seg id="fill" label={t("Relleno")} options={[["solid", t("Liso")], ["linear", t("Lineal")], ["radial", t("Radial")]]} value="solid" />
+        </div>
+        <div class="sec">
+          <h2>{t("Color")} <span class="v" id="ink-name"></span></h2>
+          <div class="g6" id="inks"></div>
+          <div id="second" class="stack" hidden>
+            <h2>{t("Segundo color")} <span class="v" id="ink2-name"></span></h2>
+            <div class="g6" id="inks2"></div>
+          </div>
+        </div>
+        <div class="sec">
+          <h2>{t("Fondo")} <span class="v" id="paper-name"></span></h2>
+          <div class="g6" id="papers"></div>
+        </div>
+      </div>
+      <div data-tab="logo" hidden>
+        <div class="sec">
+          <h2>{t("Logo al centro")} <span class="v" id="logo-name"></span></h2>
+          <div class="g4" id="logos"></div>
+        </div>
+        <div class="sec tight">
+          <label class="h" for="logo-size">{t("Tamaño")} <span class="v" id="logo-size-name"></span></label>
+          <input id="logo-size" type="range" min="14" max="28" />
+          <p class="note">{t("Con logo, la resistencia sube a Máxima para que el código se siga leyendo.")}</p>
+        </div>
+      </div>
+      <div data-tab="label" hidden>
+        <div class="sec">
+          <h2>{t("Marco")}</h2>
+          <Seg id="label" label={t("Marco")} options={[["none", t("Ninguno")], ["bottom", t("Abajo")], ["top", t("Arriba")], ["border", t("Borde")]]} value="bottom" />
+          <label class="field">{t("Texto del marco")}<input id="label-text" maxlength="24" autocomplete="off" /></label>
+        </div>
+        <div class="sec">
+          <label class="field">{t("Título del cartel")}<input id="sign-title" maxlength="48" autocomplete="off" /></label>
+        </div>
+      </div>
+      <div class="sec" style="border:0">
+        <h2>{t("Resistencia a daños")}</h2>
+        <Seg id="level" label={t("Resistencia a daños")} options={[["L", t("Baja")], ["M", t("Media")], ["Q", t("Alta")], ["H", t("Máxima")]]} value="M" />
+      </div>
+      <div class="sec foot">
+        <Seg id="format" label={t("Formato")} options={[["png", "PNG"], ["svg", "SVG"], ["pdf", "PDF"], ["jpg", "JPG"], ["webp", "WebP"]]} value="png" />
+        <label class="pixels" id="pixels-row">{t("Ancho")}
+          <select id="pixels">
+            <option value="512">512 px</option><option value="1024">1024 px</option>
+            <option value="2048">2048 px</option><option value="4096">4096 px</option>
+          </select>
+        </label>
+        <div class="pair">
+          <button type="button" class="quiet" id="save">{t("Guardar")}</button>
+          <button type="button" class="go press" id="export"><b></b><span>{t("Exportar {0}", "PNG")}</span></button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/qr/crear";
+</script>

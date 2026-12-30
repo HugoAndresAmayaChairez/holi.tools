@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { ascii, blobOf, note, notePlace, starts, text, viewOf, when, type Entry, type Report } from "./bytes";
 import { readExif, readXmp, uprightExif } from "./tags";
 
@@ -27,18 +28,18 @@ function boxes(bytes: Uint8Array, from = 0, to = bytes.length): Box[] {
 const metaBody = (bytes: Uint8Array, box: Box) => (ascii(bytes, box.body + 4, 4) === "hdlr" ? box.body : box.body + 4);
 
 const NAMES: Record<string, [Entry["group"], string]> = {
-  "©mak": ["device", "Marca"], "©mod": ["device", "Modelo"], "©swr": ["device", "Programa"], "©too": ["device", "Programa"], "©nam": ["other", "Título"],
-  "©cmt": ["other", "Comentario"], "©des": ["other", "Descripción"], desc: ["other", "Descripción"], "©day": ["date", "Fecha"], "©ART": ["person", "Artista"], "©aut": ["person", "Autor"],
-  "©cpy": ["person", "Derechos"], cprt: ["person", "Derechos"], "©alb": ["other", "Álbum"], "©wrt": ["person", "Compositor"],
-  encoder: ["device", "Programa"], creation_time: ["date", "Grabado"], make: ["device", "Marca"], model: ["device", "Modelo"], software: ["device", "Programa"], creationdate: ["date", "Grabado"], author: ["person", "Autor"],
-  artist: ["person", "Artista"], title: ["other", "Título"], description: ["other", "Descripción"], comment: ["other", "Comentario"], copyright: ["person", "Derechos"],
-  "com.android.version": ["device", "Versión de Android"], "com.android.manufacturer": ["device", "Marca"], "com.android.model": ["device", "Modelo"],
+  "©mak": ["device", t("Marca")], "©mod": ["device", t("Modelo")], "©swr": ["device", t("Programa")], "©too": ["device", t("Programa")], "©nam": ["other", t("Título")],
+  "©cmt": ["other", t("Comentario")], "©des": ["other", t("Descripción")], desc: ["other", t("Descripción")], "©day": ["date", t("Fecha")], "©ART": ["person", t("Artista")], "©aut": ["person", t("Autor")],
+  "©cpy": ["person", t("Derechos")], cprt: ["person", t("Derechos")], "©alb": ["other", t("Álbum")], "©wrt": ["person", t("Compositor")],
+  encoder: ["device", t("Programa")], creation_time: ["date", t("Grabado")], make: ["device", t("Marca")], model: ["device", t("Modelo")], software: ["device", t("Programa")], creationdate: ["date", t("Grabado")], author: ["person", t("Autor")],
+  artist: ["person", t("Artista")], title: ["other", t("Título")], description: ["other", t("Descripción")], comment: ["other", t("Comentario")], copyright: ["person", t("Derechos")],
+  "com.android.version": ["device", t("Versión de Android")], "com.android.manufacturer": ["device", t("Marca")], "com.android.model": ["device", t("Modelo")],
 };
 function name(entries: Entry[], key: string, value: string): void {
   if (key === "©xyz" || key === "location" || /location\.ISO6709$/.test(key)) {
     const [, lat, lon, height] = /^([+-][\d.]+)([+-][\d.]+)([+-][\d.]+)?/.exec(value) ?? [];
-    notePlace(entries, "Coordenadas", Number(lat), Number(lon));
-    if (height && Number(height)) note(entries, "place", "Altura", `${Math.round(Number(height))} m`);
+    notePlace(entries, t("Coordenadas"), Number(lat), Number(lon));
+    if (height && Number(height)) note(entries, "place", t("Altura"), `${Math.round(Number(height))} m`);
     return;
   }
   const known = NAMES[key] ?? NAMES[key.replace(/^com\.apple\.quicktime\./, "")];
@@ -60,7 +61,7 @@ function readList(bytes: Uint8Array, meta: Box, entries: Entry[]): void {
     const type = view.getUint32(data.body);
     const key = keys[view.getUint32(item.start + 4) - 1] ?? item.type;
     if (type === 1) name(entries, key, text(bytes.subarray(data.body + 8, data.end)));
-    else if (key === "covr") note(entries, "other", "Portada", "Una imagen guardada dentro");
+    else if (key === "covr") note(entries, "other", t("Portada"), t("Una imagen guardada dentro"));
   }
 }
 
@@ -80,7 +81,7 @@ export function readMovie(moov: Uint8Array, entries: Entry[]): void {
         // Seconds since 1904.
         const date = new Date((made - 2_082_844_800) * 1000);
         if (made > 2_082_844_800 && Number.isFinite(date.getTime())) {
-          note(entries, "date", "Creado", `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`);
+          note(entries, "date", t("Creado"), `${date.toISOString().slice(0, 16).replace("T", " ")} UTC`);
         }
         moov.fill(0, box.body + 4, box.body + (long ? 20 : 12));
       } else if (box.type === "udta") {
@@ -88,7 +89,7 @@ export function readMovie(moov: Uint8Array, entries: Entry[]): void {
           if (item.type === "meta") readList(moov, item, entries);
           else if (item.type === "loci") {
             const start = moov.indexOf(0, item.body + 6) + 2;
-            notePlace(entries, "Coordenadas", view.getInt32(start + 4) / 65536, view.getInt32(start) / 65536);
+            notePlace(entries, t("Coordenadas"), view.getInt32(start + 4) / 65536, view.getInt32(start) / 65536);
           } else if (item.type.startsWith("©") && item.end - item.body > 4) {
             const size = view.getUint16(item.body);
             name(entries, item.type, text(moov.subarray(item.body + 4, Math.min(item.end, item.body + 4 + size))));
@@ -101,7 +102,7 @@ export function readMovie(moov: Uint8Array, entries: Entry[]): void {
       } else if (box.type === "uuid") blank(box);
       else if (box.type === "stsd") {
         const kind = ascii(moov, box.body + 12, 4);
-        if (kind === "gpmd" || kind === "camm") note(entries, "place", "Recorrido GPS", "Una pista con posiciones y sensores de la cámara");
+        if (kind === "gpmd" || kind === "camm") note(entries, "place", t("Recorrido GPS"), t("Una pista con posiciones y sensores de la cámara"));
       }
     }
   };
@@ -137,14 +138,14 @@ export async function movieReport(file: Blob, kind: string): Promise<Report> {
     }
     at += size;
   }
-  if (!index) return { kind, entries: [], clean: null, note: "El archivo está incompleto y no pudimos leerlo." };
-  const track = entries.some((entry) => entry.name === "Recorrido GPS");
+  if (!index) return { kind, entries: [], clean: null, note: t("El archivo está incompleto y no pudimos leerlo.") };
+  const track = entries.some((entry) => entry.name === t("Recorrido GPS"));
   return {
     kind,
     entries,
     // That track sits among the images: a copy that still holds it would not be clean.
     clean: track ? null : blobOf([...parts, file.slice(from)], file.type),
-    note: track ? "Este video lleva una pista GPS que todavía no sabemos quitar." : undefined,
+    note: track ? t("Este video lleva una pista GPS que todavía no sabemos quitar.") : undefined,
   };
 }
 
@@ -207,7 +208,7 @@ export function readHeif(source: Uint8Array): { entries: Entry[]; parts: Uint8Ar
         if (length >= empty.length + 4) bytes.set(empty, start + 4);
       } else {
         if (kind === "xmp") readXmp(text(body), entries);
-        else note(entries, "other", "Credenciales de contenido", "Un registro firmado de cómo se hizo la imagen");
+        else note(entries, "other", t("Credenciales de contenido"), t("Un registro firmado de cómo se hizo la imagen"));
         bytes.fill(0x20, start, start + length);
       }
     }

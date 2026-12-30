@@ -27,6 +27,8 @@
 .link:disabled { color: #8b8799; pointer-events: none; }
 @media (max-width: 760px) {
   .files.meta .stage { height: auto; min-height: 420px; }
+  .meta .left { order: 1; border-bottom: 1px solid #e2e0ea; }
+  .meta .stage { order: 2; }
   .report { overflow: visible; }
   .report header { align-items: flex-start; }
   .report header img { width: 72px; height: 72px; border-radius: 14px; }

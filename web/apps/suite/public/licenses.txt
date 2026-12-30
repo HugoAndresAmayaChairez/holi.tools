@@ -1,0 +1,12 @@
+Holi uses these open source components in the browser.
+
+libheif and libde265 (LGPL-3.0), through libheif-js: opens HEIC photos.
+  https://github.com/strukturag/libheif
+  https://github.com/strukturag/libde265
+  https://github.com/catdad-experiments/libheif-js
+  Served unmodified as a separate WebAssembly file.
+MozJPEG (BSD-3-Clause), libwebp (BSD-3-Clause) and libaom/libavif (BSD-2-Clause),
+  through jSquash (Apache-2.0): https://github.com/jamsinclair/jSquash
+pdf-lib (MIT): https://github.com/Hopding/pdf-lib
+fflate (MIT): https://github.com/101arrowz/fflate
+Unbounded and Onest fonts (SIL Open Font License 1.1)

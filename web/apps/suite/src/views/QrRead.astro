@@ -1,0 +1,35 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import ToolBar from "../components/ToolBar.astro";
+import "../styles/work.css";
+import "../styles/qr.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+---
+
+<Base lang={lang} page="read">
+  <div class="app" style="grid-template-columns:minmax(0,1fr)">
+    <ToolBar lang={lang} tool="qr" page="read" />
+    <main class="stage dots reader" style="order:1">
+      <div class="drop" id="drop">
+        <h1 id="title">{t("¿Qué dice este código?")}</h1>
+        <div id="show" style="display:contents"></div>
+        <p class="note" id="help" style="font-size:16px">{t("Suelta una imagen, pégala o elige un archivo.")}</p>
+        <div class="found" id="found" hidden></div>
+        <div class="pair" id="actions"></div>
+        <div class="pair">
+          <label class="quiet">{t("Elegir imagen")}<input type="file" id="file" accept="image/*" aria-label={t("Elegir imagen")} /></label>
+          <button type="button" class="quiet" id="camera">{t("Usar la cámara")}</button>
+        </div>
+      </div>
+    </main>
+  </div>
+</Base>
+<script>
+  import "../scripts/qr/leer";
+</script>

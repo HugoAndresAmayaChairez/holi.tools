@@ -1,3 +1,4 @@
+import { t } from "../i18n";
 import { KINDS, type Data } from "./content";
 import { readDesign, type Design } from "./design";
 
@@ -76,7 +77,7 @@ export function fromBackup(text: string): Saved[] {
     return [
       {
         id: item.id,
-        name: String(item.name ?? "").slice(0, 80) || "Sin nombre",
+        name: String(item.name ?? "").slice(0, 80) || t("Sin nombre"),
         folder: String(item.folder ?? "").slice(0, 40),
         kind: item.kind as string,
         data,

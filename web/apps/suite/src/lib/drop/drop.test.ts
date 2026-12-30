@@ -1,21 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { describe as describeDevice } from "./device";
-import { cleanName, FRAME, HEAD, makeFrame, newCode, newId, onlyLink, readCode, readFrame, readMessage, showCode, showSize, showTime } from "./protocol";
-import { Session, type Channel, type Note, type Transfer } from "./session";
+import { cleanName, FRAME, HEAD, makeFrame, newId, onlyLink, readFrame, readMessage, showSize, showTime } from "./protocol";
+import { Session, type Channel, type Talk, type Transfer } from "./session";
 import { memorySink, NoRoom } from "./store";
-
-describe("codes", () => {
-  it("survive being shown, typed and shared as a link", () => {
-    for (let i = 0; i < 200; i++) {
-      const code = newCode();
-      expect(readCode(showCode(code).toLowerCase())).toBe(code);
-      expect(readCode(`https://holi.tools/drop/#${code}`)).toBe(code);
-    }
-  });
-  it("reject anything else", () => {
-    for (const text of ["", "ABC", "ABCD-234O", "ABCD-23456", "https://holi.tools/drop/"]) expect(readCode(text)).toBe("");
-  });
-});
 
 describe("messages from the other side", () => {
   const id = newId();
@@ -26,13 +13,16 @@ describe("messages from the other side", () => {
       JSON.stringify({ t: "offer", id, no: 1, name: "a", size: -1, type: "" }),
       JSON.stringify({ t: "ack", id, offset: 1.5 }),
       JSON.stringify({ t: "hello", device: { id: "x", name: "a", kind: "phone" } }),
+      JSON.stringify({ t: "line", id, text: "a", files: [{ id, name: "a", size: "9", type: "" }] }),
+      JSON.stringify({ t: "react", id, emoji: "<b>", on: true }),
+      JSON.stringify({ t: "password", password: "" }),
     ];
     for (const raw of bad) expect(readMessage(raw)).toBeNull();
   });
   it("lose paths and tricks in file names", () => {
     expect(cleanName("../../etc/passwd")).toBe("passwd");
     expect(cleanName("C:\\x\\foto\u202egpj.exe")).toBe("fotogpj.exe");
-    expect(cleanName("...")).toBe("archivo");
+    expect(cleanName("...")).toBe("file");
     expect(cleanName("Año nuevo 🎉.jpg")).toBe("Año nuevo 🎉.jpg");
   });
   it("only call a web address a link", () => {
@@ -97,22 +87,33 @@ function wires(limit = Infinity): [Wire, Wire] {
 }
 function pair(open = async () => memorySink()) {
   const make = (name: string) => {
-    const seen = { transfers: new Map<string, Transfer>(), notes: [] as Note[] };
-    const session = new Session({ id: newId(), name, kind: "computer" }, {
+    const seen = { transfers: new Map<string, Transfer>(), talk: [] as Talk[] };
+    const session = new Session({ id: newId(), name, kind: "computer", label: name }, {
       peer: () => undefined,
       transfer: (t) => void seen.transfers.set(t.id, t),
-      note: (n) => void seen.notes.push(n),
+      talk(peer, message) {
+        seen.talk.push(message);
+        if (message.t === "get") peer.send(message.id, shared.get(message.id)!.name, shared.get(message.id)!.blob);
+      },
     }, open);
     return { session, ...seen };
   };
   const [a, b] = [make("a"), make("b")];
+  /** What `a` shares; `b` asks for it. */
+  const shared = new Map<string, { name: string; blob: Blob }>();
+  const give = (name: string, file: Uint8Array) => {
+    const id = newId();
+    shared.set(id, { name, blob: new Blob([file as BlobPart]) });
+    b.session.online[0].get(id);
+    return id;
+  };
   const link = (limit?: number) => {
     const [x, y] = wires(limit);
     a.session.attach(x as unknown as Channel);
     b.session.attach(y as unknown as Channel);
     return x;
   };
-  return { a, b, link };
+  return { a, b, link, give };
 }
 const until = async (test: () => boolean) => {
   for (let i = 0; i < 1000; i++) {
@@ -127,24 +128,24 @@ const states = (side: { transfers: Map<string, Transfer> }) => [...side.transfer
 
 describe("a session", () => {
   it("delivers several files, an empty one and a text", async () => {
-    const { a, b, link } = pair();
+    const { a, b, link, give } = pair();
     link();
-    await until(() => a.session.online.length === 1);
+    await until(() => a.session.online.length === 1 && b.session.online.length === 1);
     const files = [noise(3_000_001), new Uint8Array(), noise(10)];
-    files.forEach((file, at) => a.session.online[0].send(`f${at}`, new Blob([file as BlobPart])));
-    a.session.online[0].say("hola");
+    files.forEach((file, at) => give(`f${at}`, file));
+    a.session.tell({ t: "typing" });
     await until(() => states(a).length === 3 && states(a).every((s) => s === "done"));
     const got = [...b.transfers.values()].sort((x, y) => x.name.localeCompare(y.name));
     for (const [at, t] of got.entries()) expect(Buffer.compare(await bytes(t.blob), files[at])).toBe(0);
-    expect(b.notes.map((n) => n.text)).toEqual(["hola"]);
+    expect(b.talk).toEqual([{ t: "typing" }]);
   });
 
   it("resumes a cut file where it was, byte for byte", async () => {
-    const { a, b, link } = pair();
+    const { a, b, link, give } = pair();
     link(9_000_000);
-    await until(() => a.session.online.length === 1);
+    await until(() => a.session.online.length === 1 && b.session.online.length === 1);
     const file = noise(12_000_000);
-    a.session.online[0].send("grande", new Blob([file as BlobPart]));
+    give("grande", file);
     await until(() => states(a)[0] === "pause");
     const second = link();
     await until(() => states(a)[0] === "done");
@@ -156,12 +157,12 @@ describe("a session", () => {
   });
 
   it("survives a second route to the same device and the loss of the first", async () => {
-    const { a, b, link } = pair();
+    const { a, b, link, give } = pair();
     const first = link();
     link();
     await until(() => a.session.online.length === 1 && b.session.online.length === 1);
     const file = noise(6_000_000);
-    a.session.online[0].send("x", new Blob([file as BlobPart]));
+    give("x", file);
     await until(() => ([...b.transfers.values()][0]?.moved ?? 0) > 500_000);
     first.close();
     await until(() => states(a)[0] === "done");
@@ -169,23 +170,49 @@ describe("a session", () => {
   });
 
   it("cancels from either side and carries on with the next file", async () => {
-    const { a, b, link } = pair();
+    const { a, b, link, give } = pair();
     link();
-    await until(() => a.session.online.length === 1);
-    a.session.online[0].send("uno", new Blob([noise(8_000_000) as BlobPart]));
-    a.session.online[0].send("dos", new Blob([noise(100) as BlobPart]));
+    await until(() => a.session.online.length === 1 && b.session.online.length === 1);
+    give("uno", noise(8_000_000));
+    give("dos", noise(100));
     await until(() => [...b.transfers.values()].some((t) => t.name === "uno" && t.state === "run"));
     b.session.online[0].cancel([...b.transfers.values()].find((t) => t.name === "uno")!);
     await until(() => states(a).join() === "stop,done");
   });
 
+  it("keeps messages for someone who is reconnecting, not for someone who left", async () => {
+    const { a, b, link } = pair();
+    link().close();
+    link().close();
+    const first = link();
+    await until(() => a.session.online.length === 1 && b.session.online.length === 1);
+    first.close();
+    a.session.tell({ t: "remove", id: newId() });
+    link();
+    await until(() => b.talk.length === 1);
+    a.session.online[0].part();
+    a.session.tell({ t: "remove", id: newId() });
+    link();
+    await until(() => a.session.online.length === 1 && b.session.online.length === 1);
+    expect(b.talk.length).toBe(1);
+  });
+
+  it("refuses a file nobody asked for", async () => {
+    const { a, b, link } = pair();
+    link();
+    await until(() => a.session.online.length === 1 && b.session.online.length === 1);
+    a.session.online[0].send(newId(), "x.exe", new Blob(["x"]));
+    await until(() => states(a)[0] === "stop");
+    expect(b.transfers.size).toBe(0);
+  });
+
   it("says when the other side has no room", async () => {
-    const { a, b, link } = pair(async () => {
+    const { a, b, link, give } = pair(async () => {
       throw new NoRoom();
     });
     link();
-    await until(() => a.session.online.length === 1);
-    a.session.online[0].send("uno", new Blob([noise(10) as BlobPart]));
+    await until(() => a.session.online.length === 1 && b.session.online.length === 1);
+    give("uno", noise(10));
     await until(() => states(a)[0] === "full" && states(b)[0] === "full");
   });
 });

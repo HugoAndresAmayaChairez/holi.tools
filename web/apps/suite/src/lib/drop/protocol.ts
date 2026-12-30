@@ -1,25 +1,6 @@
+import { LOCALE } from "../i18n";
+
 /** What two devices say to each other. Everything here is pure and tested. */
-
-/** No 0/O, 1/I/L or U: codes are read aloud and typed on phones. */
-const LETTERS = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
-const CODE_LENGTH = 8;
-
-export function newCode(): string {
-  let code = "";
-  while (code.length < CODE_LENGTH) {
-    const [byte] = crypto.getRandomValues(new Uint8Array(1));
-    // Skip the tail that would favour the first letters.
-    if (byte < 256 - (256 % LETTERS.length)) code += LETTERS[byte % LETTERS.length];
-  }
-  return code;
-}
-/** A code from what someone typed, pasted or scanned, or "" when it is not one. */
-export function readCode(text: string): string {
-  const part = text.includes("#") ? text.slice(text.lastIndexOf("#") + 1) : text;
-  const code = part.toUpperCase().replace(/[\s-]/g, "");
-  return code.length === CODE_LENGTH && [...code].every((letter) => LETTERS.includes(letter)) ? code : "";
-}
-export const showCode = (code: string): string => `${code.slice(0, 4)}-${code.slice(4)}`;
 
 export const newId = (): string =>
   [...crypto.getRandomValues(new Uint8Array(8))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -30,6 +11,14 @@ export interface Device {
   id: string;
   name: string;
   kind: DeviceKind;
+  /** What it is, for example "Windows · Firefox". */
+  label: string;
+}
+export interface FileInfo {
+  id: string;
+  name: string;
+  size: number;
+  type: string;
 }
 export type Message =
   /** Repeated until the other side answers with `seen`. */
@@ -41,11 +30,34 @@ export type Message =
   /** Bytes the receiver has stored. */
   | { t: "ack"; id: string; offset: number }
   | { t: "cancel"; id: string; why?: "full" | "read" }
-  | { t: "text"; id: string; text: string };
+  /** A message in the chat, with the files it shares. */
+  | { t: "line"; id: string; text: string; files: FileInfo[]; reply?: string }
+  | { t: "react"; id: string; emoji: string; on: boolean }
+  | { t: "remove"; id: string }
+  /** Everything a device shares, for whoever has just arrived. */
+  | { t: "have"; files: FileInfo[] }
+  /** Asks for a shared file. Nothing is sent without asking. */
+  | { t: "get"; id: string }
+  | { t: "typing" }
+  | { t: "name"; name: string }
+  /** The leader changed the password. */
+  | { t: "password"; password: string }
+  | { t: "bye" };
 
 export const MAX_TEXT = 12_000;
+export const MAX_FILES = 500;
 const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
 const words = (value: unknown, most: number): value is string => typeof value === "string" && value.length <= most;
+
+function readFiles(value: unknown): FileInfo[] | null {
+  if (!Array.isArray(value) || value.length > MAX_FILES) return null;
+  const files: FileInfo[] = [];
+  for (const f of value) {
+    if (!f || !isId(f.id) || !words(f.name, 1000) || !isCount(f.size) || !words(f.type, 200)) return null;
+    files.push({ id: f.id, name: cleanName(f.name), size: f.size, type: f.type });
+  }
+  return files;
+}
 
 /** The other side is a stranger's browser until proven otherwise: check every field. */
 export function readMessage(raw: string): Message | null {
@@ -58,9 +70,16 @@ export function readMessage(raw: string): Message | null {
   if (!m || typeof m !== "object") return null;
   if (m.t === "hello") {
     const d = m.device as Record<string, unknown> | null;
-    if (!d || !isId(d.id) || !words(d.name, 60)) return null;
+    if (!d || !isId(d.id) || !words(d.name, 60) || !words(d.label, 60)) return null;
     const kind = d.kind === "phone" || d.kind === "tablet" ? d.kind : "computer";
-    return { t: "hello", device: { id: d.id, name: d.name, kind }, seen: m.seen === true };
+    return { t: "hello", device: { id: d.id, name: d.name, kind, label: d.label }, seen: m.seen === true };
+  }
+  if (m.t === "bye" || m.t === "typing") return { t: m.t };
+  if (m.t === "name") return words(m.name, 60) && m.name ? { t: "name", name: m.name } : null;
+  if (m.t === "password") return words(m.password, 100) && m.password ? { t: "password", password: m.password } : null;
+  if (m.t === "have") {
+    const files = readFiles(m.files);
+    return files && { t: "have", files };
   }
   if (!isId(m.id)) return null;
   const id = m.id;
@@ -74,8 +93,15 @@ export function readMessage(raw: string): Message | null {
       return isCount(m.offset) ? { t: m.t, id, offset: m.offset } : null;
     case "cancel":
       return { t: "cancel", id, why: m.why === "full" || m.why === "read" ? m.why : undefined };
-    case "text":
-      return words(m.text, MAX_TEXT) ? { t: "text", id, text: m.text } : null;
+    case "line": {
+      const files = readFiles(m.files);
+      return files && words(m.text, MAX_TEXT) && (m.reply === undefined || isId(m.reply)) ? { t: "line", id, text: m.text, files, reply: m.reply } : null;
+    }
+    case "react":
+      return words(m.emoji, 16) && /^\p{Extended_Pictographic}/u.test(m.emoji) ? { t: "react", id, emoji: m.emoji, on: m.on === true } : null;
+    case "remove":
+    case "get":
+      return { t: m.t, id };
   }
   return null;
 }
@@ -85,7 +111,7 @@ export function cleanName(name: string): string {
   const base = name.split(/[\\/]/).pop() ?? "";
   // eslint-disable-next-line no-control-regex
   const clean = base.replace(/[\u0000-\u001f\u007f\u200e\u200f\u202a-\u202e\u2066-\u2069<>:"|?*]/g, "").replace(/^\.+/, "").trim();
-  return clean.slice(0, 180) || "archivo";
+  return clean.slice(0, 180) || "file";
 }
 
 /** Frame: file number (4 bytes), offset (8 bytes), then the data. */
@@ -114,7 +140,7 @@ export function showSize(bytes: number): string {
     value /= 1000;
     at++;
   }
-  return `${value.toLocaleString("es-MX", { maximumFractionDigits: at < 2 || value >= 100 ? 0 : 1 })} ${units[at]}`;
+  return `${value.toLocaleString(LOCALE, { maximumFractionDigits: at < 2 || value >= 100 ? 0 : 1 })} ${units[at]}`;
 }
 export function showTime(seconds: number): string {
   if (seconds < 60) return `${Math.max(1, Math.round(seconds))} s`;

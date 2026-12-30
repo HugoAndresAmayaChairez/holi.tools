@@ -1,14 +1,15 @@
+import { count, t } from "../i18n";
 import { strToU8, unzipSync, zipSync, type Zippable } from "fflate";
 import { blobOf, note, starts, text, when, type Entry, type Report } from "./bytes";
 import { readJpeg, readPng } from "./photo";
 import { field, readXmp } from "./tags";
 
 const OFFICE: [string, Entry["group"], string][] = [
-  ["dc:creator", "person", "Autor"], ["cp:lastModifiedBy", "person", "Última persona que lo editó"], ["Manager", "person", "Responsable"], ["Company", "person", "Empresa"],
-  ["dcterms:created", "date", "Creado"], ["dcterms:modified", "date", "Modificado"], ["cp:lastPrinted", "date", "Impreso"], ["Application", "device", "Programa"],
-  ["Template", "other", "Plantilla"], ["dc:title", "other", "Título"], ["dc:subject", "other", "Asunto"], ["cp:keywords", "other", "Palabras clave"],
-  ["dc:description", "other", "Comentarios"], ["cp:revision", "other", "Veces guardado"],
-  ["meta:initial-creator", "person", "Autor"], ["dc:date", "date", "Modificado"], ["meta:creation-date", "date", "Creado"], ["meta:generator", "device", "Programa"], ["meta:printed-by", "person", "Impreso por"],
+  ["dc:creator", "person", t("Autor")], ["cp:lastModifiedBy", "person", t("Última persona que lo editó")], ["Manager", "person", t("Responsable")], ["Company", "person", t("Empresa")],
+  ["dcterms:created", "date", t("Creado")], ["dcterms:modified", "date", t("Modificado")], ["cp:lastPrinted", "date", t("Impreso")], ["Application", "device", t("Programa")],
+  ["Template", "other", t("Plantilla")], ["dc:title", "other", t("Título")], ["dc:subject", "other", t("Asunto")], ["cp:keywords", "other", t("Palabras clave")],
+  ["dc:description", "other", t("Comentarios")], ["cp:revision", "other", t("Veces guardado")],
+  ["meta:initial-creator", "person", t("Autor")], ["dc:date", "date", t("Modificado")], ["meta:creation-date", "date", t("Creado")], ["meta:generator", "device", t("Programa")], ["meta:printed-by", "person", t("Impreso por")],
 ];
 const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 const EMPTY: Record<string, string> = {
@@ -40,7 +41,7 @@ export function officeReport(bytes: Uint8Array, kind: string, type: string): Rep
       for (const [, label, value] of extra) note(entries, "other", label, value.replace(/<[^>]*>/g, ""));
       next = strToU8(EMPTY[path]);
     } else if (/^docProps\/thumbnail\./.test(path)) {
-      note(entries, "other", "Miniatura", "Una imagen de la primera página");
+      note(entries, "other", t("Miniatura"), t("Una imagen de la primera página"));
       next = null;
     } else if (path === "_rels/.rels") {
       next = strToU8(text(body).replace(/<Relationship [^>]*metadata\/thumbnail[^>]*\/>/g, ""));
@@ -52,7 +53,7 @@ export function officeReport(bytes: Uint8Array, kind: string, type: string): Rep
         const word = before.includes("w:author") || before.includes("w:initials");
         if (!word && !list) return all;
         if (!/initials|userId|providerId/.test(before) && who) people.add(who);
-        return `${before}${/initials/.test(before) ? "A" : /providerId/.test(before) ? "None" : "Autor"}${after}`;
+        return `${before}${/initials/.test(before) ? "A" : /providerId/.test(before) ? "None" : t("Autor")}${after}`;
       });
       if (made !== xml) next = strToU8(made);
     } else if (/\.(jpe?g|png)$/i.test(path)) {
@@ -61,7 +62,7 @@ export function officeReport(bytes: Uint8Array, kind: string, type: string): Rep
         if (photo?.entries.length) {
           photos++;
           const place = photo.entries.find((entry) => entry.at);
-          if (place) note(entries, "place", "Coordenadas de una foto", place.value, place.at);
+          if (place) note(entries, "place", t("Coordenadas de una foto"), place.value, place.at);
           next = new Uint8Array(photo.parts.reduce((sum, part) => sum + part.length, 0));
           let at = 0;
           for (const part of photo.parts) {
@@ -77,8 +78,9 @@ export function officeReport(bytes: Uint8Array, kind: string, type: string): Rep
     if (next) out[path] = [next, { level: path === "mimetype" || /\.(jpe?g|png|gif|mp4)$/i.test(path) ? 0 : 6, mtime: new Date(1980, 0, 2) }];
   }
   people.delete("Autor");
-  if (people.size) note(entries, "person", "Personas en cambios y comentarios", [...people].join(", "));
-  if (photos) note(entries, "other", "Fotos con datos", `${photos} ${photos === 1 ? "foto lleva" : "fotos llevan"} sus propios datos dentro`);
+  people.delete("Author");
+  if (people.size) note(entries, "person", t("Personas en cambios y comentarios"), [...people].join(", "));
+  if (photos) note(entries, "other", t("Fotos con datos"), count(photos, "{0} foto lleva sus propios datos dentro", "{0} fotos llevan sus propios datos dentro"));
   return { kind, entries, clean: blobOf([zipSync(out)], type) };
 }
 
@@ -93,14 +95,14 @@ export async function pdfReport(bytes: Uint8Array): Promise<Report> {
     pdf = await lib.PDFDocument.load(bytes, { updateMetadata: false, throwOnInvalidObject: false });
   } catch (error) {
     const locked = /encrypted/i.test(String(error));
-    return { kind, entries: [], clean: null, note: locked ? "Este PDF tiene contraseña o permisos. Quítalos y vuelve a abrirlo." : "El PDF está dañado y no pudimos leerlo." };
+    return { kind, entries: [], clean: null, note: locked ? t("Este PDF tiene contraseña o permisos. Quítalos y vuelve a abrirlo.") : t("El PDF está dañado y no pudimos leerlo.") };
   }
   const entries: Entry[] = [];
   const { context } = pdf;
   const say = (value: unknown) => (value instanceof PDFString || value instanceof PDFHexString ? value.decodeText() : "");
   const labels: Record<string, [Entry["group"], string]> = {
-    Author: ["person", "Autor"], Company: ["person", "Empresa"], Creator: ["device", "Programa"], Producer: ["device", "Generado con"], CreationDate: ["date", "Creado"],
-    ModDate: ["date", "Modificado"], Title: ["other", "Título"], Subject: ["other", "Asunto"], Keywords: ["other", "Palabras clave"],
+    Author: ["person", t("Autor")], Company: ["person", t("Empresa")], Creator: ["device", t("Programa")], Producer: ["device", t("Generado con")], CreationDate: ["date", t("Creado")],
+    ModDate: ["date", t("Modificado")], Title: ["other", t("Título")], Subject: ["other", t("Asunto")], Keywords: ["other", t("Palabras clave")],
   };
   const info = context.trailerInfo.Info;
   const facts = context.lookup(info);
@@ -125,7 +127,7 @@ export async function pdfReport(bytes: Uint8Array): Promise<Report> {
       try {
         readXmp(text(lib.decodePDFRawStream(object).decode()), entries);
       } catch {
-        note(entries, "other", "Datos XMP", "Un bloque que no se pudo descifrar");
+        note(entries, "other", t("Datos XMP"), t("Un bloque que no se pudo descifrar"));
       }
       context.delete(ref);
       continue;
@@ -143,8 +145,8 @@ export async function pdfReport(bytes: Uint8Array): Promise<Report> {
         const photo = readJpeg(object.contents, false);
         if (!photo.entries.length) continue;
         const place = photo.entries.find((entry) => entry.at);
-        if (place) note(entries, "place", "Coordenadas de una foto", place.value, place.at);
-        note(entries, "other", "Fotos con datos", "Alguna foto del PDF lleva sus propios datos dentro");
+        if (place) note(entries, "place", t("Coordenadas de una foto"), place.value, place.at);
+        note(entries, "other", t("Fotos con datos"), t("Alguna foto del PDF lleva sus propios datos dentro"));
         const size = photo.parts.reduce((sum, part) => sum + part.length, 0);
         const body = new Uint8Array(size);
         let at = 0;
@@ -159,11 +161,11 @@ export async function pdfReport(bytes: Uint8Array): Promise<Report> {
     }
   }
   people.delete("");
-  if (people.size) note(entries, "person", "Personas en los comentarios", [...people].join(", "));
+  if (people.size) note(entries, "person", t("Personas en los comentarios"), [...people].join(", "));
   return {
     kind,
     entries,
     clean: blobOf([await pdf.save({ addDefaultPage: false, updateFieldAppearances: false })], "application/pdf"),
-    note: signed ? "Tiene una firma digital: la copia limpia ya no será válida como firmada." : undefined,
+    note: signed ? t("Tiene una firma digital: la copia limpia ya no será válida como firmada.") : undefined,
   };
 }

@@ -10,6 +10,6 @@ export default defineConfig({
   vite: {
     server: { fs: { allow: [repoRoot] } },
     worker: { format: "es" },
-    optimizeDeps: { exclude: ["@jsquash/avif", "@jsquash/jpeg", "@jsquash/webp", "@holi/wasm-png", "@holi/wasm-qr-paths", "@holi/wasm-qr-reader"] },
+    optimizeDeps: { exclude: ["@jsquash/avif", "@jsquash/jpeg", "@jsquash/webp", "@holi/wasm-png", "@holi/wasm-qr-paths", "@holi/wasm-qr-reader", "@holi/wasm-room"] },
   },
 });

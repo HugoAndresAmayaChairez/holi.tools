@@ -1,4 +1,5 @@
 /** The first screen: open a room, or enter one with its code and then its password. */
+import { t } from "../../lib/i18n";
 import { showCode } from "../../lib/drop/room";
 import { $, bindSeg, store } from "../ui";
 import { avatar } from "./avatar";
@@ -57,6 +58,7 @@ export function showGate(gate: Gate, face: string, guess: string) {
   }
   const enter = async (secret: string) => wrong("g-pass", await gate.join(name.value, room, secret));
 
+  root.dataset.wait = "";
   $("#g-create").onclick = () =>
     void busy($("#g-create"), async () => {
       const why = await gate.create(name.value, minutes);
@@ -72,7 +74,7 @@ export function showGate(gate: Gate, face: string, guess: string) {
   $("#g-ask-code").onsubmit = (event) => {
     event.preventDefault();
     const found = gate.read(code.value);
-    if (!found.code) return wrong("g-code", "El código tiene 6 letras y números, como K7P-M4X.");
+    if (!found.code) return wrong("g-code", t("El código tiene 6 letras y números, como K7P-M4X."));
     void busy($("#g-code-go"), async () => {
       const why = await gate.exists(found.code);
       if (why) return wrong("g-code", why);
@@ -93,7 +95,10 @@ export function showGate(gate: Gate, face: string, guess: string) {
     step("start");
   };
   return {
+    /** The buttons work from here on. */
+    ready: () => void delete root.dataset.wait,
     show() {
+      delete root.dataset.wait;
       root.hidden = false;
       password.value = "";
       root.dataset.step = "start";
