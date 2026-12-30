@@ -52,12 +52,19 @@ export function explain(error: unknown): string {
     case "busy": return t("Vas muy rápido. Espera un minuto y vuelve a intentar.");
     case "blocked": return t("Bloqueamos este código porque llevaba a un sitio peligroso.");
     case "missing": return t("Este código se eliminó o es de otra clave.");
+    case "retired": return t("Esta clave ya no sirve porque la cambiaste. Abre la nueva en Mis códigos.");
     case "key": return t("Esa clave no es correcta.");
     case "storage": return t("Este navegador no deja guardar tu clave, por ejemplo en una ventana privada. Sin ella no podrías editar el código.");
     case "offline": return t("No pudimos conectar. Revisa tu internet y vuelve a intentar.");
     default: return t("Algo falló de nuestro lado. Vuelve a intentar en un momento.");
   }
 }
+
+const says = (error: unknown, ...codes: string[]) => error instanceof LiveError && codes.includes(error.message);
+/** It may work in a moment, and what is online did not change. */
+export const isPassing = (error: unknown): boolean => says(error, "offline", "busy", "server");
+/** The key of this browser was changed from another device. */
+export const isRetired = (error: unknown): boolean => says(error, "retired");
 
 async function call<T>(method: string, route: string, body?: unknown, key = readStored(KEY)): Promise<T> {
   let reply: Response;
@@ -141,8 +148,8 @@ export async function listLinks(): Promise<LiveLink[]> {
   const next = readStored(NEXT_KEY);
   if (next) {
     // The last change of key was cut short: see whether the server took it.
-    const { links } = await call<{ links: LiveLink[] }>("GET", "links", undefined, next);
-    if (links.length) {
+    const { links, known } = await call<{ links: LiveLink[]; known: boolean }>("GET", "links", undefined, next);
+    if (known) {
       settle(next);
       return links;
     }
@@ -154,6 +161,7 @@ export async function createLink(change: Change): Promise<LiveLink> {
   ensureKey();
   return call("POST", "links", { ...change, zone: Intl.DateTimeFormat().resolvedOptions().timeZone });
 }
+export const getLink = (id: string) => call<LiveLink>("GET", `links/${id}`);
 export const changeLink = (id: string, change: Change) => call<LiveLink>("PATCH", `links/${id}`, change);
 export const deleteLink = (id: string) => call<unknown>("DELETE", `links/${id}`);
 export const scansOf = (id: string) => call<Scans>("GET", `links/${id}/scans`);

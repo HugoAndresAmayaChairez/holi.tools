@@ -44,31 +44,36 @@ async function answer(request: Request, env: Env, path: string): Promise<unknown
   if (!key) throw new Refusal(401, "key");
   const keyHash = await hash(key);
   const owner = await env.DB.prepare("SELECT id FROM owners WHERE key_hash = ?").bind(keyHash).first<string>("id");
+  if (!owner && (await isRetired(env, keyHash))) throw new Refusal(401, "retired");
   const route = `${request.method} ${path}`;
 
-  if (route === "GET /api/links") return { links: owner ? await list(env, owner) : [] };
+  // `known` tells a key without codes from one we have never seen.
+  if (route === "GET /api/links") return { links: owner ? await list(env, owner) : [], known: !!owner };
   if (route === "POST /api/links") {
     if (!(await env.CREATES.limit({ key: who })).success) throw new Refusal(429, "busy");
     return create(env, await read(request), owner, keyHash);
   }
-  if (route === "POST /api/key") return changeKey(env, await read(request), owner);
+  if (route === "POST /api/key") return changeKey(env, await read(request), owner, keyHash);
   if (route === "POST /api/join") return join(env, await read(request), owner, keyHash);
 
   const [, id, part = ""] = /^\/api\/links\/(\w+)(\/scans)?$/.exec(path) ?? [];
   const row = id && owner ? await find(env.DB, readId(id)) : null;
   // The same answer for a code that does not exist and one that is someone else's.
   if (!row || row.owner !== owner) throw new Refusal(404, "missing");
-  if (request.method === "GET" && part) return scans(env, row);
+  if (request.method === "GET") return part ? scans(env, row) : view(row);
   if (request.method === "PATCH" && !part) return change(env, await read(request), row);
   if (request.method === "DELETE" && !part) {
     await env.DB.batch([
-      env.DB.prepare("UPDATE links SET owner = NULL, state = 'gone', target = NULL, page = NULL, rules = '{}', look = '{}', updated = ? WHERE id = ?").bind(Date.now(), row.id),
+      env.DB.prepare("UPDATE links SET owner = NULL, state = 'gone', target = NULL, page = NULL, rules = '{}', look = '{}', zone = 'UTC', created = 0, updated = 0 WHERE id = ?").bind(row.id),
       env.DB.prepare("DELETE FROM scans WHERE link = ?").bind(row.id),
     ]);
     return {};
   }
   throw new Refusal(405, "method");
 }
+
+const isRetired = async (env: Env, keyHash: string) =>
+  !!(await env.DB.prepare("SELECT 1 AS yes FROM retired WHERE key_hash = ?").bind(keyHash).first("yes"));
 
 async function read(request: Request): Promise<Body> {
   const text = Number(request.headers.get("Content-Length") ?? 0) > MAX_BODY ? "" : await request.text();
@@ -143,19 +148,21 @@ async function create(env: Env, body: Body, owner: string | null, keyHash: strin
   if (!made.target && !made.page) throw new Refusal(400, "address");
   if (!owner) {
     // Two codes saved at once from a new browser must end up with one owner.
-    await env.DB.prepare("INSERT INTO owners (id, key_hash, created) VALUES (?, ?, ?) ON CONFLICT (key_hash) DO NOTHING")
+    await env.DB.prepare("INSERT INTO owners (id, key_hash, created) SELECT ?1, ?2, ?3 WHERE NOT EXISTS (SELECT 1 FROM retired WHERE key_hash = ?2) ON CONFLICT (key_hash) DO NOTHING")
       .bind(crypto.randomUUID(), keyHash, Date.now())
       .run();
     owner = await env.DB.prepare("SELECT id FROM owners WHERE key_hash = ?").bind(keyHash).first<string>("id");
+    if (!owner) throw new Refusal(401, "retired");
   }
   const count = await env.DB.prepare("SELECT COUNT(*) AS n FROM links WHERE owner = ?").bind(owner).first<number>("n");
   if ((count ?? 0) >= MOST) throw new Refusal(403, "full");
   const now = Date.now();
   for (let tries = 0; tries < 5; tries++) {
     const row = await env.DB.prepare(
-      "INSERT INTO links (id, owner, target, page, rules, look, zone, created, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (id) DO NOTHING RETURNING *",
+      // The owner may have been joined into another one a moment ago.
+      "INSERT INTO links (id, owner, target, page, rules, look, zone, created, updated) SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?8 WHERE EXISTS (SELECT 1 FROM owners WHERE id = ?2) ON CONFLICT (id) DO NOTHING RETURNING *",
     )
-      .bind(newId(), owner, made.target ?? null, made.page ?? null, made.rules ?? "{}", made.look ?? "{}", made.zone ?? "UTC", now, now)
+      .bind(newId(), owner, made.target ?? null, made.page ?? null, made.rules ?? "{}", made.look ?? "{}", made.zone ?? "UTC", now)
       .first<LinkRow>();
     if (row) return view(row);
   }
@@ -164,13 +171,16 @@ async function create(env: Env, body: Body, owner: string | null, keyHash: strin
 
 async function change(env: Env, body: Body, row: LinkRow) {
   if (row.state === "blocked") throw new Refusal(403, "blocked");
-  const next: LinkRow = { ...row, ...(await parts(env, body)), updated: Date.now() };
+  const next = await parts(env, body);
   if (body.state === "on" || body.state === "paused") next.state = body.state;
+  // Only what came in this request, so a change made at the same time from another device stays.
+  // The names of the columns come from the code above, never from the request.
+  const columns = Object.keys(next) as (keyof LinkRow)[];
   // Holi may have blocked it while this was being checked.
   const saved = await env.DB.prepare(
-    "UPDATE links SET state = ?, target = ?, page = ?, rules = ?, look = ?, zone = ?, updated = ? WHERE id = ? AND owner = ? AND state != 'blocked' RETURNING *",
+    `UPDATE links SET ${[...columns, "updated"].map((column) => `${column} = ?`).join(", ")} WHERE id = ? AND owner = ? AND state != 'blocked' RETURNING *`,
   )
-    .bind(next.state, next.target, next.page, next.rules, next.look, next.zone, next.updated, row.id, row.owner)
+    .bind(...columns.map((column) => next[column] ?? null), Date.now(), row.id, row.owner)
     .first<LinkRow>();
   if (!saved) throw new Refusal(404, "missing");
   return view(saved);
@@ -187,26 +197,38 @@ async function scans(env: Env, row: LinkRow) {
   return { days: days.results, countries: countries.results, devices: devices.results };
 }
 
-/** Swap a key that leaked. The old one stops working at once. */
-async function changeKey(env: Env, body: Body, owner: string | null) {
+/** Swap a key that leaked. The old one stops working at once and for good. */
+async function changeKey(env: Env, body: Body, owner: string | null, keyHash: string) {
   const next = readKey(String(body.key ?? ""));
   if (!next) throw new Refusal(400, "key");
   if (!owner) throw new Refusal(404, "missing");
-  const { meta } = await env.DB.prepare("UPDATE OR IGNORE owners SET key_hash = ? WHERE id = ?").bind(await hash(next), owner).run();
+  const [{ meta }] = await env.DB.batch([
+    env.DB.prepare("UPDATE OR IGNORE owners SET key_hash = ?1 WHERE id = ?2 AND key_hash = ?3 AND NOT EXISTS (SELECT 1 FROM retired WHERE key_hash = ?1)")
+      .bind(await hash(next), owner, keyHash),
+    env.DB.prepare("INSERT OR IGNORE INTO retired (key_hash, at) SELECT ?1, ?2 WHERE NOT EXISTS (SELECT 1 FROM owners WHERE key_hash = ?1)").bind(keyHash, Date.now()),
+  ]);
   if (!meta.changes) throw new Refusal(400, "key");
   return {};
 }
 
-/** Bring the codes of another key, held by the same person, under this one. */
+/** Bring the codes of another key, held by the same person, under this one. The other key is retired. */
 async function join(env: Env, body: Body, owner: string | null, keyHash: string) {
   const other = await hash(readKey(String(body.key ?? "")));
   const from = await env.DB.prepare("SELECT id FROM owners WHERE key_hash = ?").bind(other).first<string>("id");
   if (!owner) throw new Refusal(404, "missing");
   if (from && other !== keyHash) {
-    await env.DB.batch([
-      env.DB.prepare("UPDATE links SET owner = ? WHERE owner = ?").bind(owner, from),
-      env.DB.prepare("DELETE FROM owners WHERE id = ?").bind(from),
+    // Every step checks again: the other key may be joining this one at the same time.
+    const [, removed] = await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE links SET owner = ?1 WHERE owner = ?2 AND EXISTS (SELECT 1 FROM owners WHERE id = ?1) AND (SELECT COUNT(*) FROM links WHERE owner IN (?1, ?2)) <= ?3",
+      ).bind(owner, from, MOST),
+      env.DB.prepare("DELETE FROM owners WHERE id = ?2 AND EXISTS (SELECT 1 FROM owners WHERE id = ?1) AND NOT EXISTS (SELECT 1 FROM links WHERE owner = ?2)").bind(owner, from),
+      env.DB.prepare("INSERT OR IGNORE INTO retired (key_hash, at) SELECT ?1, ?2 WHERE NOT EXISTS (SELECT 1 FROM owners WHERE key_hash = ?1)").bind(other, Date.now()),
     ]);
+    if (!removed.meta.changes) {
+      if (await isRetired(env, keyHash)) throw new Refusal(401, "retired");
+      if (!(await isRetired(env, other))) throw new Refusal(403, "full");
+    }
   }
   return { links: await list(env, owner) };
 }

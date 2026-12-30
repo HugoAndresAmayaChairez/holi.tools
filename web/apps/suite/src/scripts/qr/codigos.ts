@@ -4,12 +4,12 @@ import { isWeb, kindOf } from "../../lib/qr/content";
 import { loadEngine } from "../../lib/qr/engine";
 import * as library from "../../lib/qr/library";
 import type { Saved } from "../../lib/qr/library";
-import { changeLink, deleteLink, explain, isKept, linkOf, listLinks, myKey, scansOf, useKey, type Change, type LiveLink, type Scans } from "../../lib/qr/live";
-import { FONT_URL, OPEN_KEY } from "../../lib/qr/tabs";
+import { changeLink, deleteLink, explain, isKept, isRetired, linkOf, listLinks, myKey, scansOf, useKey, type Change, type LiveLink, type Scans } from "../../lib/qr/live";
+import { DRAFT_KEY, FONT_URL, OPEN_KEY, PAGE_DRAFT_KEY } from "../../lib/qr/tabs";
 import { saveFile } from "../../lib/files";
 import { ACCOUNT_PREVIEW, LIVE } from "../../lib/site";
 import { plain } from "../../lib/tools";
-import { $, el, toast } from "../ui";
+import { $, el, store, toast } from "../ui";
 import { confirmDialog, openDialog } from "./dialog";
 import { inPreview, openAccount } from "./account";
 import { copy, openKey } from "./key";
@@ -21,6 +21,8 @@ let folder = "";
 let picked = "";
 /** Editable codes our key opens, once the server answered. */
 let mine: Set<string> | null = null;
+/** The key of this browser was changed from another one. */
+let stale = false;
 const query = $<HTMLInputElement>("#find");
 
 const GROUPS: { id: string; name: string; has(code: Saved): boolean }[] = [
@@ -462,7 +464,7 @@ function keybox() {
       el("p", {}, inPreview() ? t("Ejemplo sin conectar. Lo que guardas funciona con tu clave.") : t("Con tu cuenta los abrirás en cualquier equipo.")),
       el("button", { type: "button", class: "quiet", onclick: openAccount }, inPreview() ? t("Ver mi cuenta") : t("Entrar")),
       key ? el("button", { type: "button", class: "link", onclick: () => openKey(false, () => void keyChanged()) }, t("Ver mi clave")) : "",
-      key && !codes.some(isAway) ? "" : el("button", { type: "button", class: "link", onclick: () => askKey() }, t("Abrir con una clave")),
+      key && !stale && !codes.some(isAway) ? "" : el("button", { type: "button", class: "link", onclick: () => askKey() }, t("Abrir con una clave")),
     );
     return;
   }
@@ -473,7 +475,7 @@ function keybox() {
     key
       ? el("button", { type: "button", class: "quiet", onclick: () => openKey(warn, () => void keyChanged()) }, warn ? t("Guardarla ahora") : t("Ver mi clave"))
       : "",
-    key && !codes.some(isAway) ? "" : el("button", { type: "button", class: "quiet", onclick: () => askKey() }, t("Abrir con una clave")),
+    key && !stale && !codes.some(isAway) ? "" : el("button", { type: "button", class: "quiet", onclick: () => askKey() }, t("Abrir con una clave")),
   );
 }
 /** After changing the key, saying it is kept, or taking it away from this browser. */
@@ -482,12 +484,16 @@ async function keyChanged() {
     // Whoever takes the key away does not want these codes left on this device.
     for (const code of codes) if (code.live && (!mine || mine.has(code.live.id))) await library.remove(code.id);
     mine = null;
+    stale = false;
     picked = "";
+    localStorage.removeItem(PAGE_DRAFT_KEY);
+    if (store.read<{ live?: boolean }>(DRAFT_KEY)?.live) localStorage.removeItem(DRAFT_KEY);
   }
   await load();
 }
 
 async function take(links: LiveLink[]) {
+  stale = false;
   mine = new Set(links.map((link) => link.id));
   const news = links.flatMap((link) => {
     const known = codes.find((code) => code.live?.id === link.id);
@@ -504,7 +510,13 @@ async function sync() {
     await take(await listLinks());
     note.hidden = true;
   } catch (error) {
-    note.textContent = codes.some((code) => code.live) ? t("Ves lo último que guardamos aquí. {0}", explain(error)) : "";
+    if (isRetired(error)) {
+      // Nothing here can be changed until the new key is opened.
+      mine = new Set();
+      stale = true;
+      draw();
+    }
+    note.textContent = codes.some((code) => code.live) || isRetired(error) ? t("Ves lo último que guardamos aquí. {0}", explain(error)) : "";
     note.hidden = !note.textContent;
   }
 }
