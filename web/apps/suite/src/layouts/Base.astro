@@ -16,7 +16,7 @@ interface Props {
 const { lang, page, ground = "#eeedf3" } = Astro.props;
 const { path, title, description } = PAGES[page][lang];
 const full = (to: string) => new URL(to, Astro.site).href;
-const isTool = !["home", "privacy", "news", "codes"].includes(page);
+const isTool = !["home", "all", "privacy", "news", "codes"].includes(page);
 const facts = {
   "@context": "https://schema.org",
   "@type": page === "home" ? "WebSite" : "WebApplication",

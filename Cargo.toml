@@ -16,8 +16,8 @@ members = [
   "crates/wasm/wasm-qr-paths",
   "crates/wasm/wasm-qr-reader",
   "crates/wasm/wasm-qr-svg",
-  "crates/wasm/wasm-vision",
   "crates/wasm/wasm-room",
+  "crates/wasm/wasm-vision",
   "web/apps/drop-relay",
 ]
 

@@ -66,6 +66,8 @@ const keep = {
 };
 
 const me = thisDevice();
+/** Files chosen before there was a room to share them in. */
+const waiting: File[] = [];
 let live: { stage(files: File[]): void; busy(): boolean } | null = null;
 
 async function open(name: string, ticket: Omit<Ticket, "password">, secret: string): Promise<string> {
@@ -538,6 +540,7 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
   if (note) view.note((note as Note).text);
   live = { stage: view.stage, busy: () => !over && (files.size > 0 || [...room.files.values()].some((file) => file.state === "run")) };
   gate.hide();
+  if (waiting.length) view.stage(waiting.splice(0));
   return "";
 }
 
@@ -578,7 +581,10 @@ const gate = showGate(
   me.name,
 );
 
-takeFiles((files) => live?.stage(files));
+takeFiles((files) => {
+  if (live) live.stage(files);
+  else waiting.push(...files);
+});
 addEventListener("beforeunload", (event) => live?.busy() && event.preventDefault());
 sweep();
 

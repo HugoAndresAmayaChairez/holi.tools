@@ -70,7 +70,7 @@ function drawList() {
           one.picture ? el("img", { src: one.picture, alt: "" }) : el("span", { class: "blank" }, line(MODE_ICON[one.mode], 24)),
           el("span", { style: "min-width:0" }, el("b", {}, one.name), el("small", {}, `${clock(one.seconds)} · ${bytes(one.bytes)}`)),
         ),
-        el("button", { type: "button", class: "x", "aria-label": t("Borrar {0}", one.name), title: t("Borrar"), onclick: () => erase(one) }, line("M6 6l12 12M18 6 6 18", 18)),
+        el("button", { type: "button", class: "x", "aria-label": t("Borrar {0}", one.name), title: t("Borrar {0}", one.name), onclick: () => erase(one) }, line("M6 6l12 12M18 6 6 18", 18)),
       ),
     ),
   );

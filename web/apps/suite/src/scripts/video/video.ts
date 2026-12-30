@@ -7,6 +7,7 @@ import {
 } from "../../lib/video/plan";
 import type { Ask, Reply } from "../../lib/video/video.worker";
 import { saveAll, takeFiles } from "../files";
+import { startWith } from "../start";
 import { $, bindSeg, el, History, line, store, toast } from "../ui";
 import { Timeline } from "./timeline";
 
@@ -710,6 +711,10 @@ frame.addEventListener("keydown", (event) => {
 });
 
 takeFiles(add);
+startWith((what) => {
+  const goal = GOALS.find((item) => item.id === what);
+  if (goal) put({ settings: goal.settings });
+});
 $("#export").addEventListener("click", () => void exportAll());
 $("#stop").addEventListener("click", () => {
   making?.stop();

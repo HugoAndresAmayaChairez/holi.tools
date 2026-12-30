@@ -1,0 +1,145 @@
+import type { Lang, Text } from "./i18n";
+import { LIVE, pathOf, type PageId } from "./site";
+import { plain, TOOLS, type Tool } from "./tools";
+
+/** What a file is, to offer only what can be done with it. */
+export type FileKind = "image" | "video" | "audio" | "pdf" | "other";
+
+/**
+ * One thing a person comes to do. Tools stay few and tasks can be many: a new
+ * task is a line here, and search, home, menu and the full list pick it up.
+ */
+export interface Task {
+  id: string;
+  tool: string;
+  name: Text;
+  /** Other words people use for it, in every language and without accents. */
+  words: string;
+  page: PageId;
+  /** What the page should have ready, sent after the # of the address. */
+  start?: string;
+  /** Files the task can begin with. */
+  files?: FileKind[];
+  /** Offered on the home page before anyone types. */
+  top?: true;
+}
+
+const ANY: FileKind[] = ["image", "video", "audio", "pdf", "other"];
+
+const ALL: Task[] = [
+  { id: "pdf-merge", tool: "pdf", name: "Unir varios PDF en uno", words: "juntar combinar pegar documentos merge join combine", page: "pdf", files: ["pdf"], top: true },
+  { id: "pdf-compress", tool: "pdf", name: "Comprimir un PDF", words: "bajar reducir peso tamano mb ligero tramite sat correo reduce size smaller shrink compress", page: "pdfCompress", files: ["pdf"] },
+  { id: "pdf-sign", tool: "pdf", name: "Firmar un PDF", words: "firma contrato documento rubrica fecha llenar signature sign contract fill", page: "pdfSign", files: ["pdf"], top: true },
+  { id: "pdf-photos", tool: "pdf", name: "Convertir fotos a PDF", words: "imagen imagenes jpg png heic pasar documento image picture photo convert", page: "pdfPhotos", files: ["image"] },
+  { id: "pdf-order", tool: "pdf", name: "Ordenar, girar o quitar páginas de un PDF", words: "eliminar borrar rotar mover hojas reorder rotate delete remove pages", page: "pdf", files: ["pdf"] },
+  { id: "pdf-split", tool: "pdf", name: "Dividir un PDF o sacar páginas", words: "separar cortar extraer hojas split extract separate pages", page: "pdfSplit", files: ["pdf"] },
+  { id: "pdf-lock", tool: "pdf", name: "Poner contraseña a un PDF", words: "proteger clave cifrar bloquear password protect lock encrypt", page: "pdfLock", files: ["pdf"] },
+  { id: "pdf-unlock", tool: "pdf", name: "Quitar la contraseña de un PDF", words: "desbloquear desproteger clave abrir unlock remove password", page: "pdfLock", files: ["pdf"] },
+
+  { id: "image-back", tool: "image", name: "Quitar el fondo de una foto", words: "borrar eliminar transparente recortar silueta producto imagen png background remove transparent cutout", page: "image", start: "back", files: ["image"], top: true },
+  { id: "image-light", tool: "image", name: "Comprimir fotos", words: "bajar reducir peso tamano ligero imagen imagenes kb mb reduce size smaller compress image", page: "image", start: "light", files: ["image"] },
+  { id: "image-form", tool: "image", name: "Foto de menos de 500 KB para un trámite", words: "peso maximo limite formulario correo subir imagen kb size limit form upload", page: "image", start: "mail", files: ["image"] },
+  { id: "image-jpg", tool: "image", name: "Convertir fotos HEIC de iPhone a JPG", words: "heif imagen formato apple convert format", page: "image", start: "jpg", files: ["image"] },
+  { id: "image-convert", tool: "image", name: "Convertir fotos a PNG, WebP o AVIF", words: "imagen formato pasar cambiar jpg convert format", page: "image", start: "png", files: ["image"] },
+  { id: "image-id", tool: "image", name: "Foto infantil, para pasaporte o visa", words: "credencial diploma ovalo tamano imprimir documentos carnet id passport photo print official", page: "idphoto", files: ["image"], top: true },
+  { id: "image-crop", tool: "image", name: "Recortar una foto", words: "cortar encuadrar imagen crop cut trim resize", page: "image", start: "crop", files: ["image"] },
+  { id: "image-social", tool: "image", name: "Foto a la medida de Instagram, Facebook o YouTube", words: "redes sociales historia story portada miniatura perfil post tiktok linkedin tamano cover thumbnail profile size", page: "image", start: "crop", files: ["image"] },
+  { id: "image-cover", tool: "image", name: "Tapar caras o datos en una foto", words: "censurar difuminar pixelear ocultar borrar rostro placa ine tarjeta blur censor hide face redact pixelate", page: "image", start: "cover", files: ["image"] },
+  { id: "image-mark", tool: "image", name: "Poner marca de agua a tus fotos", words: "logo firma texto proteger copia ine identificacion watermark protect", page: "image", start: "mark", files: ["image"] },
+
+  { id: "video-whatsapp", tool: "video", name: "Comprimir un video para WhatsApp", words: "enviar mandar pesado bajar reducir peso 16 mb send compress reduce size smaller", page: "video", start: "whatsapp", files: ["video"], top: true },
+  { id: "video-light", tool: "video", name: "Convertir un video a MP4 más ligero", words: "mov webm mkv comprimir reducir peso formato iphone convert compress format size", page: "video", start: "light", files: ["video"] },
+  { id: "video-mail", tool: "video", name: "Comprimir un video para enviarlo por correo", words: "email gmail adjuntar 25 mb reducir peso mail attach send compress", page: "video", start: "mail", files: ["video"] },
+  { id: "video-cut", tool: "video", name: "Recortar un video", words: "cortar partes tramo editar trim cut clip shorten", page: "video", start: "cut", files: ["video"] },
+  { id: "video-sound", tool: "video", name: "Sacar el audio de un video en MP3", words: "extraer musica sonido convertir mp4 extract music sound convert", page: "video", start: "sound", files: ["video"] },
+  { id: "video-gif", tool: "video", name: "Convertir un video en GIF", words: "animacion animado meme animation animated convert", page: "video", start: "gif", files: ["video"] },
+  { id: "audio-cut", tool: "video", name: "Recortar un audio o una canción", words: "cortar musica tono ringtone nota voz mp3 trim cut music song", page: "video", start: "cut", files: ["audio"] },
+  { id: "audio-mp3", tool: "video", name: "Convertir un audio a MP3", words: "musica nota voz whatsapp opus ogg m4a wav flac pasar formato convert music voice note", page: "video", start: "sound", files: ["audio"] },
+
+  { id: "scan-pdf", tool: "scan", name: "Escanear hojas con el celular", words: "digitalizar documento papel recibo factura foto pdf sombras scanner camscanner document paper receipt phone", page: "scan", files: ["image"], top: true },
+  { id: "scan-text", tool: "scan", name: "Sacar el texto de una foto", words: "ocr copiar letras leer imagen transcribir extract copy text image read", page: "scan", files: ["image"] },
+
+  { id: "record-screen", tool: "record", name: "Grabar la pantalla", words: "captura video tutorial computadora screen recorder capture desktop", page: "record", start: "screen", top: true },
+  { id: "record-both", tool: "record", name: "Grabar la pantalla con tu cámara", words: "video clase presentacion tutorial loom webcam screen camera lesson presentation", page: "record", start: "both" },
+  { id: "record-voice", tool: "record", name: "Grabar tu voz", words: "audio microfono nota podcast grabadora sonido voice recorder mic sound note", page: "record", start: "voice" },
+  { id: "record-camera", tool: "record", name: "Grabarte con la cámara", words: "video webcam selfie camera record yourself", page: "record", start: "camera" },
+
+  { id: "qr-link", tool: "qr", name: "Crear un código QR para un enlace", words: "generador pagina web sitio link url logo menu generator make website", page: "qr", start: "url", top: true },
+  { id: "qr-wifi", tool: "qr", name: "Código QR de tu wifi", words: "red internet contrasena compartir network password share guests", page: "qr", start: "wifi" },
+  { id: "qr-contact", tool: "qr", name: "Código QR con tus datos de contacto", words: "tarjeta presentacion vcard telefono agenda business card phone", page: "qr", start: "vcard" },
+  { id: "qr-whatsapp", tool: "qr", name: "Código QR que abre tu WhatsApp", words: "chat mensaje negocio message business", page: "qr", start: "whatsapp" },
+  { id: "qr-page", tool: "qr", name: "Página con tus enlaces o tu menú", words: "linktree restaurante carta bio instagram qr editable links page restaurant", page: "pages" },
+  { id: "qr-bulk", tool: "qr", name: "Muchos códigos QR y hojas de etiquetas", words: "lote masivo csv excel inventario imprimir bulk many labels print inventory", page: "bulk" },
+  { id: "qr-read", tool: "qr", name: "Leer un código QR desde una imagen", words: "escanear abrir captura decodificar scan decode screenshot", page: "read", files: ["image"] },
+
+  { id: "drop-files", tool: "drop", name: "Pasar archivos del celular a la computadora", words: "enviar mandar transferir compartir telefono compu laptop airdrop fotos videos wetransfer send share transfer phone computer files", page: "drop", files: ANY, top: true },
+  { id: "drop-screen", tool: "drop", name: "Mostrar tu pantalla a alguien", words: "compartir ver remoto share screen show", page: "drop" },
+  { id: "drop-chat", tool: "drop", name: "Abrir una sala para chatear", words: "mensajes temporal privado texto grupo chat room private messages notes notas", page: "drop" },
+
+  { id: "meta-see", tool: "metadata", name: "Ver qué datos esconde un archivo", words: "metadatos exif informacion autor fecha camara hidden data info author date metadata", page: "metadata", files: ANY },
+  { id: "meta-place", tool: "metadata", name: "Quitar la ubicación de una foto", words: "gps lugar metadatos exif borrar limpiar privacidad location remove clean privacy", page: "metadata", files: ["image", "video"] },
+];
+export const TASKS = ALL.filter((task) => LIVE || task.page !== "pages");
+
+export const linkOf = (task: Task, lang: Lang): string => pathOf(task.page, lang) + (task.start ? `#${task.start}` : "");
+export const toolOf = (task: Task): Tool => TOOLS.find((tool) => tool.id === task.tool)!;
+
+export function fileKind({ name, type }: { name: string; type: string }): FileKind {
+  if (type === "application/pdf" || /\.pdf$/i.test(name)) return "pdf";
+  if (type.startsWith("image/") || /\.(heic|heif|avif)$/i.test(name)) return "image";
+  if (type.startsWith("audio/") || /\.(mp3|m4a|opus|ogg|flac|wav)$/i.test(name)) return "audio";
+  if (type.startsWith("video/") || /\.(mkv|mov|mp4|webm)$/i.test(name)) return "video";
+  return "other";
+}
+/** What can be done with all of these files at once. */
+export function tasksFor(kinds: FileKind[]): Task[] {
+  const fits = TASKS.filter((task) => kinds.length > 0 && kinds.every((kind) => task.files?.includes(kind)));
+  // The most common ones first; the ones that take anything, last.
+  const rank = (task: Task) => (task.files === ANY ? 2 : task.top ? 0 : 1);
+  return fits.sort((a, b) => rank(a) - rank(b));
+}
+
+/** Words that say nothing about what someone needs. */
+const EMPTY = new Set("a al con como de del el en la las lo los mi mis o para por que quiero necesito puedo se su sus tu tus un una unos unas y the an and for from how i in into my of on or to want need with".split(" "));
+const split = (text: string) => plain(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+const wordsOf = (text: string) => split(text).filter((word) => !EMPTY.has(word));
+
+/** One letter wrong, missing, extra or swapped with the next one. */
+function near(a: string, b: string): boolean {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let at = 0;
+  while (at < a.length && a[at] === b[at]) at++;
+  const rest = (text: string, from: number) => text.slice(at + from);
+  return rest(a, 1) === rest(b, 1) || rest(a, 1) === rest(b, 0) || rest(a, 0) === rest(b, 1)
+    || (a[at] === b[at + 1] && a[at + 1] === b[at] && rest(a, 2) === rest(b, 2));
+}
+/** From 0, not alike, to 1, the same word. */
+function alike(asked: string, word: string): number {
+  if (asked === word) return 1;
+  if (word.startsWith(asked)) return 0.8;
+  if (word.length >= 4 && asked.startsWith(word) && asked.length - word.length <= 2) return 0.8;
+  return asked.length >= 5 && near(asked, word) ? 0.4 : 0;
+}
+
+/** Tasks for what someone typed, best first. `say` gives each name in the language of the page. */
+export function search(query: string, say: (text: Text) => string): Task[] {
+  const all = split(query);
+  const asked = all.filter((word, at) => !EMPTY.has(word) || (all.length === 1 && at === 0));
+  if (!asked.length) return [];
+  const scored = TASKS.map((task) => {
+    const tool = toolOf(task);
+    const fields: [string[], number][] = [[wordsOf(say(task.name)), 3], [wordsOf(`${tool.name} ${tool.es ?? ""}`), 2.5], [wordsOf(task.words), 2]];
+    let found = 0;
+    let score = 0;
+    for (const word of asked) {
+      const best = Math.max(...fields.map(([words, weight]) => weight * Math.max(0, ...words.map((other) => alike(word, other)))));
+      if (best) found++;
+      score += best;
+    }
+    return { task, found, score };
+  });
+  // Whole sentences are welcome: a stray word does not empty the list.
+  const most = Math.max(...scored.map((item) => item.found));
+  if (most < asked.length / 2) return [];
+  return scored.filter((item) => item.found === most).sort((a, b) => b.score - a.score).map((item) => item.task);
+}

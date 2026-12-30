@@ -2,11 +2,8 @@
 import Glyph from "./Glyph.astro";
 import Icon from "./Icon.astro";
 import { say, type Lang } from "../lib/i18n";
-import { DONATE, LANGS, pathOf, QR_TABS, REPORT, type PageId } from "../lib/site";
 import { nameOf, TOOLS } from "../lib/tools";
-import { DONATE, IMAGE_TABS, LANGS, pathOf, QR_TABS, REPORT, type PageId } from "../lib/site";
-import { DONATE, LANGS, PAGES, pathOf, PDF_TABS, QR_TABS, REPORT, type PageId } from "../lib/site";
-import { TOOLS } from "../lib/tools";
+import { DONATE, IMAGE_TABS, LANGS, PAGES, pathOf, PDF_TABS, QR_TABS, REPORT, type PageId } from "../lib/site";
 interface Props {
   lang: Lang;
   tool: string;
@@ -16,8 +13,7 @@ interface Props {
 const { lang, tool, page, history = false } = Astro.props;
 const t = say(lang);
 const current = TOOLS.find((item) => item.id === tool)!;
-const tabs = tool === "qr" ? QR_TABS : tool === "image" ? IMAGE_TABS : [];
-const tabs = tool === "qr" ? QR_TABS : tool === "pdf" ? PDF_TABS : [];
+const tabs = tool === "qr" ? QR_TABS : tool === "pdf" ? PDF_TABS : tool === "image" ? IMAGE_TABS : [];
 ---
 
 <header class="bar">
@@ -28,24 +24,16 @@ const tabs = tool === "qr" ? QR_TABS : tool === "pdf" ? PDF_TABS : [];
       <span class="turn"><Icon d="M7 10l5 5 5-5" size={18} /></span>
     </button>
     <div class="menu" id="tools-menu" hidden>
-      <input id="tools-find" type="search" aria-label={t("Buscar herramienta")} placeholder={t("Buscar herramienta")} autocomplete="off" />
-      {
-        TOOLS.map((item) => {
-          const Tag = item.page ? "a" : "div";
-          return (
-            <Tag class:list={["mi", { soon: !item.page }]} href={item.page && pathOf(item.page, lang)} data-tool={item.id}>
-              <Glyph tool={item} size={40} />
-              <span>
-                <b>
-                  {nameOf(item, lang)}
-                  {!item.page && <em>{t("En camino")}</em>}
-                </b>
-                <span>{t(item.summary)}</span>
-              </span>
-            </Tag>
-          );
-        })
-      }
+      <input id="tools-find" type="search" aria-label={t("Buscar una tarea")} placeholder={t("¿Qué necesitas hacer?")} autocomplete="off" />
+      <div class="apps" id="tools-all">
+        {TOOLS.filter((item) => item.page).map((item) => (
+          <a class="mi" href={pathOf(item.page!, lang)} title={t(item.summary)} aria-current={item.id === tool ? "true" : undefined}>
+            <Glyph tool={item} size={36} /><b>{nameOf(item, lang)}</b>
+          </a>
+        ))}
+        <a class="mi every" href={pathOf("all", lang)}>{t("Todo lo que puedes hacer")}</a>
+      </div>
+      <div class="found" id="tools-found" hidden></div>
       <p class="note" id="tools-none" hidden>{t("Todavía no hay una herramienta para eso.")}</p>
       <div class="more">
         {LANGS.filter((item) => item.id !== lang).map((item) => <a href={pathOf(page, item.id)} lang={item.id} hreflang={item.id} data-lang={item.id}>{item.name}</a>)}
@@ -57,8 +45,6 @@ const tabs = tool === "qr" ? QR_TABS : tool === "pdf" ? PDF_TABS : [];
     </div>
   </div>
   <nav class="tabs" aria-label={t("Secciones de {0}", nameOf(current, lang))}>
-    {tabs.map(([id, name]) => <a href={pathOf(id, lang)} data-page={id} class:list={{ on: id === page }} aria-current={id === page ? "page" : undefined}>{t(name)}</a>)}
-  <nav class="tabs" aria-label={t("Secciones de {0}", current.name)}>
     {tabs.map(([id, name, mode]) => <a href={pathOf(id, lang)} data-page={id} data-mode={mode} data-title={mode && PAGES[id][lang].title} class:list={{ on: id === page }} aria-current={id === page ? "page" : undefined}>{t(name)}</a>)}
   </nav>
   <div class="acts">

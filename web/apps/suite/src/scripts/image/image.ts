@@ -12,6 +12,7 @@ import {
 import { findFaces, findSubject, whyOf } from "../../lib/image/vision";
 import { $, bindSeg, bindToggle, el, History, line, store, toast, work } from "../ui";
 import { saveAll, takeFiles } from "../files";
+import { startWith } from "../start";
 
 interface Photo {
   id: string;
@@ -968,6 +969,14 @@ $("#mark-own").addEventListener("input", (event) => setMark({ color: (event.targ
 
 /* ---------- files in and out ---------- */
 takeFiles((files) => void add(files));
+startWith((what) => {
+  const goal = GOALS.find((item) => item.id === what);
+  if (goal) return put({ settings: goal.settings });
+  if (what === "jpg" || what === "png") return put({ settings: { ...DEFAULTS, format: what } });
+  // It opens with the first photo, and right away if there is one.
+  const wanted = (["crop", "cover", "back", "mark"] as const).find((item) => item === what);
+  if (wanted && mode !== wanted) setMode(wanted);
+});
 
 async function save(all: Photo[]) {
   const named = names(all.map((photo) => ({ name: photo.file.name, format: photo.result!.format })));

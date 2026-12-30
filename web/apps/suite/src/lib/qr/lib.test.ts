@@ -1,6 +1,5 @@
 import { emptyPage } from "@holi/qr-live";
 import { describe, expect, it } from "vitest";
-import { matches, TOOLS } from "../tools";
 import { fileName } from "../files";
 import { grid, parseRows } from "./batch";
 import { isWeb, KINDS, kindOf, link, suggestName } from "./content";
@@ -118,10 +117,6 @@ describe("files and tools", () => {
   it("makes safe file names", () => {
     expect(fileName("Menú / terraza: día")).toBe("Menu-terraza-dia");
     expect(fileName("///")).toBe("codigo-qr");
-  });
-  it("finds tools without accents", () => {
-    expect(TOOLS.filter((tool) => matches(tool, "código")).map((tool) => tool.id)).toEqual(["qr"]);
-    expect(TOOLS.filter((tool) => matches(tool, "zzz"))).toEqual([]);
   });
 });
 

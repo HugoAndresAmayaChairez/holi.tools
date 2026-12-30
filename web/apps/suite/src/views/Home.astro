@@ -1,6 +1,7 @@
 ---
 import { say, type Lang } from "../lib/i18n";
 import Base from "../layouts/Base.astro";
+import { linkOf, TASKS } from "../lib/tasks";
 import { nameOf, TOOLS } from "../lib/tools";
 import { DONATE, LANGS, pathOf, REPORT } from "../lib/site";
 import "../styles/home.css";
@@ -13,7 +14,7 @@ const t = say(lang);
 ---
 
 <Base lang={lang} page="home" ground="#ffd23f">
-  <div class="home">
+  <div class="home" id="home">
     <header>
       <h1 class="u">{t("Herramientas gratis, de verdad")}</h1>
       <nav class="corner" aria-label={t("Más sobre Holi")}>
@@ -38,28 +39,33 @@ const t = say(lang);
       <rect class="ln" x="884" y="218" width="40" height="11" style="animation-delay:330ms"></rect></g></g>
 
   <g class="l" style="animation-delay: 240ms"><rect x="1050" y="150" width="130" height="310" fill="#17151f"></rect><g class="dot"><circle cx="1115" cy="62" r="62" fill="#ff7fb2"></circle><path d="M1115 28v68M1081 62h68M1091 38l48 48M1139 38l-48 48" stroke="#17151f" stroke-width="9" stroke-linecap="round"></path></g></g></svg></div>
-      <section class="finder" aria-label={t("Herramientas")}>
-        <input class="find" id="find" type="search" autocomplete="off" aria-label={t("Buscar una herramienta")} placeholder={t("¿Qué necesitas? Prueba «etiquetas»")} />
-        <nav class="tools" aria-label={t("Lista de herramientas")}>
+      <section class="finder" id="finder" aria-label={t("Herramientas")}>
+        <div class="ask">
+          <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"></circle><path d="M15.500 15.500 20.500 20.500"></path></svg>
+          <input class="find" id="find" type="search" autocomplete="off" aria-label={t("Buscar una tarea")} aria-describedby="find-help" placeholder={t("¿Qué necesitas hacer?")} />
+          <label class="key open-file">{t("Abrir archivo")}<input type="file" id="files" multiple aria-label={t("Abrir archivo")} /></label>
+        </div>
+        <p class="help" id="find-help">{t("Escribe lo que necesitas, o suelta aquí un archivo y te digo qué puedes hacer con él.")}</p>
+        <div class="given" id="given" hidden><b id="given-name"></b><button type="button" class="plain" id="given-none">{t("Quitar archivo")}</button></div>
+        <nav class="chips" id="chips" aria-label={t("Atajos")}>
+          {TASKS.filter((task) => task.top).map((task) => <a href={linkOf(task, lang)}>{t(task.name)}</a>)}
+          <a href={pathOf("all", lang)} class="every">{t("Ver las {0} tareas", TASKS.length)}</a>
+        </nav>
+        <p class="sr" id="found-count" role="status"></p>
+        <div class="found" id="found" hidden></div>
+        <p class="nothing" id="nothing" hidden>{t("Todavía no hacemos eso. Cuéntanos qué te falta y lo tomamos en cuenta.")} <a href={REPORT}>{t("Proponer una herramienta")}</a></p>
+        <nav class="tools" id="tools" aria-label={t("Lista de herramientas")}>
           {
-            TOOLS.map((tool) => {
-              const Tag = tool.page ? "a" : "div";
-              return (
-                <Tag class:list={["card", { soon: !tool.page }]} href={tool.page && pathOf(tool.page, lang)} data-tool={tool.id} style={`background:${tool.color};color:${tool.ink};--ink:${tool.ink}`}>
-                  <span>
-                    <span class="u">{nameOf(tool, lang)}</span>
-                    <svg aria-hidden="true" width="40" height="40" viewBox="2 2 20 20"><Fragment set:html={tool.glyph} /></svg>
-                  </span>
-                  {!tool.page && <em>{t("En camino")}</em>}
-                  <span>{t(tool.summary)}</span>
-                </Tag>
-              );
-            })
+            TOOLS.filter((tool) => tool.page).map((tool) => (
+              <a class="card" href={pathOf(tool.page!, lang)} style={`background:${tool.color};color:${tool.ink};--ink:${tool.ink}`}>
+                <span>
+                  <span class="u">{nameOf(tool, lang)}</span>
+                  <svg aria-hidden="true" width="40" height="40" viewBox="2 2 20 20"><Fragment set:html={tool.glyph} /></svg>
+                </span>
+                <span>{t(tool.summary)}</span>
+              </a>
+            ))
           }
-          <a href={REPORT} class="card" style="background:#17151f;color:#fff;--ink:#fff">
-            <span><span class="u">{t("¿Falta una?")}</span></span>
-            <span>{t("Propón la próxima herramienta.")}</span>
-          </a>
         </nav>
       </section>
     </main>

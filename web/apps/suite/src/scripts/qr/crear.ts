@@ -30,6 +30,7 @@ import { toSvg, type Scene } from "../../lib/qr/scene";
 import { DRAFT_KEY, FONT_URL, OPEN_KEY } from "../../lib/qr/tabs";
 import { fileName, saveFile } from "../../lib/files";
 import { LIVE } from "../../lib/site";
+import { startWith } from "../start";
 import { $, bindSeg, drawing, el, History, line, store, toast, work } from "../ui";
 import { openKey } from "./key";
 
@@ -60,7 +61,7 @@ if (!FORMATS.includes(look.format)) look.format = "png";
 let allKinds = KINDS.findIndex((kind) => kind.id === draft.kind) >= SHOWN;
 let zoom = 1;
 /** True once the engine can draw. Before that only the controls respond. */
-let live = false;
+let drawn = false;
 
 const history = new History(draft, (value) => {
   draft = value;
@@ -218,7 +219,7 @@ function verify(expected: string) {
 /* ---------- Render ---------- */
 
 function render(beat = false) {
-  if (!live) return;
+  if (!drawn) return;
   const { design } = draft;
   const kind = kindOf(draft.kind);
   const live = isLive();
@@ -546,9 +547,21 @@ async function start() {
   button.addEventListener("settled", () => exportLabel(!button.disabled));
   segs.view.set(look.view);
   segs.format.set(look.format);
-  live = true;
+  drawn = true;
   build();
   render(true);
+  startWith((kind) => {
+    if (!KINDS.some((item) => item.id === kind)) return;
+    if (opened) {
+      // A new code, so the saved one stays as it was.
+      opened = undefined;
+      draft = { ...draft, kind, data: { sec: "WPA" }, live: false };
+      history.reset(draft);
+    } else put({ kind }, "", true);
+    allKinds ||= KINDS.findIndex((item) => item.id === kind) >= SHOWN;
+    build();
+    render(true);
+  });
 }
 
 start().catch((error) => {

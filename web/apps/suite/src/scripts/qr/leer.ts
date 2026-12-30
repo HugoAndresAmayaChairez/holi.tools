@@ -1,6 +1,7 @@
 import { t } from "../../lib/i18n";
 import { readFile, readImage, ReaderError } from "../../lib/qr/reader";
 import { toBlob } from "../../lib/qr/export";
+import { receive } from "../start";
 import { $, el, toast } from "../ui";
 
 const drop = $("#drop");
@@ -155,4 +156,5 @@ addEventListener("drop", (event) => {
   drop.classList.remove("over");
   void open(event.dataTransfer?.files[0]);
 });
+receive(([file]) => void open(file));
 addEventListener("pagehide", reset);

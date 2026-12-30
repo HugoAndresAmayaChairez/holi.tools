@@ -14,8 +14,6 @@ export default defineConfig({
     build: { assetsInlineLimit: (file) => (file.includes("pdfjs-dist") ? false : undefined) },
     server: { fs: { allow: [repoRoot] } },
     worker: { format: "es" },
-    optimizeDeps: { exclude: ["@jsquash/avif", "@jsquash/jpeg", "@jsquash/webp", "@holi/wasm-png", "@holi/wasm-qr-paths", "@holi/wasm-qr-reader", "@holi/wasm-vision"] },
-    optimizeDeps: { exclude: ["@jsquash/avif", "@jsquash/jpeg", "@jsquash/webp", "@holi/wasm-png", "@holi/wasm-qr-paths", "@holi/wasm-qr-reader", "@holi/wasm-room"] },
-    optimizeDeps: { exclude: ["@jsquash/avif", "@jsquash/jpeg", "@jsquash/webp", "@holi/wasm-pdf", "@holi/wasm-png", "@holi/wasm-qr-paths", "@holi/wasm-qr-reader"] },
+    optimizeDeps: { exclude: ["@holi/wasm-pdf", "@holi/wasm-png", "@holi/wasm-qr-paths", "@holi/wasm-qr-reader", "@holi/wasm-room", "@holi/wasm-vision", "@jsquash/avif", "@jsquash/jpeg", "@jsquash/webp"] },
   },
 });

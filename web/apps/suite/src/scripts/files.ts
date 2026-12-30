@@ -1,4 +1,6 @@
-/** Take files from the inputs marked with data-add, from a drop and from the clipboard. */
+import { receive } from "./start";
+
+/** Take files from the inputs marked with data-add, from a drop, the clipboard and the home page. */
 export function takeFiles(add: (files: File[]) => void): void {
   document.querySelectorAll<HTMLInputElement>("[data-add]").forEach((input) =>
     input.addEventListener("change", () => {
@@ -7,6 +9,7 @@ export function takeFiles(add: (files: File[]) => void): void {
       if (files.length) add(files);
     }),
   );
+  receive(add);
   const app = document.querySelector(".app, .room");
   addEventListener("paste", (event) => {
     const files = [...(event.clipboardData?.files ?? [])];

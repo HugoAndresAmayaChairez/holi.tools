@@ -8,8 +8,8 @@ interface Words {
 /** Every page, in every language. Menus, canonical links and the sitemap read this list. */
 export const PAGES = {
   home: {
-    en: { path: "/", title: "Holi: free tools, truly free", description: "Professional tools that run in your browser: QR codes, photos and hidden data. No sign-up, no ads, no watermarks." },
-    es: { path: "/es/", title: "Holi: herramientas gratis, de verdad", description: "Herramientas profesionales que funcionan en tu navegador: códigos QR, fotos y datos ocultos. Sin registro, sin anuncios y sin marca de agua." },
+    en: { path: "/", title: "Holi: free tools, truly free", description: "Free tools that work in your browser: PDF, photos, video, scanning, recording and QR codes. No sign-up, no ads, no watermarks." },
+    es: { path: "/es/", title: "Holi: herramientas gratis, de verdad", description: "Herramientas gratis en tu navegador: PDF, fotos, video, escáner, grabadora y códigos QR. Sin registro, sin anuncios y sin marca de agua." },
   },
   qr: {
     en: { path: "/qr/", title: "Free QR code generator with logo, in your style | Holi", description: "Make QR codes with 16 shapes, a logo, gradients and a frame. Export PNG, SVG or PDF with no sign-up and no limits. They never expire." },
@@ -50,12 +50,15 @@ export const PAGES = {
   record: {
     en: { path: "/record/", title: "Record your screen, camera and voice, free | Holi", description: "Record your screen with your camera and voice, cut out mistakes and silences, and download MP4 or MP3. No time limit, no watermark, no sign-up." },
     es: { path: "/es/grabar/", title: "Grabar pantalla, cámara y voz gratis | Holi", description: "Graba tu pantalla con tu cámara y tu voz, quita errores y silencios y descárgala en MP4 o MP3. Sin límite de tiempo, marca de agua ni registro." },
+  },
   scan: {
     en: { path: "/scan/", title: "Scan documents to PDF with your phone or PC | Holi", description: "Turn photos of paper into a clean PDF: finds the sheet, straightens it, removes shadows and reads the text. No sign-up, no watermark." },
     es: { path: "/es/scan/", title: "Escanear documentos a PDF gratis, sin app | Holi", description: "Convierte fotos de hojas en un PDF limpio: encuentra la hoja, la endereza, quita sombras y saca el texto. Sin registro ni marca de agua." },
+  },
   drop: {
     en: { path: "/drop/", title: "Share files and chat between devices, free | Holi", description: "Open a room with a code and a password to chat and pass photos, videos and files straight from one device to another. No sign-up." },
     es: { path: "/es/drop/", title: "Pasar archivos y chatear entre equipos, gratis | Holi", description: "Abre una sala con código y contraseña para chatear y pasar fotos, videos y archivos directo de un equipo a otro. Sin registro." },
+  },
   pdf: {
     en: { path: "/pdf/", title: "Merge PDF and reorder pages, free | Holi", description: "Join PDFs and photos, drag pages into order, turn, copy or remove them. No sign-up, no watermark, and your files are not uploaded." },
     es: { path: "/es/pdf/", title: "Unir PDF y ordenar páginas gratis | Holi", description: "Junta varios PDF y fotos, arrastra las páginas para ordenarlas, gíralas o quítalas. Sin registro, sin marca de agua y sin subir archivos." },
@@ -79,6 +82,10 @@ export const PAGES = {
   pdfLock: {
     en: { path: "/pdf/password/", title: "Add or remove a PDF password, free | Holi", description: "Lock a PDF with a password and AES-256, or save a copy without the password you already know. It all happens on your device." },
     es: { path: "/es/pdf/contrasena/", title: "Poner o quitar contraseña a un PDF, gratis | Holi", description: "Protege un PDF con contraseña y cifrado AES-256, o guarda una copia sin la contraseña que ya conoces. Todo ocurre en tu equipo." },
+  },
+  all: {
+    en: { path: "/all/", title: "Everything you can do, free | Holi", description: "The full list of what Holi does with your PDFs, photos, videos, recordings and QR codes. Free, with no sign-up and no watermark." },
+    es: { path: "/es/todo/", title: "Todo lo que puedes hacer gratis | Holi", description: "La lista completa de lo que Holi hace con tus PDF, fotos, videos, grabaciones y códigos QR. Gratis, sin registro y sin marca de agua." },
   },
   privacy: {
     en: { path: "/privacy/", title: "Privacy | Holi", description: "What Holi does with your files, what stays in your browser and what the server can see." },

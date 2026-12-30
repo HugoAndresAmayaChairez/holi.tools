@@ -3,6 +3,30 @@ import type { Lang } from "./i18n";
 /** One entry per public release; the first one matches package.json. */
 export const NEWS: { version: string; date: string; items: Record<Lang, string[]> }[] = [
   {
+    version: "1.1.0",
+    date: "2026-12-30",
+    items: {
+      en: [
+        "Home: type what you need to do, or drop a file, and Holi takes you to the right tool with your file already open.",
+        "PDF: merge, split, reorder, compress, sign and lock PDFs, and turn photos into a PDF.",
+        "Scan: photograph paper, straighten it, remove shadows and save it as a PDF, or copy its text.",
+        "Video: compress for WhatsApp or email, trim, make a GIF or save the sound as MP3.",
+        "Record: your screen, camera and voice, with cuts and silence removal at the end.",
+        "Drop: rooms to chat and pass files straight from one device to another, share your screen and write notes together.",
+        "Image: remove the background, cover faces and data, add a watermark, sizes for social networks, and passport, visa and ID photos ready to print.",
+      ],
+      es: [
+        "Portada: escribe lo que necesitas hacer, o suelta un archivo, y Holi te lleva a la herramienta correcta con tu archivo ya abierto.",
+        "PDF: une, divide, ordena, comprime, firma y protege tus PDF, y convierte fotos en PDF.",
+        "Scan: toma foto a tus hojas, enderézalas, quítales las sombras y guárdalas en PDF, o saca su texto.",
+        "Video: comprime para WhatsApp o correo, recorta, crea un GIF o guarda el sonido en MP3.",
+        "Grabar: tu pantalla, tu cámara y tu voz, con cortes y sin silencios al terminar.",
+        "Drop: salas para chatear y pasar archivos directo de un equipo a otro, compartir pantalla y escribir notas juntos.",
+        "Image: quita el fondo, tapa caras y datos, pon marca de agua, usa medidas para redes y haz fotos de pasaporte, visa e infantiles listas para imprimir.",
+      ],
+    },
+  },
+  {
     version: "1.0.0",
     date: "2026-12-30",
     items: {

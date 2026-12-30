@@ -2,6 +2,7 @@ import { LANG, t } from "../../lib/i18n";
 import { clock, type Mode } from "../../lib/record/edit";
 import { Recorder } from "../../lib/record/recorder";
 import { hold, put, type Take } from "../../lib/record/takes";
+import { startWith } from "../start";
 import { $, bindSeg, bindToggle, el, line, store, toast } from "../ui";
 
 /** Everything before the recording ends: choosing, permissions, previews and the recording itself. */
@@ -197,6 +198,9 @@ $("#modes").addEventListener("click", (event) => {
   if (!button || busy) return;
   change({ mode: button.value as Mode });
   if (withCam()) void tryCam();
+});
+startWith((mode) => {
+  if (!busy && mode in NOTES && (canShare || (mode !== "screen" && mode !== "both"))) change({ mode: mode as Mode });
 });
 const setMic = bindToggle("mic", (on) => change({ mic: on }));
 const setSound = bindToggle("sound", (on) => change({ sound: on }));
