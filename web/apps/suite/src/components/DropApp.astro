@@ -1,0 +1,141 @@
+---
+import Icon from "./Icon.astro";
+import "../styles/drop.css";
+const COPY = "M9 9h11v11H9zM5 15H4V4h11v1";
+---
+
+<section class="gate" id="gate" data-step="start">
+  <a class="home press" href="/" aria-label="Volver al inicio de Holi">holi</a>
+  <div class="make">
+    <div class="in">
+      <h1>Abre una sala y pasa lo que sea</h1>
+      <p>Chatea, manda fotos y comparte archivos con quien tenga el código. Van de un equipo al otro, sin subirse a la nube.</p>
+      <button type="button" class="cta press" id="g-create"><span>Crear sala</span></button>
+      <div class="lasts">
+        <span id="g-lasts">Se cierra sola en</span>
+        <div class="pick" id="g-time" role="group" aria-labelledby="g-lasts">
+          <button type="button" value="60">1 hora</button><button type="button" value="480">8 horas</button><button type="button" value="1440">1 día</button>
+        </div>
+      </div>
+      <p class="wrong" id="g-create-bad" role="alert" hidden></p>
+    </div>
+    <svg class="crowd" viewBox="0 0 900 260" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+      <g><path d="M20 260v-60a92 92 0 0 1 184 0v60Z" fill="#ff7a59"></path><g class="eyes" fill="#17151f"><circle cx="90" cy="186" r="11"></circle><circle cx="134" cy="186" r="11"></circle></g><path d="M94 214q18 16 36 0" class="m"></path></g>
+      <g><path d="M214 260V92a26 26 0 0 1 26-26h118a26 26 0 0 1 26 26v168Z" fill="#0b63b5"></path><g class="eyes" fill="#fff"><circle cx="276" cy="140" r="12"></circle><circle cx="324" cy="140" r="12"></circle></g><path d="M288 172h26" class="m w"></path></g>
+      <g><path d="M380 260C396 200 440 118 478 118s84 82 100 142Z" fill="#ff7fb2"></path><g class="eyes" fill="#17151f"><circle cx="458" cy="198" r="11"></circle><circle cx="500" cy="198" r="11"></circle></g><path d="M466 222a13 14 0 0 0 26 0Z" fill="#17151f"></path></g>
+      <g><path d="M590 260V120a76 76 0 0 1 152 0v140Z" fill="#17151f"></path><g class="eyes" fill="#ffd23f"><circle cx="644" cy="126" r="12"></circle><circle cx="690" cy="126" r="12"></circle></g><path d="M650 158q17 15 34 0" class="m y"></path></g>
+      <g><path d="M752 260c-8-70 34-96 74-96s78 30 74 96Z" fill="#4b3fd0"></path><g class="eyes" fill="#fff"><circle cx="806" cy="214" r="10"></circle><circle cx="846" cy="214" r="10"></circle></g></g>
+    </svg>
+  </div>
+  <div class="join">
+    <div class="in">
+      <form id="g-ask-code" novalidate>
+        <h2>¿Te invitaron?</h2>
+        <label for="g-code">Pega el código o el enlace de la sala</label>
+        <input id="g-code" class="big" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="K7P-M4X" maxlength="300" />
+        <p class="wrong" id="g-code-bad" role="alert" hidden></p>
+        <button class="cta alt press" id="g-code-go"><span>Unirme</span></button>
+      </form>
+      <form id="g-ask-pass" novalidate hidden>
+        <button type="button" class="back" id="g-back"><Icon d="M15 5l-7 7 7 7" />Otra sala</button>
+        <h2>Sala <span id="g-room"></span></h2>
+        <label for="g-pass">Escribe la contraseña que te dio quien la creó</label>
+        <input id="g-pass" class="big words" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="luna-taco-pino" maxlength="80" />
+        <p class="wrong" id="g-pass-bad" role="alert" hidden></p>
+        <button class="cta alt press" id="g-pass-go"><span>Entrar</span></button>
+        <p class="hint">La contraseña no sale de tu equipo: con ella se descifra la sala.</p>
+      </form>
+      <label class="as"><span id="g-face"></span><span>Te verán como<input id="g-name" maxlength="30" autocomplete="nickname" aria-label="Tu nombre" /></span></label>
+    </div>
+  </div>
+</section>
+
+<div class="room" id="room" data-tab="chat" hidden>
+  <aside class="side" aria-label="Personas y detalles">
+    <header class="top">
+      <a class="home" href="/" aria-label="Volver al inicio de Holi">holi</a><span>Drop</span>
+    </header>
+    <div class="scroll">
+      <button type="button" class="btn press" data-invite><Icon d="M15 19a6 6 0 0 0-12 0M9 10a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7M19 8v6M16 11h6" />Invitar</button>
+      <h2>En la sala <span data-people></span></h2>
+      <ul id="people"></ul>
+      <h2>Detalles</h2>
+      <dl>
+        <div><dt>Código</dt><dd><span id="d-code"></span><button type="button" class="ib" id="d-code-copy" aria-label="Copiar código" title="Copiar"><Icon d={COPY} size={18} /></button></dd></div>
+        <div><dt>Contraseña</dt><dd><span id="d-pass"></span><button type="button" class="ib" id="d-eye" aria-label="Mostrar contraseña" title="Mostrar"><Icon d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" size={18} /></button><button type="button" class="ib" id="d-pass-copy" aria-label="Copiar contraseña" title="Copiar"><Icon d={COPY} size={18} /></button></dd></div>
+        <div><dt>Se cierra en</dt><dd><span id="d-left"></span></dd></div>
+      </dl>
+      <p class="safe">Mensajes y archivos van cifrados entre los equipos. El servidor solo los presenta: ve el código y sus direcciones de internet.</p>
+      <button type="button" class="btn plain press" id="close" hidden>Cerrar sala para todos</button>
+    </div>
+    <footer class="self">
+      <span id="me-face"></span>
+      <input id="my-name" maxlength="30" aria-label="Tu nombre" title="Cambia tu nombre" autocomplete="off" />
+      <button type="button" class="out" id="leave"><Icon d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9" size={18} /><span>Salir</span></button>
+    </footer>
+  </aside>
+  <main class="chat">
+    <header class="top">
+      <h1>Chat</h1>
+      <button type="button" class="ib to-files" data-go="files" data-flip aria-label="Mostrar archivos" title="Archivos"><Icon d="M4 6a2 2 0 0 1 2-2h4l2 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" /><b data-files></b></button>
+    </header>
+    <div class="feed" id="feed">
+      <div class="hello">
+        <h2>Te damos la bienvenida</h2>
+        <p>Nada de lo que se diga aquí queda guardado en un servidor. Al cerrarse la sala, se borra.</p>
+        <button type="button" class="btn press" data-invite>Invitar a alguien</button>
+      </div>
+      <ol id="lines" aria-live="polite"></ol>
+    </div>
+    <button type="button" class="newer press" id="newer" hidden>Mensajes nuevos<Icon d="M12 5v14M6 13l6 6 6-6" size={18} /></button>
+    <p class="ended" id="ended" role="status" hidden><Icon d="M12 8v5M12 16.500h.01M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z" /><span></span></p>
+    <form class="say" id="say">
+      <div class="answering" id="answering" hidden><span></span><button type="button" class="ib" id="answer-off" aria-label="No responder"><Icon d="M6 6l12 12M18 6 6 18" size={16} /></button></div>
+      <ul class="staged" id="staged" hidden></ul>
+      <div class="line">
+        <label class="ib add" title="Adjuntar archivos"><Icon d="M12 5v14M5 12h14" size={22} /><input type="file" multiple data-add aria-label="Adjuntar archivos" /></label>
+        <textarea id="text" rows="1" aria-label="Mensaje" maxlength="12000"></textarea>
+        <button type="button" class="ib" popovertarget="emoji" aria-label="Emojis" title="Emojis"><Icon d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18ZM8.500 14.500q3.500 3.500 7 0M9 9.500h.01M15 9.500h.01" size={22} /></button>
+        <button class="ib go" id="go" aria-label="Enviar" title="Enviar" disabled><Icon d="M12 19V5M6 11l6-6 6 6" size={22} /></button>
+      </div>
+      <p class="typing" id="typing" hidden><i></i><i></i><i></i><span></span></p>
+    </form>
+  </main>
+  <aside class="files" aria-label="Archivos">
+    <header class="top">
+      <h2>Archivos <span data-files></span></h2>
+      <button type="button" class="ib to-chat" data-go="chat" aria-label="Cerrar archivos"><Icon d="M6 6l12 12M18 6 6 18" /></button>
+    </header>
+    <div class="scroll">
+      <label class="drop"><Icon d="M12 16V5M7 10l5-5 5 5M5 19h14" size={24} /><span>Compartir archivos</span><input type="file" multiple data-add aria-label="Compartir archivos" /></label>
+      <p class="none" id="files-none">Lo que compartan aparece aquí, con quién lo mandó y cuánto pesa.</p>
+      <ul id="files"></ul>
+    </div>
+  </aside>
+  <nav class="tabs" aria-label="Secciones de la sala">
+    <button type="button" data-go="people"><Icon d="M15 19a6 6 0 0 0-12 0M9 10a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7M21 19a5 5 0 0 0-5-5M15.500 3.500a3 3 0 0 1 0 6" />Sala <b data-people></b></button>
+    <button type="button" data-go="chat"><Icon d="M4 5h16v12H10l-5 4v-4H4Z" />Chat</button>
+    <button type="button" data-go="files"><Icon d="M4 6a2 2 0 0 1 2-2h4l2 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" />Archivos <b data-files></b></button>
+  </nav>
+  <p class="drop-here" aria-hidden="true">Suéltalo para compartirlo</p>
+</div>
+
+<dialog class="box" id="invite" aria-labelledby="i-title">
+  <button type="button" class="ib shut" data-shut aria-label="Cerrar"><Icon d="M6 6l12 12M18 6 6 18" /></button>
+  <div class="qr" id="i-qr" role="img" aria-label="Código QR para entrar a la sala"></div>
+  <div class="how">
+    <h2 id="i-title">Invita a tu sala</h2>
+    <p>El QR y el enlace ya llevan la contraseña. Mándalos solo a quien quieras dejar entrar.</p>
+    <button type="button" class="btn press" id="i-link"><Icon d={COPY} />Copiar enlace</button>
+    <p>O pásale los dos por separado:</p>
+    <dl>
+      <div><dt>Código</dt><dd><span id="i-code"></span><button type="button" class="ib" id="i-code-copy" aria-label="Copiar código"><Icon d={COPY} size={18} /></button></dd></div>
+      <div><dt>Contraseña</dt><dd><span id="i-pass"></span><button type="button" class="ib" id="i-pass-copy" aria-label="Copiar contraseña"><Icon d={COPY} size={18} /></button></dd></div>
+    </dl>
+  </div>
+</dialog>
+<dialog class="box ask" id="ask"><h2></h2><p></p><div class="row"></div></dialog>
+<dialog class="zoom" id="zoom" aria-label="Imagen"></dialog>
+<div class="menu" id="menu" popover></div>
+<div class="emoji" id="emoji" popover aria-label="Emojis"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>

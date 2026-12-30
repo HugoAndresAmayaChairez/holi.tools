@@ -3,14 +3,12 @@
   "type": "module",
   "version": "0.1.0",
   "private": true,
-  "description": "Introduces the devices that use Holi Drop. Files never pass through it.",
+  "description": "Introduces the devices of a Holi Drop room. Files never pass through it.",
   "scripts": {
     "dev": "wrangler dev --port 8787",
-    "check": "tsc --noEmit && wrangler deploy --dry-run"
+    "check": "wrangler deploy --dry-run"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^5.20261106.1",
-    "typescript": "^5.9.0",
     "wrangler": "^4.128.0"
   }
 }

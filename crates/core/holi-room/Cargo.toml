@@ -1,0 +1,23 @@
+[package]
+name = "holi-room"
+version = "0.1.0"
+edition = "2021"
+description = "Codes, passwords, key agreement and relay messages of Holi Drop rooms"
+license = "AGPL-3.0"
+
+[features]
+default = ["crypto"]
+# The relay only needs the messages: it must not be able to read anything else.
+crypto = ["dep:spake2", "dep:hkdf", "dep:sha2", "dep:hmac", "dep:chacha20poly1305", "dep:getrandom"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+spake2 = { version = "0.4", features = ["getrandom"], optional = true }
+hkdf = { version = "0.12", optional = true }
+sha2 = { version = "0.10", optional = true }
+hmac = { version = "0.12", optional = true }
+chacha20poly1305 = { version = "0.10", optional = true }
+getrandom = { version = "0.2", optional = true }
+
+[dev-dependencies]
+serde_json = "1"

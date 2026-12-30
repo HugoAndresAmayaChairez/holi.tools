@@ -1,10 +1,11 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "holi-drop-relay",
-  "main": "src/index.ts",
+  "main": "build/index.js",
+  "build": { "command": "worker-build --release", "watch_dir": "src" },
   "compatibility_date": "2026-08-01",
   "workers_dev": false,
-  // No request logs: they would hold addresses and room names.
+  // No request logs: they would hold addresses and room codes.
   "observability": { "enabled": false },
   "vars": {
     "ORIGINS": "https://holi.tools",

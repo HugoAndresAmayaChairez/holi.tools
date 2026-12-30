@@ -5,6 +5,7 @@ members = [
   "local/mcp/native",
   "crates/core/holi-p2p",
   "crates/core/holi-qr",
+  "crates/core/holi-room",
   "crates/wasm/wasm-core",
   "crates/wasm/wasm-crypto",
   "crates/wasm/wasm-p2p",
@@ -13,6 +14,8 @@ members = [
   "crates/wasm/wasm-qr-paths",
   "crates/wasm/wasm-qr-reader",
   "crates/wasm/wasm-qr-svg",
+  "crates/wasm/wasm-room",
+  "web/apps/drop-relay",
 ]
 
 [profile.release]
