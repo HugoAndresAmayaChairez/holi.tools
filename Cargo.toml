@@ -8,6 +8,7 @@ members = [
   "crates/wasm/wasm-core",
   "crates/wasm/wasm-crypto",
   "crates/wasm/wasm-p2p",
+  "crates/wasm/wasm-png",
   "crates/wasm/wasm-qr",
   "crates/wasm/wasm-qr-paths",
   "crates/wasm/wasm-qr-reader",
@@ -27,3 +28,17 @@ inherits = "release"
 opt-level = 3
 lto = "thin"
 codegen-units = 8
+
+# Pixel work: speed matters more here than a few kilobytes.
+[profile.release.package.holi_wasm_png]
+opt-level = 3
+[profile.release.package.png]
+opt-level = 3
+[profile.release.package.flate2]
+opt-level = 3
+[profile.release.package.miniz_oxide]
+opt-level = 3
+[profile.release.package.fdeflate]
+opt-level = 3
+[profile.release.package.color_quant]
+opt-level = 3

@@ -1933,6 +1933,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "holi_wasm_png"
+version = "0.1.0"
+dependencies = [
+ "color_quant",
+ "png 0.18.1",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "holi_wasm_qr"
 version = "0.3.0"
 dependencies = [

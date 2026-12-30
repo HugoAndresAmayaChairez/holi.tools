@@ -28,7 +28,8 @@ export const TOOLS: Tool[] = [
     id: "image",
     name: "Image",
     summary: "Comprime, recorta y convierte fotos.",
-    keywords: "image imagen foto fotos comprimir recortar convertir jpg png webp peso",
+    keywords: "image imagen foto fotos comprimir recortar convertir girar redimensionar jpg png webp avif peso tamano",
+    href: "/image/",
     color: "#e8442e",
     ink: "#17151f",
     glyph:

@@ -6,9 +6,30 @@ settings:
 
 catalogs:
   default:
+    '@astrojs/react':
+      specifier: ^3.0.0
+      version: 3.6.3
+    '@astrojs/tailwind':
+      specifier: ^5.0.0
+      version: 5.1.5
     astro:
       specifier: ^4.0.0
       version: 4.16.19
+    react:
+      specifier: ^18.2.0
+      version: 18.3.1
+    react-dom:
+      specifier: ^18.2.0
+      version: 18.3.1
+    tailwindcss:
+      specifier: ^3.4.0
+      version: 3.4.19
+    vite-plugin-top-level-await:
+      specifier: ^1.6.0
+      version: 1.6.0
+    vite-plugin-wasm:
+      specifier: ^3.5.0
+      version: 3.5.0
     vitest:
       specifier: ^4.0.16
       version: 4.0.16
@@ -47,6 +68,8 @@ importers:
   crates/wasm/wasm-crypto: {}
 
   crates/wasm/wasm-p2p: {}
+
+  crates/wasm/wasm-png: {}
 
   crates/wasm/wasm-qr: {}
 
@@ -284,12 +307,24 @@ importers:
       '@fontsource-variable/unbounded':
         specifier: ^5.2.8
         version: 5.3.1
+      '@holi/wasm-png':
+        specifier: workspace:*
+        version: link:../../../crates/wasm/wasm-png
       '@holi/wasm-qr-paths':
         specifier: workspace:*
         version: link:../../../crates/wasm/wasm-qr-paths
       '@holi/wasm-qr-reader':
         specifier: workspace:*
         version: link:../../../crates/wasm/wasm-qr-reader
+      '@jsquash/avif':
+        specifier: ^2.1.1
+        version: 2.1.1
+      '@jsquash/jpeg':
+        specifier: ^1.6.0
+        version: 1.6.0
+      '@jsquash/webp':
+        specifier: ^1.5.0
+        version: 1.5.0
       astro:
         specifier: 'catalog:'
         version: 4.16.19(@types/node@25.0.9)(rollup@4.53.5)(typescript@5.9.3)
@@ -1527,6 +1562,15 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.9':
     resolution: {integrity: sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ==}
+
+  '@jsquash/avif@2.1.1':
+    resolution: {integrity: sha512-LMRxd0fMgfCLtobDh0/sFYJMMiRJTNYSEEWvRDKXlAeZ08t3gI5V+1thIT0XjXJ+SVG7Zug9B0XPyx0Ti5VRNA==}
+
+  '@jsquash/jpeg@1.6.0':
+    resolution: {integrity: sha512-zwN46Awh1VM6gXlIcALwb5WzqK5H2e6+Awcs1QP8AvS8ohsK/sbE4esvmH4jhlhW7+CgiUUww66vg0aTnlSIMA==}
+
+  '@jsquash/webp@1.5.0':
+    resolution: {integrity: sha512-KggLoj2MnRSfIqTeKe1EmbljTX2vuV7mh79k89PCL1pyqiDULcPM1L47twxXt0hkb68F70bXiL31MxsuoZtKFw==}
 
   '@lezer/common@1.5.0':
     resolution: {integrity: sha512-PNGcolp9hr4PJdXR4ix7XtixDrClScvtSCYW3rQG106oVMOOI+jFb+0+J3mbeL/53g1Zd6s0kJzaw6Ri68GmAA==}
@@ -3992,6 +4036,9 @@ packages:
   w3c-keyname@2.2.8:
     resolution: {integrity: sha512-dpojBhNsCNN7T82Tm7k26A6G9ML3NkhDsnw9n/eoxSRlVBB4CEtIQ/KTCLI2Fwf3ataSXRhYFkQi3SlnFwPvPQ==}
 
+  wasm-feature-detect@1.10.1:
+    resolution: {integrity: sha512-+wz9+WpMKgQ7H1tm41nJbFwAvwX4DqY0jNY8Blw5Qe6hHg1yhCJ+AqU0R4lgX7p3pyo8irYIl1+mMNoBwSj2Zg==}
+
   web-namespaces@2.0.1:
     resolution: {integrity: sha512-bKr1DkiNa2krS7qxNtdrtHAmzuYGFQLiQ13TsorsdT6ULTkPLKuu5+GsFpDlg6JFjUTwX2DyhMPG2be8uPrqsQ==}
 
@@ -4942,6 +4989,16 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
+
+  '@jsquash/avif@2.1.1':
+    dependencies:
+      wasm-feature-detect: 1.10.1
+
+  '@jsquash/jpeg@1.6.0': {}
+
+  '@jsquash/webp@1.5.0':
+    dependencies:
+      wasm-feature-detect: 1.10.1
 
   '@lezer/common@1.5.0': {}
 
@@ -7862,6 +7919,8 @@ snapshots:
       - yaml
 
   w3c-keyname@2.2.8: {}
+
+  wasm-feature-detect@1.10.1: {}
 
   web-namespaces@2.0.1: {}
 
