@@ -35,6 +35,17 @@ La web nueva de holi.tools, en un solo origen: portada y Holi QR (crear, mis có
 - `read.ts` usa Tesseract. El lector y los idiomas salen de este mismo sitio (`/ocr/` se copia de npm al compilar) y se descargan solo al pedir texto: unos 4 MB.
 - Los textos están en `src/lib/i18n/scan.ts`.
 
+## Holi PDF
+
+- `/pdf/` es un solo taller con seis entradas (organizar, fotos, dividir, comprimir, firmar, contraseña). Cambiar de sección conserva los archivos abiertos, y todo se puede combinar en una descarga.
+- Motor: `crates/core/holi-pdf` (Rust, sobre `lopdf`), sin navegador ni interfaz, con `crates/wasm/wasm-pdf` como puente. PDF.js solo dibuja las páginas en pantalla; nunca escribe el resultado.
+- `src/lib/pdf/plan.ts` tiene las decisiones sin píxeles ni navegador, y sus pruebas. `pdf.worker.ts` hace el trabajo y `engine.ts` es la puerta.
+- Para terminar en PDF desde otra herramienta: `photosToPdf(fotos, papel, avance)` de `src/lib/pdf/engine.ts`. Un JPG entra sin recomprimir, derecho y sin su ubicación.
+- Comprimir solo toca imágenes: el texto queda como texto. "Peso máximo" busca la mejor calidad que quepa.
+- Límites: al quitar o mezclar páginas se pierde el etiquetado de accesibilidad; una firma electrónica certificada deja de valer y la pantalla lo avisa.
+- Las letras de firma se cargan con `FontFace`, no con CSS: Astro borra el CSS de un `import()` y luego da 404.
+- `cargo run -p holi-pdf --example arrange -- salida.pdf entradas…` une archivos sin navegador, útil para comparar.
+
 ## Idiomas y páginas
 
 - `src/lib/i18n/en.ts` es el catálogo: el texto en español es la clave. En scripts y workers se usa `t("…")`; en páginas, `say(lang)`. TypeScript avisa si falta una traducción. Un worker recibe el idioma en su `name`.

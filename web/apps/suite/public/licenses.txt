@@ -26,6 +26,10 @@ YuNet (MIT, Copyright (c) 2020 Shiqi Yu): finds faces. Unmodified.
 pdf-lib (MIT): https://github.com/Hopding/pdf-lib
 fflate (MIT): https://github.com/101arrowz/fflate
 yjs (MIT): https://github.com/yjs/yjs
+PDF.js (Apache-2.0), with its Foxit and Liberation fonts and the OpenJPEG (BSD-2-Clause),
+  jbig2 (BSD-3-Clause) and qcms (MIT) decoders: https://github.com/mozilla/pdf.js
+lopdf (MIT): https://github.com/J-F-Liu/lopdf
+Caveat and Great Vibes fonts (SIL Open Font License 1.1), Homemade Apple font (Apache-2.0)
 Unbounded and Onest fonts (SIL Open Font License 1.1)
 Mediabunny (MPL-2.0): reads and writes video and audio. Served unmodified.
   https://github.com/Vanilagy/mediabunny

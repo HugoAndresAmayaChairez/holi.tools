@@ -58,6 +58,15 @@ export const TOOLS: Tool[] = [
     color: "#0b63b5",
     ink: "#ffffff",
     glyph: '<path d="M20 4 3.500 10.500l6.200 2.300z M20 4l-6.500 16.500-2.500-6.400z" fill="currentColor"/>',
+    id: "pdf",
+    name: "PDF",
+    summary: "Une, divide, comprime, firma y protege tus PDF.",
+    keywords: "pdf unir juntar combinar dividir separar cortar ordenar girar paginas comprimir peso firmar firma contrasena proteger desbloquear fotos jpg convertir documento merge join split reorder rotate pages compress sign signature password lock unlock photos document",
+    page: "pdf",
+    color: "#0f7a3d",
+    ink: "#ffffff",
+    glyph:
+      '<path d="M8 4.500h7l3.500 3.500v8.500H8z" fill="currentColor"/><path d="M5.500 8v11.500H15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>',
   },
   {
     id: "metadata",

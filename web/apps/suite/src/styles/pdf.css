@@ -1,0 +1,125 @@
+.pdf { --ac: #0f7a3d; --soft: #ddf3e4; }
+.pdf .view { container-type: size; flex: 1; min-height: 0; display: grid; place-items: center; }
+.pdf .dock { position: absolute; z-index: 2; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 16px; background: #fff; box-shadow: 0 0 0 1px #17151f12, 0 10px 30px #17151f2e; max-width: calc(100% - 16px); }
+.pdf .dock[hidden] { display: none; }
+.pdf .dock .seg { width: 176px; }
+.pdf .view { position: relative; margin: 0; padding: 24px 24px 100px; }
+.pdf .view.table { display: block; place-items: normal; overflow-y: auto; scrollbar-width: thin; }
+.pdf .view.wide { overflow: auto; place-items: safe center; padding: 0; margin: 24px 24px 100px; container-type: normal; }
+.pdf .view:not(.table, .wide) { container-type: normal; }
+.pdf .ph img, .pdf .ph .blank { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--own); object-fit: cover; object-position: top; background: #fff; width: 40px; height: 48px; border-radius: 5px; margin-left: 4px; }
+.pdf .pill, .pdf .quiet { white-space: nowrap; }
+
+@media (min-width: 761px) { body:has(.pdf) .toast { bottom: 104px; } }
+
+/* ---------- the table of pages ---------- */
+#grid { --card: 150px; position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--card), 42vw), 1fr)); gap: 18px 14px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; min-height: 100%; align-content: start; }
+.pg { position: relative; display: grid; gap: 7px; justify-items: center; padding: 8px 8px 6px; border-radius: 14px; cursor: grab; outline-offset: 0; content-visibility: auto; contain-intrinsic-size: auto 150px auto 230px; transition: background-color 0.15s, opacity 0.15s; }
+.pg:hover { background: #ffffff70; }
+.pg.on { background: #fff; box-shadow: inset 0 0 0 3px var(--ac); }
+.pg:focus-visible { outline: 3px solid #17151f; }
+.sheet { position: relative; width: 100%; aspect-ratio: 3 / 4; overflow: hidden; }
+.sheet img { position: absolute; left: 50%; top: 50%; height: auto; aspect-ratio: var(--wide) / var(--tall); background: #fff; box-shadow: 0 0 0 1px #17151f1f, 0 3px 10px #17151f26; transform: translate(-50%, -50%); transition: transform 0.35s cubic-bezier(0.3, 1.3, 0.5, 1), width 0.35s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.sheet .blank { position: absolute; inset: 0 6%; display: grid; place-items: center; padding: 8px; background: #fff; box-shadow: 0 0 0 1px #17151f1f; font-size: 13px; font-style: normal; text-align: center; color: #5d596b; }
+.num { display: flex; align-items: center; gap: 7px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.num i { width: 10px; height: 10px; border-radius: 5px; }
+.num b { font-weight: 700; }
+.pg.marked .num::after { content: ""; width: 14px; height: 14px; background: var(--ac); -webkit-mask: var(--pen) center / contain no-repeat; mask: var(--pen) center / contain no-repeat; --pen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 20l1-5L16 4l4 4L9 19z'/%3E%3C/svg%3E"); }
+#grid.moving { cursor: grabbing; }
+#grid.moving .pg { cursor: grabbing; }
+#grid.moving .pg.on { opacity: 0.35; }
+#place { position: absolute; z-index: 3; top: 24px; left: 24px; width: 4px; border-radius: 2px; background: var(--ac); pointer-events: none; }
+.ghost { position: fixed; z-index: 50; left: 0; top: 0; pointer-events: none; overflow: visible; filter: drop-shadow(0 14px 22px #17151f52); }
+.ghost b { position: absolute; right: -8px; top: -8px; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 15px; display: grid; place-items: center; background: #0f7a3d; color: #fff; font-size: 15px; }
+
+/* ---------- cutting ---------- */
+.snip { display: none; position: absolute; z-index: 2; left: -29px; top: calc(50% - 32px); width: 44px; height: 44px; place-items: center; }
+.snip svg { box-sizing: content-box; padding: 6px; border-radius: 15px; background: #fff; box-shadow: 0 0 0 1px #17151f1f, 0 2px 8px #17151f26; color: #5d596b; transition: transform 0.25s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.snip:hover svg { transform: scale(1.15); color: #17151f; }
+.snip[aria-pressed="true"] svg { background: #17151f; color: #ffd23f; }
+#grid.cutting { gap: 18px 26px; padding-left: 12px; }
+/* The button lives outside its page's box. */
+#grid.cutting .pg { content-visibility: visible; }
+#grid.cutting .pg:not(:first-child) .snip { display: grid; }
+#grid.parted { row-gap: 34px; padding-top: 22px; }
+#grid.parted .pg { background: #cfe9d8; content-visibility: visible; }
+#grid.parted .pg.odd { background: #f7e3a1; }
+#grid.parted .pg:not([data-start=""])::before { content: attr(data-start); position: absolute; left: 4px; top: -23px; font-size: 13px; font-weight: 700; white-space: nowrap; }
+
+/* ---------- one page ---------- */
+#sheet { width: 100%; height: 100%; display: grid; place-items: safe center; }
+#leaf { position: relative; background: #fff; box-shadow: 0 0 0 1px #17151f12, 0 4px 14px #17151f26; }
+#leaf > canvas { display: block; width: 100%; height: 100%; }
+#leaf > .note { padding: 24px; }
+#sheet.busy #leaf > canvas { opacity: 0.6; }
+#marks { position: absolute; inset: 0; }
+.mark { position: absolute; }
+.mark img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; }
+[data-mode="sign"] .mark { cursor: move; touch-action: none; }
+[data-mode="sign"] .mark:hover { box-shadow: 0 0 0 1px var(--ac); }
+.mark i { display: none; position: absolute; right: -22px; bottom: -22px; width: 44px; height: 44px; cursor: nwse-resize; }
+.mark i::after { content: ""; position: absolute; inset: 14px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 2.5px var(--ac); }
+[data-mode="sign"] .mark.on { box-shadow: 0 0 0 2px var(--ac); }
+[data-mode="sign"] .mark.on i { display: block; }
+.mark:focus-visible { outline: 0; }
+#where { min-width: 74px; text-align: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pdf .dock #cards { width: 126px; }
+
+/* ---------- panels ---------- */
+.pick { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.pick input[aria-invalid="true"] { border-color: #b3380a; box-shadow: 0 0 0 3px #fbe3d9; }
+.g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.g3 .tile { min-height: 48px; font-size: 15px; font-weight: 600; }
+.goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.goals .tile { min-height: 48px; padding: 0 8px; font-size: 15px; font-weight: 600; }
+.goals .tile:last-child { grid-column: 1 / -1; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.chips button { min-height: 40px; padding: 0 11px; border-radius: 10px; background: #eeedf3; font-size: 14px; font-weight: 600; }
+.chips button:hover { background: #e2e0ea; }
+.pdf .seg button { font-size: 14px; }
+.sum { margin: 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sum strong { color: #0b6331; }
+.note.bad { color: #a5310b; font-weight: 600; }
+#extras { display: flex; flex-wrap: wrap; gap: 6px; }
+#extras span { display: flex; border-radius: 10px; background: var(--soft); }
+#extras button { min-height: 34px; padding: 0 4px 0 11px; font-size: 14px; font-weight: 600; border-radius: 10px; }
+#extras button + button { display: grid; place-items: center; width: 34px; padding: 0; }
+#extras button:hover { background: #17151f12; }
+#unlock { position: absolute; z-index: 4; inset: 0; margin: auto; width: min(100% - 32px, 400px); height: fit-content; display: grid; gap: 14px; padding: 24px; border-radius: 22px; background: #fff; box-shadow: 0 24px 60px #17151f38; animation: in 0.35s cubic-bezier(0.3, 1.5, 0.5, 1); }
+#unlock b { font-size: 18px; overflow-wrap: anywhere; }
+#unlock .go { min-height: 46px; font-size: 15px; }
+
+#composer, #my-signs, #way-type { display: grid; gap: 12px; }
+.padbox { position: relative; height: 150px; border-radius: 14px; background: linear-gradient(#cfccda, #cfccda) center 112px / calc(100% - 40px) 1px no-repeat, #fff; box-shadow: inset 0 0 0 1px #cfccda; }
+#pad { width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+#pad-hint { position: absolute; left: 0; right: 0; top: 78px; text-align: center; color: #6e6a7c; pointer-events: none; }
+#pad-clear { position: absolute; right: 6px; top: 6px; min-height: 36px; padding: 0 10px; border-radius: 9px; font-size: 14px; font-weight: 600; color: #5d596b; }
+#pad-clear:hover { background: #eeedf3; }
+#hands { display: grid; gap: 7px; }
+#hands .tile { min-height: 58px; padding: 0 12px; overflow: hidden; font-size: 28px; line-height: 1.6; white-space: nowrap; }
+#way-photo .tile { min-height: 56px; margin-bottom: 10px; font-weight: 600; }
+#composer .two:has(#close-sign[hidden]) { grid-template-columns: 1fr; }
+.strong:not(:disabled) { background: var(--ac); color: #fff; }
+.strong:not(:disabled):hover { background: #0b6331; }
+#signs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#signs > div { position: relative; }
+#signs .tile { width: 100%; height: 76px; padding: 10px; background: #fff; }
+#signs img { max-width: 100%; max-height: 54px; min-width: 0; }
+#signs .x { position: absolute; right: 2px; top: 2px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 9px; color: #5d596b; }
+#signs .x:hover { background: #17151f14; }
+
+@media (max-width: 1280px) and (min-width: 1101px) { .pdf { grid-template-columns: 250px minmax(0, 1fr) 320px; } .pdf .tabs a { padding: 0 10px; } .pdf .tabs a::after { left: 10px; right: 10px; } }
+@media (max-width: 1100px) { .pdf .tabs { justify-content: flex-start; overflow-x: auto; scrollbar-width: none; } }
+@media (max-width: 760px) {
+  .pdf .stage { height: min(66dvh, 620px); }
+  .pdf .view { padding: 14px 12px 84px; }
+  .pdf .view.wide { margin: 12px 12px 80px; }
+  .pdf .dock { bottom: 12px; }
+  .pdf .dock .seg { width: auto; min-width: 104px; }
+  #dock-alone #zoom { display: none; }
+  #where { min-width: 60px; }
+  .pdf .drop { padding: 24px 18px; }
+  .pdf .foot { z-index: 4; padding-block: 12px; gap: 8px; }
+  .pdf #name-box { display: none; }
+  .pdf[data-mode="sign"] .left { order: 4; }
+}

@@ -1,0 +1,23 @@
+{
+  "name": "@holi/wasm-pdf",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Holi.tools PDF engine (WASM)",
+  "license": "AGPL-3.0",
+  "main": "pkg/holi_wasm_pdf.js",
+  "types": "pkg/holi_wasm_pdf.d.ts",
+  "exports": {
+    ".": {
+      "types": "./pkg/holi_wasm_pdf.d.ts",
+      "default": "./pkg/holi_wasm_pdf.js"
+    }
+  },
+  "files": [
+    "pkg"
+  ],
+  "scripts": {
+    "build": "wasm-pack build --target web --release",
+    "build:dev": "wasm-pack build --target web --dev"
+  }
+}
