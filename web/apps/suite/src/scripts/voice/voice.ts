@@ -123,7 +123,7 @@ async function paintEngine(): Promise<void> {
   const { engine } = prefs;
   here = await hasModel(engine === "fast" ? "whisper-base-1" : "whisper-small-1");
   if (engine !== prefs.engine) return;
-  const what = engine === "fast" ? t("Buena para voces claras.") : t("Entiende mejor nombres y voces difíciles, pero tarda más del doble.");
+  const what = engine === "fast" ? t("Buena para voces claras.") : t("Se equivoca menos, pero tarda más del doble.");
   $("#engine-note").textContent = here ? `${what} ${t("Ya está descargada.")}` : `${what} ${t("La primera vez descarga {0}.", bytes(WEIGHS[engine]))}`;
 }
 const label = (text: string) => ($("span", main).textContent = text);
