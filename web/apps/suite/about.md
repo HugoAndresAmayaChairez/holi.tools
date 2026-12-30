@@ -114,6 +114,7 @@ Salas temporales para chatear y pasar archivos por conexiones directas (WebRTC),
 - La pantalla (`screen.ts`) viaja en una conexión aparte por espectador y solo si la pide. Los navegadores de celular pueden verla, no compartirla.
 - Las notas (`note.ts`) usan Yjs, que une lo que varios escriben a la vez. Se carga al abrirlas. Viven en los equipos de la sala y se pierden cuando todos se van.
 - Al sacar a alguien cambia la contraseña. No se borra lo que esa persona ya había descargado.
-- `PUBLIC_DROP_RELAY` indica la dirección del servidor. Al publicarlo hay que añadirla a `connect-src` en `public/_headers`.
+- `PUBLIC_DROP_RELAY` indica la dirección del servidor (`wss://…`) al compilar. `relay-headers.mjs` la añade a `connect-src` en `_headers`. El servidor debe tener el sitio en `ORIGINS`.
+- El servidor cuenta a cuántos se ha sacado. Quien no recibió la contraseña nueva se entera por esa cuenta y no deja entrar a nadie con la vieja.
 
 Falta: Safari, Firefox, celulares reales, redes distintas y desplegar el servidor en `holi.tools`.

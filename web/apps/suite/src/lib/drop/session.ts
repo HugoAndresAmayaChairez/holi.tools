@@ -52,14 +52,16 @@ const isOver = (transfer: Transfer) => !["wait", "run", "pause"].includes(transf
 
 export class Session {
   readonly peers = new Map<string, Peer>();
+  /** What we said, for whoever was still connecting or had not arrived yet. */
+  private said: { at: number; alone: boolean; message: Talk }[] = [];
   constructor(
     readonly self: Device,
     readonly events: Events,
     readonly open: typeof openSink = openSink,
   ) {}
 
-  /** Introduce ourselves on a new channel and hand it to the peer it belongs to. `seat` is its number in the room. */
-  attach(channel: Channel, seat = 0): void {
+  /** Introduce ourselves on a new channel and hand it to the peer it belongs to. `seat` is its number in the room and `since`, when it came in. */
+  attach(channel: Channel, seat = 0, since = Infinity): void {
     channel.binaryType = "arraybuffer";
     channel.bufferedAmountLowThreshold = 1024 * 1024;
     let peer: Peer | null = null;
@@ -83,6 +85,9 @@ export class Session {
       peer.device = message.device;
       peer.seat = seat;
       this.peers.set(message.device.id, peer);
+      // It may have changed after our first greeting, before we knew they were there.
+      peer.post({ t: "name", name: this.self.name });
+      if (!known) for (const one of this.said) if (one.at >= since || one.alone) peer.post(one.message);
       peer.join(channel);
     });
     channel.addEventListener("close", () => {
@@ -93,6 +98,11 @@ export class Session {
   /** To everyone, including whoever is reconnecting. */
   tell(message: Talk): void {
     for (const peer of this.peers.values()) peer.post(message);
+    if (message.t === "remove") this.said = this.said.filter(({ message: old }) => !("id" in old) || old.id !== message.id);
+    if (!["line", "react", "remove", "password"].includes(message.t)) return;
+    // A new password is for those already on their way in; later ones used it to enter.
+    this.said.push({ at: Date.now(), alone: message.t !== "password" && !this.online.length, message });
+    if (this.said.length > OUTBOX) this.said.shift();
   }
   get online(): Peer[] {
     return [...this.peers.values()].filter((peer) => peer.online);
@@ -187,6 +197,11 @@ export class Peer {
     const transfer = this.in.get(id);
     if (transfer) this.cancel(transfer);
     else this.tell({ t: "cancel", id });
+  }
+  /** Stop sending a file that was taken back. */
+  revoke(id: string): void {
+    const transfer = this.out.get(id);
+    if (transfer) this.cancel(transfer);
   }
   cancel(transfer: Transfer): void {
     if (isOver(transfer)) return;

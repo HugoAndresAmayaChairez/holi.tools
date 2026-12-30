@@ -2,12 +2,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "astro/config";
 import modulePreload from "./modulepreload.mjs";
+import relayHeaders from "./relay-headers.mjs";
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 export default defineConfig({
   site: "https://holi.tools",
-  integrations: [modulePreload()],
+  integrations: [modulePreload(), relayHeaders()],
   devToolbar: { enabled: false },
   vite: {
     // Hundreds of small PDF parts: each one is a file, so only the ones a page needs are downloaded.

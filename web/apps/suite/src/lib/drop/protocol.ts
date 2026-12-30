@@ -35,13 +35,13 @@ export type Message =
   | { t: "react"; id: string; emoji: string; on: boolean }
   | { t: "remove"; id: string }
   /** Everything a device shares, for whoever has just arrived. */
-  | { t: "have"; files: FileInfo[] }
+  | { t: "have"; files: FileInfo[]; more?: boolean }
   /** Asks for a shared file. Nothing is sent without asking. */
   | { t: "get"; id: string }
   | { t: "typing" }
   | { t: "name"; name: string }
   /** The leader changed the password. */
-  | { t: "password"; password: string }
+  | { t: "password"; password: string; round?: number }
   /** Our screen can be watched, or no longer. */
   | { t: "show"; id: string; on: boolean }
   /** Asks to watch a screen. `id` names the connection made for it. */
@@ -54,6 +54,11 @@ export type Message =
 
 export const MAX_TEXT = 12_000;
 export const MAX_FILES = 500;
+/** Files named in one message, so it fits however long their names are. */
+const GROUP = 100;
+export function groups(files: FileInfo[]): FileInfo[][] {
+  return Array.from({ length: Math.max(1, Math.ceil(files.length / GROUP)) }, (_, at) => files.slice(at * GROUP, (at + 1) * GROUP));
+}
 const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
 const words = (value: unknown, most: number): value is string => typeof value === "string" && value.length <= most;
 
@@ -94,10 +99,10 @@ export function readMessage(raw: string): Message | null {
   }
   if (m.t === "bye" || m.t === "typing") return { t: m.t };
   if (m.t === "name") return words(m.name, 60) && m.name ? { t: "name", name: m.name } : null;
-  if (m.t === "password") return words(m.password, 100) && m.password ? { t: "password", password: m.password } : null;
+  if (m.t === "password") return words(m.password, 100) && m.password ? { t: "password", password: m.password, round: isCount(m.round) ? m.round : undefined } : null;
   if (m.t === "have") {
     const files = readFiles(m.files);
-    return files && { t: "have", files };
+    return files && { t: "have", files, more: m.more === true };
   }
   if (!isId(m.id)) return null;
   const id = m.id;

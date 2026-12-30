@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { describe as describeDevice } from "./device";
-import { cleanName, FRAME, HEAD, makeFrame, newId, onlyLink, readFrame, readMessage, showSize, showTime } from "./protocol";
+import { cleanName, FRAME, groups, HEAD, makeFrame, newId, onlyLink, readFrame, readMessage, showSize, showTime } from "./protocol";
 import { Session, type Channel, type Talk, type Transfer } from "./session";
 import { memorySink, NoRoom } from "./store";
 
@@ -32,6 +32,12 @@ describe("messages from the other side", () => {
   });
 });
 
+it("long lists travel in several messages that are all accepted", () => {
+  const files = Array.from({ length: 1201 }, () => ({ id: newId(), name: "a", size: 1, type: "" }));
+  expect(groups(files).flat()).toEqual(files);
+  for (const part of groups(files)) expect(readMessage(JSON.stringify({ t: "line", id: newId(), text: "", files: part }))).not.toBeNull();
+  expect(groups([])).toEqual([[]]);
+});
 it("frames keep offsets past 4 GB", () => {
   const frame = readFrame(makeFrame(7, 9_000_000_000, new Uint8Array([1, 2])).buffer)!;
   expect([frame.no, frame.offset, ...frame.data]).toEqual([7, 9_000_000_000, 1, 2]);
@@ -92,7 +98,7 @@ function pair(open = async () => memorySink()) {
       peer: () => undefined,
       transfer: (t) => void seen.transfers.set(t.id, t),
       talk(peer, message) {
-        seen.talk.push(message);
+        if (message.t !== "name") seen.talk.push(message);
         if (message.t === "get") peer.send(message.id, shared.get(message.id)!.name, shared.get(message.id)!.blob);
       },
     }, open);
@@ -195,6 +201,45 @@ describe("a session", () => {
     link();
     await until(() => a.session.online.length === 1 && b.session.online.length === 1);
     expect(b.talk.length).toBe(1);
+  });
+
+  it("gives late what was said while they were connecting, or before anyone was there", async () => {
+    const said = (text: string): Talk => ({ t: "line", id: newId(), text, files: [] });
+    const { a, b } = pair();
+    const gone = said("borrado");
+    a.session.tell(said("sola"));
+    a.session.tell(gone);
+    a.session.tell({ t: "remove", id: (gone as { id: string }).id });
+    a.session.tell({ t: "password", password: "vieja" });
+    const attach = (one: typeof a, other: typeof b, since: number) => {
+      const [x, y] = wires();
+      one.session.attach(x as unknown as Channel, 1, since);
+      other.session.attach(y as unknown as Channel);
+    };
+    attach(a, b, Date.now() + 1);
+    await until(() => b.talk.length === 2);
+    expect(b.talk.map((m) => (m.t === "line" ? m.text : m.t))).toEqual(["sola", "remove"]);
+    // A third device came in, but its connection is not open yet.
+    const { b: c } = pair();
+    const since = Date.now();
+    a.session.tell(said("al entrar"));
+    attach(a, c, since);
+    await until(() => c.talk.some((m) => m.t === "line" && m.text === "al entrar"));
+    // One that came in later only gets what was said to an empty room.
+    const { b: d } = pair();
+    attach(a, d, Date.now() + 1000);
+    await until(() => d.talk.length >= 2);
+    expect(d.talk.some((m) => m.t === "line" && m.text === "al entrar")).toBe(false);
+  });
+
+  it("stops a file that was taken back", async () => {
+    const { a, b, link, give } = pair();
+    link();
+    await until(() => a.session.online.length === 1 && b.session.online.length === 1);
+    const id = give("uno", noise(8_000_000));
+    await until(() => states(b)[0] === "run");
+    a.session.online[0].revoke(id);
+    await until(() => states(a)[0] === "stop" && states(b)[0] === "stop");
   });
 
   it("refuses a file nobody asked for", async () => {

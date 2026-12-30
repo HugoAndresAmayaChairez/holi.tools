@@ -29,9 +29,10 @@ pub enum FromDevice {
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "t", rename_all = "lowercase")]
 pub enum FromRelay {
-    Welcome { you: u32, people: Vec<u32>, lead: Option<u32>, until: u64 },
+    /// `kicks` counts the people removed so far. The password changes with each one.
+    Welcome { you: u32, people: Vec<u32>, lead: Option<u32>, until: u64, kicks: u32 },
     In { id: u32 },
-    Out { id: u32, kicked: bool },
+    Out { id: u32, kicked: bool, kicks: u32 },
     From { id: u32, data: String },
     /// `key` is only sent to the new leader.
     Lead {
@@ -66,6 +67,7 @@ mod tests {
     fn messages_have_the_shape_the_web_expects() {
         let text = |m: &FromRelay| serde_json::to_string(m).unwrap();
         assert_eq!(text(&FromRelay::Lead { id: 2, key: None }), r#"{"t":"lead","id":2}"#);
+        assert_eq!(text(&FromRelay::Out { id: 2, kicked: true, kicks: 1 }), r#"{"t":"out","id":2,"kicked":true,"kicks":1}"#);
         assert_eq!(text(&FromRelay::No { why: Why::Missing }), r#"{"t":"no","why":"missing"}"#);
         assert_eq!(serde_json::from_str::<FromDevice>(r#"{"t":"join"}"#).unwrap(), FromDevice::Join { key: None });
         assert!(serde_json::from_str::<FromDevice>(r#"{"t":"to","id":-1,"data":""}"#).is_err());
