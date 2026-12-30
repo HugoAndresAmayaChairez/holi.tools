@@ -11,7 +11,7 @@ export interface Edit {
   /** Seconds of the recording that stay, before the cuts. */
   from: number;
   to: number;
-  /** Pieces taken out: sorted, apart from each other and inside `from` and `to`. */
+  /** Pieces taken out, sorted and apart. They stay when the ends pass over them, so moving an end back does not undo a cut. */
   cuts: Range[];
   /** `x` and `y` go from 0 to 1 over the free space, so 0 and 1 are the corners. */
   cam: { on: boolean; x: number; y: number; size: number; shape: Shape; mirror: boolean };
@@ -43,7 +43,8 @@ export function kept({ from, to, cuts }: Pick<Edit, "from" | "to" | "cuts">): Ra
   const out: Range[] = [];
   let at = from;
   for (const [start, end] of cuts) {
-    if (start > at) out.push([at, Math.min(start, to)]);
+    if (start >= to) break;
+    if (start > at) out.push([at, start]);
     at = Math.max(at, end);
   }
   if (at < to) out.push([at, to]);
@@ -51,30 +52,27 @@ export function kept({ from, to, cuts }: Pick<Edit, "from" | "to" | "cuts">): Ra
 }
 export const length = (ranges: Range[]): number => ranges.reduce((sum, [from, to]) => sum + to - from, 0);
 
-function tidy(edit: Edit, cuts: Range[]): Edit {
-  const inside = cuts
-    .map(([from, to]): Range => [Math.max(from, edit.from), Math.min(to, edit.to)])
-    .filter(([from, to]) => to - from > 0.001)
-    .sort((a, b) => a[0] - b[0]);
+function join(cuts: Range[]): Range[] {
   const joined: Range[] = [];
-  for (const [from, to] of inside) {
+  for (const [from, to] of cuts.sort((a, b) => a[0] - b[0])) {
     const last = joined.at(-1);
     // A sliver between two cuts would only flash by.
     if (last && from - last[1] < 0.05) last[1] = Math.max(last[1], to);
     else joined.push([from, to]);
   }
-  return { ...edit, cuts: joined };
+  return joined;
 }
 /** Take pieces out. Returns null when nothing would be left. */
 export function cut(edit: Edit, ...pieces: Range[]): Edit | null {
-  const next = tidy(edit, [...edit.cuts.map(([a, b]): Range => [a, b]), ...pieces]);
+  const inside = pieces.map(([from, to]): Range => [Math.max(from, edit.from), Math.min(to, edit.to)]).filter(([from, to]) => to - from > 0.001);
+  const next = { ...edit, cuts: join([...edit.cuts.map(([a, b]): Range => [a, b]), ...inside]) };
   return length(kept(next)) < LEAST - 0.001 ? null : next;
 }
 export const restore = (edit: Edit, at: number): Edit => ({ ...edit, cuts: edit.cuts.filter(([from, to]) => at < from || at > to) });
 /** Move one end of the recording. Returns null when nothing would be left. */
 export function trim(edit: Edit, end: "from" | "to", at: number, seconds: number): Edit | null {
   const value = end === "from" ? Math.min(Math.max(0, at), edit.to - LEAST) : Math.max(Math.min(seconds, at), edit.from + LEAST);
-  const next = tidy({ ...edit, [end]: value }, edit.cuts);
+  const next = { ...edit, [end]: value };
   return length(kept(next)) < LEAST - 0.001 ? null : next;
 }
 
@@ -87,8 +85,9 @@ export function playable(ranges: Range[], at: number): number | null {
 /**
  * Pauses in a voice. `peaks` holds the loudest value of each `step` seconds.
  * What counts as silence depends on how loud this person speaks.
+ * Where `other` can be heard, such as a video on the screen, there is no pause.
  */
-export function pauses(peaks: ArrayLike<number>, step: number, longest = 0.9, air = 0.2): Range[] {
+export function pauses(peaks: ArrayLike<number>, step: number, other: ArrayLike<number> = [], longest = 0.9, air = 0.2): Range[] {
   const sorted = Float32Array.from(peaks).sort();
   const loud = sorted[Math.floor(sorted.length * 0.95)] ?? 0;
   if (loud < 0.01) return [];
@@ -96,7 +95,7 @@ export function pauses(peaks: ArrayLike<number>, step: number, longest = 0.9, ai
   const out: Range[] = [];
   let start = -1;
   for (let at = 0; at <= peaks.length; at++) {
-    if (at < peaks.length && peaks[at] < floor) {
+    if (at < peaks.length && peaks[at] < floor && !(other[at] >= 0.01)) {
       if (start < 0) start = at;
       continue;
     }
@@ -157,8 +156,9 @@ export const isAudio = (format: Edit["format"]): format is AudioFormat => format
 export const untouched = (edit: Edit, mode: Mode, resized: boolean): boolean =>
   !isAudio(edit.format) &&
   !resized &&
-  edit.from === 0 &&
-  !edit.cuts.length &&
+  kept(edit).length === 1 &&
+  kept(edit)[0][0] === 0 &&
+  kept(edit)[0][1] === edit.to &&
   !edit.size &&
   edit.quality !== "light" &&
   !(mode === "both" && edit.cam.on) &&

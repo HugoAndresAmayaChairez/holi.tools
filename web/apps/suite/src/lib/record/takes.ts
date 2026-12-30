@@ -55,6 +55,7 @@ async function run<T>(name: "takes" | "chunks", mode: IDBTransactionMode, work: 
 }
 
 export const list = async (): Promise<Take[]> => (await run<Take[]>("takes", "readonly", (store) => store.getAll())).sort((a, b) => b.created - a.created);
+export const get = (id: string) => run<Take | undefined>("takes", "readonly", (store) => store.get(id));
 export const put = (take: Take) => run<void>("takes", "readwrite", (store) => void store.put(take));
 
 const key = (id: string, part: Part) => `${id}.${part}`;
@@ -81,20 +82,23 @@ export async function readFile(name: string): Promise<File | null> {
   }
 }
 export async function dropFile(name: string): Promise<void> {
-  try {
-    await (await folder()).removeEntry(name);
-  } catch {
-    // It was not there, or the browser has no private folder.
+  // A worker that was just stopped can keep its file busy for a moment.
+  for (let tries = 0; tries < 4; tries++) {
+    try {
+      return await (await folder()).removeEntry(name);
+    } catch (error) {
+      if ((error as DOMException).name !== "NoModificationAllowedError") return;
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
   }
 }
-/** Exports are only a step on the way to the downloads folder. */
+/** Exports are only a step on the way to the downloads folder. A tab holds a lock on the ones it still needs. */
 export async function sweep(): Promise<void> {
   try {
+    const busy = await held();
     const all = (await folder()) as FileSystemDirectoryHandle & { values(): AsyncIterable<FileSystemHandle> };
     for await (const item of all.values()) {
-      if (!item.name.startsWith("out-")) continue;
-      const file = await (item as FileSystemFileHandle).getFile();
-      if (Date.now() - file.lastModified > 3600e3) await dropFile(item.name);
+      if (item.name.startsWith("out-") && !busy.has(item.name)) await dropFile(item.name);
     }
   } catch {
     // Nothing to sweep.
@@ -131,4 +135,16 @@ export function hold(id: string): () => void {
 export async function held(): Promise<Set<string>> {
   const all = (await navigator.locks?.query())?.held ?? [];
   return new Set(all.map(({ name }) => name?.replace(lock(""), "") ?? ""));
+}
+/** Only one tab at a time may open or delete a recording. Null when another one has it. */
+export async function claim(id: string): Promise<(() => void) | null> {
+  if (!navigator.locks) return () => {};
+  const once = () =>
+    new Promise<(() => void) | null>((got) => {
+      navigator.locks
+        .request(lock(`open-${id}`), { ifAvailable: true }, (mine) => (mine ? new Promise<void>((release) => got(release)) : got(null)))
+        .catch(() => got(null));
+    });
+  // This same tab may have let go of it a moment ago.
+  return (await once()) ?? (await new Promise((resolve) => setTimeout(resolve, 200)), await once());
 }

@@ -55,6 +55,10 @@ async function openMic(): Promise<MediaStream> {
   const ask = (deviceId?: string) => navigator.mediaDevices.getUserMedia({ audio: { ...(deviceId && { deviceId: { exact: deviceId } }), echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
   // A microphone that is no longer plugged in should not stop anyone.
   const opened = await ask(setup.micId).catch((error) => ((error as DOMException).name === "OverconstrainedError" || (error as DOMException).name === "NotFoundError") && setup.micId ? ask() : Promise.reject(error));
+  if (app.dataset.at === "edit") {
+    stopAll(opened);
+    throw new DOMException("", "AbortError");
+  }
   mic = opened;
   context ??= new AudioContext();
   void context.resume();
@@ -77,7 +81,7 @@ async function openCam(): Promise<MediaStream> {
   const big = setup.mode === "camera";
   const ask = (deviceId?: string) => navigator.mediaDevices.getUserMedia({ video: { ...(deviceId && { deviceId: { exact: deviceId } }), width: { ideal: big ? 1920 : 1280 }, height: { ideal: big ? 1080 : 720 }, frameRate: { ideal: 30 }, facingMode: "user" } });
   const opened = await ask(setup.camId).catch((error) => ((error as DOMException).name === "OverconstrainedError" || (error as DOMException).name === "NotFoundError") && setup.camId ? ask() : Promise.reject(error));
-  if (!withCam()) {
+  if (!withCam() || app.dataset.at === "edit") {
     // The person changed their mind while the browser was asking.
     stopAll(opened);
     throw new DOMException("", "AbortError");
@@ -107,7 +111,7 @@ async function tryMic() {
   try {
     await openMic();
   } catch (error) {
-    toast(why(error, "mic"));
+    if ((error as DOMException).name !== "AbortError") toast(why(error, "mic"));
   }
 }
 async function tryCam() {
@@ -269,6 +273,7 @@ async function begin() {
   busy = true;
   start.disabled = true;
   let screen: MediaStream | null = null;
+  let shared = !withScreen();
   try {
     if (withScreen()) {
       // This one goes first: the browser only allows it right after a click.
@@ -288,6 +293,7 @@ async function begin() {
         return;
       }
     }
+    shared = true;
     if (withMic())
       try {
         await openMic();
@@ -313,6 +319,8 @@ async function begin() {
     app.dataset.at = "setup";
     toast(t("No se pudo empezar a grabar. Revisa que haya espacio libre e intenta de nuevo."));
   } finally {
+    // It did not start: nothing should stay on.
+    if (shared && !live) rest();
     busy = false;
     start.disabled = false;
     draw();
@@ -350,8 +358,13 @@ async function roll(screen: MediaStream | null) {
   const [picture] = screen?.getVideoTracks() ?? [];
   picture?.addEventListener("ended", () => void end());
   // The camera or the microphone alone: nothing is left to record without them.
-  if (!screen) own[0].addEventListener("ended", () => void end());
-  else for (const track of own) track.addEventListener("ended", () => live && toast(track.kind === "audio" ? t("Se desconectó el micrófono. Seguimos grabando la pantalla.") : t("Se desconectó la cámara. Seguimos grabando la pantalla.")));
+  for (const track of own)
+    track.addEventListener("ended", () => {
+      if (!live || ending) return;
+      if (!screen && track === own[0]) void end();
+      else if (track.kind === "video") toast(t("Se desconectó la cámara. Seguimos grabando la pantalla."));
+      else toast(screen ? t("Se desconectó el micrófono. Seguimos grabando la pantalla.") : t("Se desconectó el micrófono. Seguimos grabando tu cámara, sin voz."));
+    });
 
   const size = () => `${picture?.getSettings().width}×${picture?.getSettings().height}`;
   const first = size();
@@ -496,4 +509,10 @@ export function toSetup(): void {
   app.dataset.at = "setup";
   draw();
 }
-export const recording = () => !!live;
+/** Also while getting ready: nothing else should open then. */
+export const recording = () => busy || !!live;
+/** Turn the microphone and the camera off. */
+export function rest(): void {
+  closeMic();
+  closeCam();
+}
