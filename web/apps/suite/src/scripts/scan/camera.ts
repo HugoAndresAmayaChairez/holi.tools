@@ -16,6 +16,11 @@ const helper = new Helper();
 let stream: MediaStream | null = null;
 let turn = 0;
 let taken = 0;
+/** The sheet in view and the last one taken, followed while it stays in view. */
+let current: Quad | null = null;
+let last: Quad | null = null;
+/** A photo taken by hand before the outline appeared counts for the outline that comes right after. */
+let blind = 0;
 let give: (file: File) => void = () => {};
 
 /** The largest distance between matching corners, as a part of the photo. */
@@ -35,6 +40,8 @@ function draw(quad: Quad | null) {
 
 async function shoot() {
   if (!video.videoWidth) return;
+  last = current;
+  blind = current ? 0 : performance.now();
   const canvas = document.createElement("canvas");
   canvas.width = video.videoWidth;
   canvas.height = video.videoHeight;
@@ -53,8 +60,9 @@ async function shoot() {
 
 async function watch(now: number) {
   let steady: { quad: Quad; since: number } | null = null;
-  let last: Quad | null = null;
   let lost = 0;
+  current = last = null;
+  blind = 0;
   while (now === turn) {
     await new Promise((resolve) => setTimeout(resolve, 110));
     if (now !== turn || video.readyState < 2) continue;
@@ -68,7 +76,7 @@ async function watch(now: number) {
       if (!quad) {
         steady = null;
         // One blurry frame is not a new sheet.
-        if (++lost > 4) last = null;
+        if (++lost > 4) current = last = null;
         hint.hidden = false;
         aim.classList.remove("hold");
         hint.textContent = t("Apunta a la hoja completa");
@@ -77,16 +85,17 @@ async function watch(now: number) {
       lost = 0;
       const time = performance.now();
       if (!steady || moved(steady.quad, quad) > 0.025) steady = { quad, since: time };
-      // The same sheet is not taken twice: it must move or leave first.
+      if (blind && time - blind < 2500) last = quad;
+      blind = 0;
+      // The same sheet is not taken twice. A shaky hand moves it little by little; a new sheet leaves or jumps.
       const fresh = !last || moved(last, quad) > 0.09;
+      if (!fresh) last = quad;
+      current = quad;
       const on = auto.getAttribute("aria-pressed") === "true";
       aim.classList.toggle("hold", on && fresh);
       hint.textContent = !fresh ? t("Lista. Pasa a la siguiente") : on ? t("No te muevas…") : "";
       hint.hidden = !hint.textContent;
-      if (on && fresh && time - steady.since > 1100) {
-        last = quad;
-        await shoot();
-      }
+      if (on && fresh && time - steady.since > 1100) await shoot();
     } catch (error) {
       if (now !== turn) return;
       console.error(error);
