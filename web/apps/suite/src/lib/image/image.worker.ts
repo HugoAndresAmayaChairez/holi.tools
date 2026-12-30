@@ -80,8 +80,8 @@ async function run({ id, file, edit, settings, before, mask, mark }: Job): Promi
     const found = await underWeight(settings.weight * 1000, async (quality, scale) => {
       if (scale === 1) return encode(pixels, format, quality);
       const limits = { width: Math.max(1, Math.round(canvas.width * scale)), height: Math.max(1, Math.round(canvas.height * scale)) };
-      return encode(read(render(base, { ...edit, size: edit.size && limits }, limits, solid, mark)), format, quality);
-    });
+      return encode(read(render(base, edit, limits, solid, mark)), format, quality);
+    }, !edit.size);
     made = { blob: found.made, quality: found.quality, fits: found.fits };
     size = { width: Math.round(canvas.width * found.scale), height: Math.round(canvas.height * found.scale) };
   } else {

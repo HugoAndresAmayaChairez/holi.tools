@@ -276,19 +276,24 @@ function draw() {
   shows.set(view);
   const main = $<HTMLButtonElement>("#export");
   const other = $<HTMLButtonElement>("#other");
-  main.disabled = !open || (view === "sheet" && !most);
+  const wrong = badSize();
+  main.disabled = !open || busy > 0 || wrong || (view === "sheet" && !most);
   other.disabled = main.disabled;
   other.hidden = view === "photo" ? !open : false;
   other.textContent = view === "photo" ? t("Ver hoja") : "JPG";
   other.title = view === "photo" ? "" : t("Para el laboratorio de fotos");
   if (!main.dataset.state) $("span", main).textContent = view === "photo" ? t("Descargar foto") : t("Descargar hoja");
   $("#save-note").textContent = !open ? t("Tu foto no se sube: todo pasa en tu equipo.")
+    : wrong ? t("Escribe un ancho y un alto de 10 a 200 mm.")
     : view === "sheet" ? t("PDF para imprimir en casa: elige tamaño real o 100 %. JPG para llevar a un laboratorio.") : savedAs();
   if (!open) return;
   if (view === "photo") drawPhoto();
   else if (most) paintSheet($<HTMLCanvasElement>("#sheet"), 150);
   drawChecks();
 }
+const ownInput = (key: "width" | "height") => $<HTMLInputElement>(`#own-${key}`);
+const goodSide = (input: HTMLInputElement) => Number(input.value) >= 10 && Number(input.value) <= 200;
+const badSize = () => doc.id === "own" && !(goodSide(ownInput("width")) && goodSide(ownInput("height")));
 function savedAs(): string {
   const { width, height, dpi } = pixelsOf(doc, pose);
   return doc.file ? t("JPG de {0} × {1} px y menos de {2} KB, listo para subir.", width, height, doc.file.kb) : t("JPG de {0} × {1} px a {2} ppp.", width, height, dpi);
@@ -406,12 +411,13 @@ $("#shine").addEventListener("input", (event) => {
   draw();
 });
 for (const key of ["width", "height"] as const) {
-  const input = $<HTMLInputElement>(`#own-${key}`);
+  const input = ownInput(key);
   input.value = String(docs.find((item) => item.id === "own")![key]);
   input.addEventListener("input", () => {
-    const value = Number(input.value);
-    if (!(value >= 10 && value <= 200)) return;
-    docs.find((item) => item.id === "own")![key] = value;
+    const good = goodSide(input);
+    input.setAttribute("aria-invalid", String(!good));
+    if (!good) return draw();
+    docs.find((item) => item.id === "own")![key] = Number(input.value);
     choose("own");
   });
 }
@@ -458,36 +464,60 @@ addEventListener("resize", () => person && draw());
 /* ---------- saving ---------- */
 const pixels = (canvas: HTMLCanvasElement) => canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height);
 const stamped = async (blob: Blob, dpi: number) => new Blob([stampDpi(new Uint8Array(await blob.arrayBuffer()), dpi) as BlobPart], { type: "image/jpeg" });
-async function onePhoto(): Promise<Blob> {
+async function onePhoto(upload: boolean): Promise<Blob> {
   const { width, height, dpi } = pixelsOf(doc, pose);
   const canvas = document.createElement("canvas");
   paint(canvas, width, height);
-  if (!doc.file) return stamped(await encode(pixels(canvas), "jpg", 95), dpi);
-  // The office sets the size in pixels, so only the quality may go down.
-  const whole = pixels(canvas);
-  const { made } = await underWeight((doc.file.kb - 5) * 1000, (quality) => encode(whole, "jpg", quality));
-  return stamped(made, dpi);
+  const rules = doc.file;
+  if (!rules || !upload) return stamped(await encode(pixels(canvas), "jpg", 95), dpi);
+  // Quality goes down first, then the size, but never below what the office accepts.
+  const sideAt = (scale: number) => Math.max(rules.least, Math.round(width * scale));
+  const { made, scale, fits } = await underWeight((rules.kb - 5) * 1000, (quality, scale) => {
+    const side = sideAt(scale);
+    if (side === width) return encode(pixels(canvas), "jpg", quality);
+    const less = document.createElement("canvas");
+    less.width = side;
+    less.height = Math.round((side * height) / width);
+    const pen = less.getContext("2d")!;
+    pen.imageSmoothingQuality = "high";
+    pen.drawImage(canvas, 0, 0, less.width, less.height);
+    return encode(pixels(less), "jpg", quality);
+  });
+  if (!fits) {
+    toast(t("Esta foto no baja de {0} KB, que es lo que pide el trámite. Prueba con otra de fondo más liso.", rules.kb));
+    throw new Error("Too heavy");
+  }
+  const side = sideAt(scale);
+  if (side !== width) toast(t("Salió de {0} × {1} px para no pasar de {2} KB.", side, Math.round((side * height) / width), rules.kb));
+  return stamped(made, Math.round((dpi * side) / width));
 }
 const title = () => `${t("foto")}-${doc.id}`;
 const main = $<HTMLButtonElement>("#export");
-main.addEventListener("click", () => void work(main, t("Listo"), async () => {
-  if (view === "photo") return saveFile(`${title()}.jpg`, await onePhoto());
-  const { PDFDocument, rgb } = await import("pdf-lib");
+main.addEventListener("click", () => !busy && !badSize() && void work(main, t("Listo"), async () => {
+  const name = title();
+  if (view === "photo") return saveFile(`${name}.jpg`, await onePhoto(true));
+  // All taken now: the person may choose something else while the file is made.
   const plan = planNow();
+  const { width: wide, height: tall, name: called } = doc;
+  const size = sizeOf(doc);
+  const where = paper.id;
+  const lines = cuts;
+  const jpg = await onePhoto(false);
+  const { PDFDocument, rgb } = await import("pdf-lib");
   const point = 72 / 25.4;
   const file = await PDFDocument.create();
-  file.setTitle(`${doc.name}, ${sizeOf(doc)}`);
+  file.setTitle(`${called}, ${size}`);
   file.setCreator("holi.tools");
   const page = file.addPage([plan.width * point, plan.height * point]);
-  const one = await file.embedJpg(await (await onePhoto()).arrayBuffer());
+  const one = await file.embedJpg(await jpg.arrayBuffer());
   for (const { x, y } of plan.spots) {
-    const box = { x: x * point, y: (plan.height - y - doc.height) * point, width: doc.width * point, height: doc.height * point };
+    const box = { x: x * point, y: (plan.height - y - tall) * point, width: wide * point, height: tall * point };
     page.drawImage(one, box);
-    if (cuts) page.drawRectangle({ ...box, borderWidth: 0.4, borderColor: rgb(0.66, 0.65, 0.71) });
+    if (lines) page.drawRectangle({ ...box, borderWidth: 0.4, borderColor: rgb(0.66, 0.65, 0.71) });
   }
   // Ask the print window not to shrink the page.
   file.catalog.getOrCreateViewerPreferences().setPrintScaling("None" as never);
-  await saveFile(`${title()}-${paper.id}.pdf`, new Blob([(await file.save()) as BlobPart], { type: "application/pdf" }));
+  await saveFile(`${name}-${where}.pdf`, new Blob([(await file.save()) as BlobPart], { type: "application/pdf" }));
 }));
 main.addEventListener("settled", draw);
 $("#other").addEventListener("click", async () => {

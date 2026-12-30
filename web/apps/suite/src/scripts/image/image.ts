@@ -1,8 +1,8 @@
-import { LOCALE, t } from "../../lib/i18n";
+import { count, LOCALE, t } from "../../lib/i18n";
 import type { Done, Job, Reply } from "../../lib/image/image.worker";
 import { askPhoto } from "../../lib/image/ask";
 import { drawCovers, drawPhoto } from "../../lib/image/draw";
-import { coverOf } from "../../lib/image/faces";
+import { coverOf, hides } from "../../lib/image/faces";
 import { NO_MARK, textArt, type Mark } from "../../lib/image/mark";
 import { painted, type Mask } from "../../lib/image/matte";
 import {
@@ -100,20 +100,38 @@ const signOf = (id: string) => {
 let art: { sign: string; bitmap: ImageBitmap; mark: Mark } | null = null;
 let logo: { id: string; name: string; bitmap: ImageBitmap } | null = null;
 let artAsked = "";
-/** Draw the mark once for every photo. Until it is ready, photos keep the one before. */
+/** Draw the mark once for every photo. Until it is ready, no photo counts as finished. */
+const artSign = () => {
+  const { mark } = state;
+  const drawn = mark.kind === "text" && mark.text.trim() ? `text ${mark.text.trim()} ${mark.color}` : mark.kind === "logo" && logo ? `logo ${logo.id}` : "";
+  return drawn && JSON.stringify([drawn, mark.tile, mark.tile ? 0 : mark.place, mark.size, mark.strength]);
+};
+const artLate = () => artSign() !== (art?.sign ?? "");
 async function makeArt() {
   const { mark } = state;
-  const drawn = mark.kind === "text" ? `text ${mark.text.trim()} ${mark.color}` : mark.kind === "logo" && logo ? `logo ${logo.id}` : "";
-  const sign = drawn && JSON.stringify([drawn, mark.tile, mark.tile ? 0 : mark.place, mark.size, mark.strength]);
+  const sign = artSign();
   if (sign === (art?.sign ?? "")) {
     artAsked = sign;
     return;
   }
   if (sign === artAsked) return;
   artAsked = sign;
-  const bitmap = mark.kind === "text" ? await textArt(mark.text, mark.color) : mark.kind === "logo" ? (logo?.bitmap ?? null) : null;
+  let bitmap: ImageBitmap | null = null;
+  try {
+    if (sign) bitmap = mark.kind === "text" ? await textArt(mark.text, mark.color) : (logo?.bitmap ?? null);
+  } catch (error) {
+    console.error(error);
+  }
   if (artAsked !== sign) return;
+  if (sign && !bitmap) {
+    artAsked = "";
+    art = null;
+    toast(t("No se pudo preparar la marca de agua."));
+    return setMark({ kind: "none" });
+  }
+  const old = art?.bitmap;
   art = bitmap && { sign, bitmap, mark };
+  if (old && old !== bitmap && old !== logo?.bitmap) old.close();
   update();
 }
 
@@ -166,7 +184,7 @@ function needs(id: string): boolean {
   if (!photo) return false;
   const sign = signOf(id);
   if (photo.failed && (photo.failed.error === "open" || photo.failed.sign === sign)) return false;
-  if (lanes.some((lane) => lane.job?.id === id) || lacksMask(id)) return false;
+  if (lanes.some((lane) => lane.job?.id === id) || lacksMask(id) || artLate()) return false;
   return photo.result?.sign !== sign || (id === picked && photo.before?.sign !== shapeSign(id));
 }
 function pump() {
@@ -291,7 +309,10 @@ function rowOf(id: string): HTMLElement {
   rows.set(id, row);
   return row;
 }
-const current = (photo: Photo) => (photo.result?.sign === signOf(photo.id) ? photo.result : undefined);
+const current = (photo: Photo) => (photo.result?.sign === signOf(photo.id) && !artLate() ? photo.result : undefined);
+/** The photo where faces are being looked for: what it has now may show a face that is about to be covered. */
+let searched = "";
+const settled = (photo: Photo) => !!current(photo) && searched !== photo.id;
 
 /** "−92 %" for the narrow list; the footer says it in words. */
 function short(before: number, after: number): string {
@@ -513,7 +534,7 @@ function drawPanel() {
     const size = live ? outputOf(photo.source, { ...editOf(picked), crop: live }, settings).size : (made?.size ?? outputOf(photo.source, editOf(picked), settings).size);
     const exact = editOf(picked).size;
     const small = exact && outputOf(photo.source, { ...editOf(picked), size: undefined }, { width: 0, height: 0 }).size.width < exact.width * 0.9;
-    note.textContent = [t("Esta sale de {0} × {1} px.", size.width, size.height), made && !made.fits && t("No se pudo bajar más."), small && t("El recorte es más chico, así que se agrandó y puede verse borrosa.")].filter(Boolean).join(" ");
+    note.textContent = [t("Esta sale de {0} × {1} px.", size.width, size.height), made && !made.fits && (exact ? t("Con esta medida no baja a {0}. Prueba con WebP o quita la medida fija.", bytes(settings.weight * 1000)) : t("No se pudo bajar más.")), small && t("El recorte es más chico, así que se agrandó y puede verse borrosa.")].filter(Boolean).join(" ");
   } else note.textContent = t("Conserva la proporción y nunca agranda una foto.");
   const ratio = editOf(picked).ratio;
   $("#ratios").querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed", String(button.value === ratio)));
@@ -568,12 +589,13 @@ function pickColor(name: "cut" | "mark", color?: string) {
 }
 
 function ready(): Photo[] {
-  return state.order.map((id) => photos.get(id)!).filter((photo) => current(photo));
+  return state.order.map((id) => photos.get(id)!).filter(settled);
 }
+const failed = () => state.order.filter((id) => { const photo = photos.get(id)!; return photo.failed && !current(photo); }).length;
 function drawFoot() {
   const total = state.order.length;
   const done = ready();
-  const bad = state.order.filter((id) => { const photo = photos.get(id)!; return photo.failed && !current(photo); }).length;
+  const bad = failed();
   const waiting = total - done.length - bad;
   $("#count").textContent = total ? String(total) : "";
   $<HTMLButtonElement>("#empty").disabled = !total;
@@ -591,7 +613,7 @@ function drawFoot() {
   const one = $<HTMLButtonElement>("#one");
   const photo = photos.get(picked);
   one.hidden = total < 2;
-  one.disabled = !photo || !current(photo);
+  one.disabled = !photo || !settled(photo);
 }
 function draw() {
   drawList();
@@ -835,12 +857,14 @@ facesButton.addEventListener("click", async () => {
   if (!photo || facesButton.disabled) return;
   facesButton.disabled = true;
   facesButton.textContent = t("Buscando…");
+  searched = photo.id;
+  drawFoot();
   try {
     const faces = await findFaces(photo.file);
     const edit = editOf(photo.id);
     // Searching twice must not cover the same face again.
     const old = edit.covers ?? [];
-    const fresh = faces.map(coverOf).filter((face) => !old.some((cover) => Math.abs(cover.x - face.x) + Math.abs(cover.y - face.y) < face.width / 2));
+    const fresh = faces.filter((face) => !old.some((cover) => hides(cover, face))).map(coverOf);
     if (!faces.length) toast(t("No encontramos caras. Dibuja un cuadro sobre la que quieras tapar."));
     else if (!fresh.length) toast(t("Las caras que encontramos ya están tapadas"));
     else {
@@ -850,6 +874,8 @@ facesButton.addEventListener("click", async () => {
   } catch (error) {
     toast(whyOf(error) === "net" ? t("No se pudo descargar el buscador de caras. Revisa tu conexión.") : t("No se pudieron buscar caras en esta foto."));
   }
+  searched = "";
+  drawFoot();
   facesButton.disabled = false;
   facesButton.textContent = t("Buscar caras");
 });
@@ -939,21 +965,23 @@ $("#mark-logo").addEventListener("change", async (event) => {
   const file = input.files?.[0];
   input.value = "";
   if (!file) return;
+  const url = URL.createObjectURL(file);
   try {
     // The page draws an SVG at any size; other files open as photos.
     const image = new Image();
-    image.src = URL.createObjectURL(file);
+    image.src = url;
     await image.decode();
     const scale = file.type.includes("svg") ? 1200 / Math.max(image.naturalWidth || 1, image.naturalHeight || 1) : Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round((image.naturalWidth || 1) * scale));
     canvas.height = Math.max(1, Math.round((image.naturalHeight || 1) * scale));
     canvas.getContext("2d")!.drawImage(image, 0, 0, canvas.width, canvas.height);
-    URL.revokeObjectURL(image.src);
     logo = { id: crypto.randomUUID(), name: file.name, bitmap: await createImageBitmap(canvas) };
     update();
   } catch {
     toast(t("No se pudo abrir ese logo. Prueba con PNG, JPG o SVG."));
+  } finally {
+    URL.revokeObjectURL(url);
   }
 });
 $("#mark-place").addEventListener("click", (event) => {
@@ -981,13 +1009,18 @@ startWith((what) => {
 async function save(all: Photo[]) {
   const named = names(all.map((photo) => ({ name: photo.file.name, format: photo.result!.format })));
   await saveAll(all.map((photo, at) => ({ name: named[at], blob: photo.result!.blob })), `${t("fotos")}.zip`);
+  const heavy = all.filter((photo) => !photo.result!.fits).length;
+  if (heavy) toast(count(heavy, "{0} foto pasa del límite de peso", "{0} fotos pasan del límite de peso"));
 }
 const button = $<HTMLButtonElement>("#export");
-button.addEventListener("click", () => void work(button, t("Listo"), () => save(ready())));
+button.addEventListener("click", () => {
+  const all = ready();
+  if (all.length && all.length + failed() === state.order.length) void work(button, t("Listo"), () => save(all));
+});
 button.addEventListener("settled", draw);
 $("#one").addEventListener("click", async () => {
   const photo = photos.get(picked);
-  if (!photo || !current(photo)) return;
+  if (!photo || !settled(photo)) return;
   try {
     await save([photo]);
   } catch (error) {
