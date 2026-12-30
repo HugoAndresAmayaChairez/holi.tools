@@ -1,6 +1,6 @@
 # holi-suite
 
-La web nueva de holi.tools, en un solo origen: portada y Holi QR (crear, mis códigos, lote y leer). Etapa 1, sin publicar.
+La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, Scan, Grabar, Drop y Metadata.
 
 - Todo corre en el navegador. Los códigos guardados viven en IndexedDB (`holi-qr`) y se respaldan en un JSON.
 - `src/lib/qr/scene.ts` describe el dibujo una sola vez. La vista previa, los cinco formatos y la revisión salen de ahí.
@@ -51,7 +51,19 @@ La web nueva de holi.tools, en un solo origen: portada y Holi QR (crear, mis có
 - `src/lib/i18n/en.ts` es el catálogo: el texto en español es la clave. En scripts y workers se usa `t("…")`; en páginas, `say(lang)`. TypeScript avisa si falta una traducción. Un worker recibe el idioma en su `name`.
 - `src/lib/site.ts` lista cada página con su dirección, título y descripción por idioma. De ahí salen menús, canonical, hreflang, sitemap y `llms.txt`. Inglés en `/`, español en `/es/`.
 - Las pantallas están en `src/views/` y las rutas de `src/pages/` solo eligen idioma.
-- Para una herramienta nueva: una entrada en `site.ts`, otra en `tools.ts`, su vista y sus dos rutas.
+- Para una herramienta nueva: una entrada en `site.ts`, otra en `tools.ts`, su vista, sus dos rutas y al menos una tarea.
+
+## Herramientas y tareas
+
+Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el nombre de un programa.
+
+- Una función nueva es una **tarea** (una línea en `src/lib/tasks.ts` y su nombre en inglés en `i18n/tasks.ts`) si trabaja con lo mismo que una herramienta que ya existe: un PDF, una foto, un video, un código. Con eso aparece en la portada, el menú, la búsqueda y `/todo/`.
+- Es una **herramienta** nueva solo si trabaja con otro tipo de cosa o necesita otra pantalla.
+- `start` va después de `#` en la dirección y deja la página lista: cada pantalla lo lee con `startWith` (`src/scripts/start.ts`).
+- `files` dice con qué archivos sirve la tarea. Al soltar un archivo en la portada solo se ofrecen esas.
+- El archivo viaja a la herramienta por IndexedDB (`src/lib/pass.ts`) y se borra al llegar. `takeFiles` ya lo recibe; una pantalla que no lo use debe llamar a `receive`.
+- `top` pone la tarea entre los atajos de la portada. Que no pasen de diez.
+- `tasks.test.ts` prueba búsquedas reales: agrega una por cada tarea nueva.
 - `src/lib/news.ts` es el registro de versiones; la primera debe coincidir con `package.json`.
 - `public/_headers` y `_redirects` son para Cloudflare. `public/sw.js` retira el service worker de la web anterior.
 - HEIC: `src/lib/image/open.ts` usa el lector del navegador y, si no puede, libheif (1.5 MB, solo al abrir una).
