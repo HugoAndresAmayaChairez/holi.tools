@@ -1,10 +1,11 @@
+import { emptyPage } from "@holi/qr-live";
 import { describe, expect, it } from "vitest";
 import { matches, TOOLS } from "../tools";
 import { fileName } from "../files";
 import { grid, parseRows } from "./batch";
-import { KINDS, kindOf, link, suggestName } from "./content";
+import { isWeb, KINDS, kindOf, link, suggestName } from "./content";
 import { contrast, DEFAULT_DESIGN, levelOf, readDesign } from "./design";
-import { fromBackup } from "./library";
+import { create, fromBackup, fromLink, lookOf, textOf, toBackup } from "./library";
 import { codeScene, posterScene, toSvg, wrap } from "./scene";
 
 const build = (kind: string, data: Record<string, string>) => kindOf(kind).build(data);
@@ -121,5 +122,29 @@ describe("files and tools", () => {
   it("finds tools without accents", () => {
     expect(TOOLS.filter((tool) => matches(tool, "código")).map((tool) => tool.id)).toEqual(["qr"]);
     expect(TOOLS.filter((tool) => matches(tool, "zzz"))).toEqual([]);
+  });
+});
+
+describe("editable codes", () => {
+  const answer = { id: "BCDFGHJ", state: "on" as const, target: "https://ejemplo.com/", page: null, rules: {}, created: 1, updated: 2, total: 7 };
+  const code = create({ name: "Menú", folder: "Local", kind: "url", data: { url: "ejemplo.com" }, design: DEFAULT_DESIGN });
+
+  it("only offers them for kinds that open a web page", () => {
+    expect(KINDS.filter(isWeb).map((kind) => kind.id)).toEqual(["url", "whatsapp", "place", "instagram", "tiktok", "facebook", "youtube", "app", "review"]);
+  });
+  it("draws the short link, not where it goes", () => {
+    const live = fromLink({ ...answer, look: lookOf(code) }, code);
+    expect(textOf(live)).toMatch(/\/BCDFGHJ$/);
+    expect(textOf(code)).toBe("https://ejemplo.com");
+    expect([live.id, live.name, live.folder, live.live?.total]).toEqual([code.id, "Menú", "Local", 7]);
+  });
+  it("rebuilds a code on another device even without its design", () => {
+    const live = fromLink({ ...answer, look: { kind: "nada" } });
+    expect([live.kind, live.data.url, live.id]).toEqual(["url", "https://ejemplo.com/", "live-BCDFGHJ"]);
+  });
+  it("survives a backup", async () => {
+    const page = { ...fromLink({ ...answer, target: null, look: {}, page: emptyPage("menu", "es") }) };
+    const [back] = fromBackup(await toBackup([page]).text());
+    expect(back).toEqual(page);
   });
 });

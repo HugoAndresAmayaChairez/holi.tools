@@ -1,10 +1,9 @@
 import type { APIRoute } from "astro";
-import { LANGS, pathOf, PAGES, type PageId } from "../lib/site";
+import { LANGS, PAGE_IDS, pathOf } from "../lib/site";
 
 export const GET: APIRoute = ({ site }) => {
   const full = (path: string) => new URL(path, site).href;
-  const pages = Object.keys(PAGES) as PageId[];
-  const entries = pages.flatMap((page) => {
+  const entries = PAGE_IDS.flatMap((page) => {
     const others = [...LANGS.map(({ id }) => [id, pathOf(page, id)]), ["x-default", pathOf(page, "en")]]
       .map(([lang, path]) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${full(path)}"/>`)
       .join("");

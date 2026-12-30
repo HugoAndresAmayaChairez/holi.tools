@@ -1,5 +1,6 @@
 import { count, LOCALE, t } from "../../lib/i18n";
-import { KINDS, kindOf, suggestName, type Data, type Field } from "../../lib/qr/content";
+import { readTarget } from "@holi/qr-live";
+import { isWeb, KINDS, kindOf, suggestName, type Data, type Field } from "../../lib/qr/content";
 import {
   BALLS,
   BODIES,
@@ -22,11 +23,15 @@ import {
 import { loadEngine, makePaths, outline, samples, sceneOf, signOf } from "../../lib/qr/engine";
 import { exportScene, FORMATS, toBlob, type Format } from "../../lib/qr/export";
 import * as library from "../../lib/qr/library";
+import type { Saved } from "../../lib/qr/library";
+import { changeLink, createLink, explain, isKept, linkOf } from "../../lib/qr/live";
 import { readScene } from "../../lib/qr/reader";
 import { toSvg, type Scene } from "../../lib/qr/scene";
 import { DRAFT_KEY, FONT_URL, OPEN_KEY } from "../../lib/qr/tabs";
 import { fileName, saveFile } from "../../lib/files";
+import { LIVE } from "../../lib/site";
 import { $, bindSeg, drawing, el, History, line, store, toast, work } from "../ui";
+import { openKey } from "./key";
 
 interface Draft {
   kind: string;
@@ -34,6 +39,8 @@ interface Draft {
   design: Design;
   /** Empty until someone writes one; the kind proposes its own. */
   title: string;
+  /** Goes through a link of ours, so its content can change after printing. */
+  live: boolean;
 }
 type Look = { view: "code" | "sign"; format: Format; pixels: number };
 
@@ -44,9 +51,10 @@ let draft: Draft = {
   data: stored?.data && typeof stored.data === "object" ? stored.data : { url: "https://holi.tools", sec: "WPA" },
   design: stored?.design ? readDesign(stored.design) : { ...DEFAULT_DESIGN },
   title: typeof stored?.title === "string" ? stored.title : "",
+  live: LIVE && stored?.live === true,
 };
 /** Library entry being edited, if any. */
-let openId = stored?.id ?? "";
+let opened: Saved | undefined;
 const look: Look = { view: "code", format: "png", pixels: 1024, ...store.read<Partial<Look>>("holi.qr.look") };
 if (!FORMATS.includes(look.format)) look.format = "png";
 let allKinds = KINDS.findIndex((kind) => kind.id === draft.kind) >= SHOWN;
@@ -68,7 +76,11 @@ function put(change: Partial<Draft>, key = "", beat = false) {
 const style = (change: Partial<Design>, key = "", beat = false) =>
   put({ design: { ...draft.design, ...change } }, key, beat);
 
-const text = () => kindOf(draft.kind).build(draft.data);
+/** What people reach in the end. */
+const content = () => kindOf(draft.kind).build(draft.data);
+const isLive = () => !!opened?.live || (draft.live && isWeb(kindOf(draft.kind)));
+/** What the drawing says. */
+const text = () => (isLive() ? linkOf(opened?.live?.id ?? "") : content());
 const title = () => draft.title.trim() || kindOf(draft.kind).title;
 const scene = (): Scene =>
   look.view === "sign" ? signOf(text(), draft.design, title()) : sceneOf(text(), draft.design);
@@ -133,6 +145,10 @@ function control(field: Field): HTMLElement {
 /** Rebuild the parts whose controls change with the kind of content. */
 function build() {
   const kind = kindOf(draft.kind);
+  const page = opened?.live?.page;
+  $("#page-of").hidden = !page;
+  for (const part of ["#kinds-of", "#fields", "#mode-of"]) document.querySelector<HTMLElement>(part)?.toggleAttribute("hidden", !!page);
+  $("#page-name").textContent = page ? t("Este código abre tu página «{0}».", page.title) : "";
   $("#kinds").replaceChildren(
     ...(allKinds ? KINDS : KINDS.slice(0, SHOWN)).map((item) =>
       el(
@@ -205,8 +221,11 @@ function render(beat = false) {
   if (!live) return;
   const { design } = draft;
   const kind = kindOf(draft.kind);
-  const content = text();
-  const fits = !!makePaths(content, design);
+  const live = isLive();
+  const code = text();
+  const goal = content();
+  const ready = live ? !!opened?.live?.page || !!readTarget(goal) : !!goal;
+  const fits = ready && !!makePaths(code, design);
   const art = $("#art");
   art.innerHTML = toSvg(scene());
   const picture = art.firstElementChild as SVGSVGElement;
@@ -255,7 +274,10 @@ function render(beat = false) {
   type("#sign-title", draft.title);
   $<HTMLInputElement>("#sign-title").placeholder = kind.title;
 
-  check("content", fits ? "ok" : "bad", fits ? kind.help : content ? t("El contenido es demasiado largo para un código") : t("Falta el contenido"));
+  const lacks = !goal ? t("Falta el contenido") : live ? t("Escribe una dirección web completa, como https://ejemplo.com") : t("El contenido es demasiado largo para un código");
+  check("content", fits ? "ok" : "bad", fits ? (opened?.live?.page ? t("Al escanearlo se abre tu página.") : kind.help) : lacks);
+  if (LIVE) mode(live);
+  $("#unsaved").hidden = !live || !fits || !!opened?.live;
   const { ratio, dark } = contrast(design);
   const round = ratio.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
   check(
@@ -268,11 +290,25 @@ function render(beat = false) {
   const { missing } = outline(words);
   if (missing) check("letters", "bad", t("Esta letra no se puede dibujar en el marco: {0}", missing));
   else checks.letters = null;
-  verify(fits ? content : "");
+  verify(fits ? code : "");
   exportLabel(fits);
-  $("#save").textContent = openId ? t("Guardar cambios") : t("Guardar");
+  $("#save").textContent = opened ? t("Guardar cambios") : t("Guardar");
   $<HTMLButtonElement>("#save").disabled = !fits;
-  store.write(DRAFT_KEY, { ...draft, id: openId });
+  store.write(DRAFT_KEY, { ...draft, id: opened?.id ?? "" });
+}
+
+/** Say what kind of code it is and what that means for whoever prints it. */
+function mode(live: boolean) {
+  segs.mode?.set(live ? "live" : "fixed");
+  $("#mode-note").textContent = opened?.live
+    ? t("Cambia el contenido y guarda. El código impreso no cambia.")
+    : live
+      ? t("Podrás cambiar a dónde lleva después de imprimirlo y ver cuántas veces se abre. Necesita que Holi esté en línea.")
+      : isWeb(kindOf(draft.kind))
+        ? t("El contenido va dentro del código. Funciona siempre, aunque Holi no exista, y no se puede cambiar.")
+        : draft.kind === "vcard"
+          ? t("El contacto va dentro del código. Si lo quieres editar después, haz una tarjeta en Páginas.")
+          : t("Este tipo va dentro del código, así que siempre es fijo.");
 }
 
 /** Put a value in a box without moving the cursor of someone typing in it. */
@@ -329,24 +365,47 @@ async function useLogo(file: File | undefined) {
   }
 }
 
-async function save() {
+/** Keep the code, here and on the server when it can be edited. Throws when it could not. */
+async function keep(): Promise<{ code: Saved; known: boolean }> {
   const kind = kindOf(draft.kind);
+  // Its name or folder may have changed in another tab.
+  const known = opened && ((await library.get(opened.id)) ?? opened);
+  const body = { kind: draft.kind, data: draft.data, design: draft.design };
+  let code: Saved = known
+    ? { ...known, ...body, updated: Date.now() }
+    : library.create({ ...body, name: suggestName(kind, draft.data), folder: "" });
+  if (isLive()) {
+    const change = { look: library.lookOf(code), ...(!known?.live?.page && { target: content() }) };
+    code = library.fromLink(known?.live ? await changeLink(known.live.id, change) : await createLink(change), code);
+    // From here on the address exists, so it stays on screen even if this browser cannot keep it.
+    opened = code;
+  }
+  await library.put(code);
+  opened = code;
+  render();
+  return { code, known: !!known };
+}
+
+let saving = false;
+async function save() {
+  if (saving) return;
+  saving = true;
+  const live = isLive();
   try {
-    const known = openId ? await library.get(openId) : undefined;
-    const body = { kind: draft.kind, data: draft.data, design: draft.design };
-    const code = known
-      ? { ...known, ...body, updated: Date.now() }
-      : library.create({ ...body, name: suggestName(kind, draft.data), folder: "" });
-    await library.put(code);
-    openId = code.id;
-    render();
+    const { code, known } = await keep();
+    if (live && !isKept()) {
+      toast(t("Guardado como «{0}»", code.name));
+      return openKey(true);
+    }
     toast(known ? t("Cambios guardados") : t("Guardado como «{0}»", code.name), {
       name: t("Ver mis códigos"),
       run: () => $<HTMLAnchorElement>('.tabs [data-page="codes"]').click(),
     });
   } catch (error) {
     console.error(error);
-    toast(t("Este navegador no permite guardar. Puedes exportar el archivo."));
+    toast(live ? explain(error) : t("Este navegador no permite guardar. Puedes exportar el archivo."));
+  } finally {
+    saving = false;
   }
 }
 
@@ -357,6 +416,14 @@ function setZoom(value: number) {
 }
 
 const segs = {
+  mode: LIVE
+    ? bindSeg("mode", (value) => {
+        if (opened?.live) toast(t("Este código ya es editable. Para tener uno fijo, crea otro."));
+        else if (!isWeb(kindOf(draft.kind))) render();
+        else put({ live: value === "live" }, "", true);
+        render();
+      })
+    : null,
   view: bindSeg("view", (value) => {
     look.view = value as Look["view"];
     store.write("holi.qr.look", look);
@@ -384,14 +451,14 @@ async function start() {
   build();
   await loadEngine(FONT_URL);
   const wanted = sessionStorage.getItem(OPEN_KEY);
+  const fetchCode = (id: string) => library.get(id).catch(() => undefined);
   if (wanted !== null) {
     sessionStorage.removeItem(OPEN_KEY);
-    const code = wanted ? await library.get(wanted).catch(() => undefined) : undefined;
-    openId = code?.id ?? "";
-    if (code) {
-      draft = { ...draft, kind: code.kind, data: code.data, design: readDesign(code.design) };
+    opened = wanted ? await fetchCode(wanted) : undefined;
+    if (opened) {
+      draft = { ...draft, kind: opened.kind, data: opened.data, design: readDesign(opened.design), live: !!opened.live };
     } else draft = { ...draft, data: { sec: "WPA" } };
-  } else if (openId && !(await library.get(openId).catch(() => undefined))) openId = "";
+  } else if (stored?.id) opened = await fetchCode(stored.id);
   history.reset(draft);
   allKinds ||= KINDS.findIndex((kind) => kind.id === draft.kind) >= SHOWN;
 
@@ -459,12 +526,22 @@ async function start() {
     store.write("holi.qr.look", look);
   });
   $("#save").addEventListener("click", () => void save());
+  $("#edit-page").addEventListener("click", () => sessionStorage.setItem(OPEN_KEY, opened?.id ?? ""));
   const button = $<HTMLButtonElement>("#export");
   button.addEventListener("click", () => {
     const name = fileName(suggestName(kindOf(draft.kind), draft.data));
-    void work(button, t("Listo"), async () =>
-      saveFile(`${name}.${look.format}`, await exportScene(scene(), look.format, Number(pixels.value), name)),
-    );
+    const live = isLive();
+    void work(button, t("Listo"), async () => {
+      if (live) {
+        // Nobody should print an address that does not exist yet.
+        await keep().catch((error) => {
+          toast(explain(error));
+          if (!opened?.live) throw error;
+        });
+      }
+      await saveFile(`${name}.${look.format}`, await exportScene(scene(), look.format, Number(pixels.value), name));
+      if (live && !isKept()) openKey(true);
+    });
   });
   button.addEventListener("settled", () => exportLabel(!button.disabled));
   segs.view.set(look.view);

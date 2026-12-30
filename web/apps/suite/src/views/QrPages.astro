@@ -1,0 +1,65 @@
+---
+import { THEMES } from "@holi/qr-live";
+import { say, type Lang, type Text } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import { pathOf } from "../lib/site";
+import "../styles/work.css";
+import "../styles/qr.css";
+import "../styles/live.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+const names: Record<string, Text> = { sun: "Sol", paper: "Papel", night: "Noche", violet: "Violeta", rose: "Rosa" };
+---
+
+<Base lang={lang} page="pages">
+  <div class="app" style="grid-template-columns:380px minmax(0,1fr) 320px" id="shell">
+    <ToolBar lang={lang} tool="qr" page="pages" history />
+    <aside class="panel left" aria-label={t("Contenido de la página")}>
+      <div class="sec">
+        <Seg id="kind" label={t("Tipo de página")} options={[["links", t("Enlaces")], ["menu", t("Menú")], ["card", t("Contacto")]]} value="links" />
+        <label class="field"><span id="title-label"></span><input id="title" maxlength="80" autocomplete="off" /></label>
+        <label class="field">{t("Descripción (opcional)")}<textarea id="about" maxlength="300" style="min-height:76px"></textarea></label>
+        <div class="photo-row">
+          <span id="photo-show"></span>
+          <label class="quiet"><span id="photo-text"></span><input type="file" id="photo" accept="image/*" aria-label={t("Elegir foto o logo")} /></label>
+          <button type="button" class="quiet danger" id="photo-off">{t("Quitar")}</button>
+        </div>
+      </div>
+      <div class="sec" id="rows" style="border:0;gap:8px"></div>
+    </aside>
+    <main class="stage" aria-label={t("Vista en el teléfono")}>
+      <h1 class="sr">{t("Crear una página con código QR")}</h1>
+      <p class="unsaved" id="sample" hidden>{t("Ejemplo: lo que escribas aparece aquí")}</p>
+      <div class="phone-view"><div class="phone"><div id="phone"></div></div></div>
+    </main>
+    <aside class="panel right" aria-label={t("Publicación")}>
+      <div class="sec">
+        <h2>{t("Tema")} <span class="v" id="theme-name"></span></h2>
+        <div class="g5" id="themes">
+          {Object.entries(THEMES).map(([id, { bg, fg }]) => <button type="button" class="sw" value={id} aria-label={t(names[id])} title={t(names[id])} style={`background:${bg};color:${fg}`}>Aa</button>)}
+        </div>
+      </div>
+      <div class="sec" id="code"></div>
+      <div class="sec" style="border:0">
+        <div style="display:flex;align-items:center;gap:14px">
+          <span style="flex:1"><b style="font-size:15px">{t("Aparecer en buscadores")}</b><br /><span class="note" id="listed-note"></span></span>
+          <button type="button" class="toggle" role="switch" id="listed" aria-checked="false" aria-label={t("Aparecer en buscadores")}></button>
+        </div>
+        <p class="note">{t("Lo que publiques lo puede ver cualquiera que tenga el código o el enlace.")}</p>
+      </div>
+      <div class="sec foot">
+        <a class="quiet" href={pathOf("pages", lang)} id="fresh" hidden>{t("Hacer otra página")}</a>
+        <button type="button" class="go press" id="publish"><b></b><span></span></button>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/qr/paginas";
+</script>

@@ -2,9 +2,10 @@
 import { say, type Lang } from "../lib/i18n";
 import Base from "../layouts/Base.astro";
 import ToolBar from "../components/ToolBar.astro";
-import { pathOf } from "../lib/site";
+import { LIVE, pathOf } from "../lib/site";
 import "../styles/work.css";
 import "../styles/qr.css";
+import "../styles/live.css";
 
 interface Props {
   lang: Lang;
@@ -19,6 +20,7 @@ const t = say(lang);
     <aside class="panel left fold" aria-label={t("Carpetas")}>
       <div id="folders" style="display:contents"></div>
       <div class="aside">
+        {LIVE && <div class="keybox" id="keybox"></div>}
         <p class="note">{t("Se guardan en este navegador. Descarga un respaldo para llevarlos a otro equipo.")}</p>
         <button type="button" class="quiet" id="backup">{t("Descargar respaldo")}</button>
         <label class="quiet">{t("Abrir respaldo")}<input type="file" id="restore" accept=".json,application/json" aria-label={t("Abrir respaldo")} /></label>
@@ -28,8 +30,10 @@ const t = say(lang);
       <div class="top">
         <h1 id="heading">{t("Mis códigos")}</h1>
         <input class="hex" id="find" type="search" aria-label={t("Buscar un código")} placeholder={t("Buscar")} autocomplete="off" />
+        {LIVE && <a href={pathOf("pages", lang)} class="quiet" data-new>{t("Página nueva")}</a>}
         <a href={pathOf("qr", lang)} class="new press" data-new>{t("Código nuevo")}</a>
       </div>
+      <p class="note" id="sync" role="status" hidden></p>
       <div id="rows" style="display:contents"></div>
     </main>
     <aside class="panel right" id="detail" aria-label={t("Detalle")}></aside>

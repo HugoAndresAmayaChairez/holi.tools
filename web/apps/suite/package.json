@@ -14,6 +14,7 @@
   "dependencies": {
     "@fontsource-variable/onest": "^5.2.8",
     "@fontsource-variable/unbounded": "^5.2.8",
+    "@holi/qr-live": "workspace:*",
     "@holi/wasm-png": "workspace:*",
     "@holi/wasm-vision": "workspace:*",
     "@holi/wasm-qr-paths": "workspace:*",

@@ -22,7 +22,7 @@ export const TOOLS: Tool[] = [
     id: "qr",
     name: "QR",
     summary: "Crea códigos con tu estilo y etiquetas en lote.",
-    keywords: "qr codigo enlace wifi menu etiqueta lote contacto whatsapp leer escanear code link label bulk contact read scan",
+    keywords: "qr codigo enlace wifi menu etiqueta lote contacto whatsapp leer escanear editable dinamico pagina linktree tarjeta code link label bulk contact read scan editable dynamic page",
     page: "qr",
     color: "#4b3fd0",
     ink: "#ffffff",

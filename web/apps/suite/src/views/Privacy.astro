@@ -1,7 +1,7 @@
 ---
 import Doc from "../layouts/Doc.astro";
 import type { Lang } from "../lib/i18n";
-import { REPORT } from "../lib/site";
+import { LIVE, REPORT } from "../lib/site";
 
 interface Props {
   lang: Lang;
@@ -11,7 +11,9 @@ const { lang } = Astro.props;
 const copy = {
   en: {
     title: "Your files stay with you",
-    lead: "The tools run in your browser. Your photos, documents and codes are not uploaded to Holi.",
+    lead: LIVE
+      ? "The tools run in your browser. We only keep what you choose to put online: editable codes and pages."
+      : "The tools run in your browser. Your photos, documents and codes are not uploaded to Holi.",
     parts: [
       ["What happens with your files", "When you open a file, your browser reads it in memory and your own device does the work. The result goes straight to your downloads. We never receive the file, its name or its content."],
       ["What stays in this browser", "The codes you save, the last code and list you were working on, your screen, camera and voice recordings until you delete them, and your settings. If you write a Wi-Fi password in a code, it is kept there too. On a shared computer, delete your codes and recordings or clear the site’s data when you finish."],
@@ -20,6 +22,14 @@ const copy = {
       ["Camera", "It turns on only when you ask for it, to read a code or scan a page. The video is read on your device and is not recorded or sent. The pages you capture stay in memory until you close the tab."],
       ["What happens with your files", "When you open a file, your browser reads it in memory and your own device does the work. The result goes straight to your downloads. Removing a background and finding faces work the same way: the tool is downloaded to your browser and the photo stays on your device. We never receive the file, its name or its content."],
       ["What stays in this browser", "The codes you save, the last code and list you were working on, and your settings. If you write a Wi-Fi password in a code, it is kept there too. On a shared computer, delete your codes or clear the site’s data when you finish."],
+      ...(LIVE
+        ? [
+            ["Editable codes and pages", "When you save an editable code or publish a page, our server on Cloudflare keeps where it goes or what the page says, its design, its name and folder, your time zone and its rules. Anyone with the code or the link can see where it goes and the page. Fixed codes stay in your browser."],
+            ["Your key", "You edit your codes with a secret key made in your browser, without an account or email. It is kept in this browser and our server only stores its fingerprint, so we cannot recover it."],
+            ["When someone opens an editable code", "We add one to a total by day, country and type of device. We do not store the IP address or anything that identifies the visit. To avoid fraud, we ask Cloudflare’s security service whether the domain you link to is dangerous. If someone reports a code, we keep what they write."],
+            ["Deleting them", "If you delete an editable code or a page, we erase its content and its totals. We only keep the short address, so it is never given to someone else. Cloudflare may hold a backup for up to 30 days."],
+          ]
+        : []),
       ["What the server can see", "Cloudflare delivers the pages. Like any website, it can see your IP address, the time, the page you asked for and technical details of your browser. It does not see what you do inside the tools."],
       ["Camera", "It turns on only when you ask for it, to read a code. The video is read on your device and is not recorded or sent. The Take photo button opens your phone’s own camera and hands the photo to this page only."],
       ["Links to other sites", "Maps, donations and reports open only if you tap them. The map link carries the coordinates found in your file, so OpenStreetMap receives them if you open it. When you open a link read from a code, that site sees your visit."],
@@ -31,7 +41,9 @@ const copy = {
   },
   es: {
     title: "Tus archivos se quedan contigo",
-    lead: "Las herramientas trabajan en tu navegador. Tus fotos, documentos y códigos no se suben a Holi.",
+    lead: LIVE
+      ? "Las herramientas trabajan en tu navegador. Solo guardamos lo que tú decides poner en línea: códigos editables y páginas."
+      : "Las herramientas trabajan en tu navegador. Tus fotos, documentos y códigos no se suben a Holi.",
     parts: [
       ["Qué pasa con tus archivos", "Cuando abres un archivo, tu navegador lo lee en la memoria y tu propio equipo hace el trabajo. El resultado va directo a tus descargas. Nunca recibimos el archivo, su nombre ni su contenido."],
       ["Qué se queda en este navegador", "Los códigos que guardas, el último código y la última lista en que trabajaste, tus grabaciones de pantalla, cámara y voz hasta que las borres, y tus ajustes. Si escribes la contraseña de un wifi en un código, también queda ahí. En una computadora compartida, elimina tus códigos y grabaciones o borra los datos del sitio al terminar."],
@@ -40,6 +52,14 @@ const copy = {
       ["Cámara", "Se enciende solo cuando tú lo pides, para leer un código o escanear una hoja. El video se lee en tu equipo y no se graba ni se envía. Las hojas que capturas quedan en la memoria hasta que cierras la pestaña."],
       ["Qué pasa con tus archivos", "Cuando abres un archivo, tu navegador lo lee en la memoria y tu propio equipo hace el trabajo. El resultado va directo a tus descargas. Quitar un fondo y buscar caras funciona igual: la herramienta se descarga a tu navegador y la foto se queda en tu equipo. Nunca recibimos el archivo, su nombre ni su contenido."],
       ["Qué se queda en este navegador", "Los códigos que guardas, el último código y la última lista en que trabajaste, y tus ajustes. Si escribes la contraseña de un wifi en un código, también queda ahí. En una computadora compartida, elimina tus códigos o borra los datos del sitio al terminar."],
+      ...(LIVE
+        ? [
+            ["Códigos editables y páginas", "Cuando guardas un código editable o publicas una página, nuestro servidor en Cloudflare guarda a dónde lleva o qué dice la página, su diseño, su nombre y carpeta, tu zona horaria y sus reglas. Cualquiera que tenga el código o el enlace puede ver a dónde lleva y la página. Los códigos fijos se quedan en tu navegador."],
+            ["Tu clave", "Editas tus códigos con una clave secreta creada en tu navegador, sin cuenta ni correo. Se guarda en este navegador y nuestro servidor solo tiene su huella, así que no la podemos recuperar."],
+            ["Cuando alguien abre un código editable", "Sumamos uno a un total por día, país y tipo de equipo. No guardamos la dirección IP ni nada que identifique la visita. Para evitar fraudes, preguntamos al servicio de seguridad de Cloudflare si el dominio que enlazas es peligroso. Si alguien reporta un código, guardamos lo que escriba."],
+            ["Eliminarlos", "Si eliminas un código editable o una página, borramos su contenido y sus totales. Solo conservamos la dirección corta, para no dársela nunca a alguien más. Cloudflare puede tener un respaldo hasta por 30 días."],
+          ]
+        : []),
       ["Qué puede ver el servidor", "Cloudflare entrega las páginas. Como en cualquier sitio, puede ver tu dirección IP, la hora, la página que pediste y detalles técnicos de tu navegador. No ve lo que haces dentro de las herramientas."],
       ["Cámara", "Se enciende solo cuando tú lo pides, para leer un código. El video se lee en tu equipo y no se graba ni se envía. El botón Tomar foto abre la cámara de tu celular y entrega la foto solo a esta página."],
       ["Enlaces a otros sitios", "El mapa, las donaciones y los reportes se abren solo si los tocas. El enlace del mapa lleva las coordenadas que encontramos en tu archivo, así que OpenStreetMap las recibe si lo abres. Al abrir un enlace leído de un código, ese sitio ve tu visita."],

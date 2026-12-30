@@ -1,0 +1,17 @@
+{
+  "name": "@holi/qr-live",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "What the editor and the server of editable QR codes agree on: addresses, rules and hosted pages.",
+  "license": "AGPL-3.0",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}
