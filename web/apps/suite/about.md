@@ -1,6 +1,6 @@
 # holi-suite
 
-La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, Scan, Grabar, Drop y Metadata.
+La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, Scan, Grabar, Drop, Chat y Metadata.
 
 - Todo corre en el navegador. Los códigos guardados viven en IndexedDB (`holi-qr`) y se respaldan en un JSON.
 - `src/lib/qr/scene.ts` describe el dibujo una sola vez. La vista previa, los cinco formatos y la revisión salen de ahí.
@@ -45,6 +45,17 @@ La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, S
 - Límites: al quitar o mezclar páginas se pierde el etiquetado de accesibilidad; una firma electrónica certificada deja de valer y la pantalla lo avisa.
 - Las letras de firma se cargan con `FontFace`, no con CSS: Astro borra el CSS de un `import()` y luego da 404.
 - `cargo run -p holi-pdf --example arrange -- salida.pdf entradas…` une archivos sin navegador, útil para comparar.
+
+## Chat
+
+- `/chat/` pasa una exportación de WhatsApp (ZIP, o el TXT con sus archivos sueltos) a PDF. Flujo: archivo → memoria → descarga. No guarda nada.
+- `src/lib/chat/zip.ts` lee solo el índice del ZIP; cada foto se abre cuando hace falta, así caben exportaciones más grandes que la memoria.
+- `parse.ts` entiende los formatos de Android y iPhone sin depender del idioma para fechas y adjuntos. Los avisos, omitidos, borrados y editados sí van por idioma: agrega ahí las frases nuevas, con su prueba. Si día y mes se pueden leer de dos formas, decide el orden de los mensajes y, si no alcanza, la pantalla pregunta.
+- `layout.ts` reparte los mensajes en páginas y `paint.ts` los dibuja sobre un lápiz: el de la vista previa pinta en un canvas y el de `pdf.ts` escribe el archivo. Un cambio de diseño se hace una sola vez.
+- El texto va con Onest (`public/fonts/onest-*.ttf`, incluida en el PDF). Los emojis y las escrituras que Onest no tiene los dibuja el navegador y van como imagen con texto invisible encima, para buscar y copiar.
+- Los videos muestran un cuadro, que toma la página porque un worker no puede abrirlos. Las notas de voz muestran su duración.
+- WhatsApp no dice quién exportó: en un chat de dos se deduce por el nombre del archivo y en grupos se elige.
+- No promete validez legal, y así lo dice la pantalla.
 
 ## Idiomas y páginas
 

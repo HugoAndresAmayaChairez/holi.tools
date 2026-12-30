@@ -395,6 +395,9 @@ importers:
       astro:
         specifier: 'catalog:'
         version: 4.16.19(@types/node@25.0.9)(rollup@4.53.5)(typescript@5.9.3)
+      country-flag-emoji-polyfill:
+        specifier: ^0.1.10
+        version: 0.1.10
       fflate:
         specifier: ^0.8.2
         version: 0.8.3
@@ -2560,6 +2563,9 @@ packages:
   cors@2.8.6:
     resolution: {integrity: sha512-tJtZBBHA6vjIAaF6EnIaq6laBBP9aq/Y3ouVJjEfoHbRBcHBAHYcMh/w8LDrk2PvIMMq8gmopa5D4V8RmbrxGw==}
     engines: {node: '>= 0.10'}
+
+  country-flag-emoji-polyfill@0.1.10:
+    resolution: {integrity: sha512-5O50p2mq/d8+4AfHz3monRQaBA4TIQ0XcKqJUhCYR6SMsLqlO4m8f87og6R1D68Z1sNXGkjLkcEccuzC6T9i5g==}
 
   crelt@1.0.6:
     resolution: {integrity: sha512-VQ2MBenTq1fWZUH9DJNGti7kKv6EeAuYr3cLwxUWhIu1baTaXh4Ib5W2CqHVqib4/MqbYGJqiL3Zb8GJZr3l4g==}
@@ -6216,6 +6222,8 @@ snapshots:
     dependencies:
       object-assign: 4.1.1
       vary: 1.1.2
+
+  country-flag-emoji-polyfill@0.1.10: {}
 
   crelt@1.0.6: {}
 

@@ -39,3 +39,5 @@ LAME (LGPL-2.0-or-later), through @mediabunny/mp3-encoder: MP3 sound. https://la
   Both are separate files, served unmodified. Their source and build steps are in the
   Mediabunny repository.
 gifenc (MIT): https://github.com/mattdesl/gifenc
+Twemoji Country Flags font (artwork CC-BY 4.0, by Twitter and contributors), through
+  country-flag-emoji-polyfill (MIT): https://github.com/talkjs/country-flag-emoji-polyfill
