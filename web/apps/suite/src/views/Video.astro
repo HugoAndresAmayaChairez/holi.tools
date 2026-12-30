@@ -1,0 +1,148 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import "../styles/work.css";
+import "../styles/files.css";
+import "../styles/image.css";
+import "../styles/video.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+const accept = "video/*,audio/*,.mkv,.mov,.m4a,.opus,.flac,.ts";
+---
+
+<Base lang={lang} page="video">
+  <div class="app files clips">
+    <ToolBar lang={lang} tool="video" page="video" history />
+    <aside class="panel left" aria-label={t("Archivos")}>
+      <div class="sec queue">
+        <h2>{t("Archivos")} <span class="v" id="count"></span></h2>
+        <div id="list"></div>
+        <div class="two">
+          <label class="quiet">{t("Agregar")}<input type="file" accept={accept} multiple data-add aria-label={t("Agregar archivos")} /></label>
+          <button type="button" class="quiet" id="empty">{t("Vaciar")}</button>
+        </div>
+      </div>
+    </aside>
+    <main class="stage" aria-label={t("Vista previa")}>
+      <h1 class="sr">{t("Comprimir, recortar y convertir video y audio")}</h1>
+      <div class="view" id="view">
+        <label class="drop" id="start">
+          <Icon d="M4 6h11v12H4zM15 10.5l5-3v9l-5-3" size={40} />
+          <b>{t("Suelta tu video o audio")}</b>
+          <span>{t("o tócame para elegirlo. MP4, MOV, WebM, MKV, MP3, M4A, WAV, OGG y FLAC, de cualquier peso.")}</span>
+          <input type="file" accept={accept} multiple data-add aria-label={t("Elegir video o audio")} />
+        </label>
+        <div class="cmp screen" id="screen" hidden>
+          <video id="player" playsinline preload="auto"></video>
+          <img id="moving" alt={t("Resultado")} hidden />
+          <div id="cropper-box" class="crop" hidden>
+            <div class="shade"><i></i></div>
+            <div class="frame" id="frame" tabindex="0" role="group" aria-label={t("Recorte: flechas para moverlo, Mayús y flechas para cambiar su tamaño")}>
+              {["n", "s", "w", "e", "nw", "ne", "sw", "se"].map((grip) => <i data-grip={grip}></i>)}
+            </div>
+          </div>
+        </div>
+        <div class="record" id="record" hidden>
+          <Icon d="M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z" size={56} />
+          <b id="record-name"></b>
+        </div>
+        <p class="wait" id="wait" role="status" hidden></p>
+      </div>
+      <section class="cutter" id="cutter" aria-label={t("Recorte de tiempo")} hidden>
+        <div class="line">
+          <button type="button" class="play press" id="play" aria-label={t("Reproducir")}>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path class="go-on" d="M7 4.5v15l12-7.5z"></path><path class="hold" d="M6 5h4.5v14H6zM13.5 5H18v14h-4.5z"></path></svg>
+          </button>
+          <output id="now" class="now"></output>
+          <div class="which" id="which" hidden><Seg id="shown" label={t("Ver")} options={[["before", t("Original")], ["after", t("Resultado")]]} value="before" /></div>
+          <span class="gap"></span>
+          <button type="button" class="icon" id="mute" aria-pressed="false" aria-label={t("Quitar el sonido")} title={t("Quitar el sonido")}>
+            <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z"></path><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"></path><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"></path></svg>
+          </button>
+          <button type="button" class="icon frames" id="turn" aria-label={t("Girar a la derecha")} title={t("Girar a la derecha")}><Icon d="M20 5v5h-5M19.5 10A8 8 0 1 0 20 14" /></button>
+          <button type="button" class="icon frames" id="flip" aria-label={t("Reflejar")} title={t("Reflejar")}><Icon d="M12 4v16M8.5 7.5 4 17h4.5zM15.5 7.5 20 17h-4.5z" /></button>
+          <button type="button" class="pill frames" id="cropper" aria-pressed="false"><Icon d="M7 3v14h14M3 7h14v14" /><span>{t("Encuadrar")}</span></button>
+        </div>
+        <div class="track" id="track">
+          <canvas id="strip" aria-hidden="true"></canvas>
+          <canvas id="waves" aria-hidden="true"></canvas>
+          <i class="off" id="off-start"></i>
+          <i class="off end" id="off-end"></i>
+          <div class="keep"></div>
+          <button type="button" class="edge" id="edge-start" role="slider" aria-label={t("Inicio")}></button>
+          <button type="button" class="edge end" id="edge-end" role="slider" aria-label={t("Final")}></button>
+          <i class="head" id="head"></i>
+        </div>
+        <div class="line times">
+          <label>{t("Inicio")}<input id="time-start" inputmode="decimal" autocomplete="off" /></label>
+          <button type="button" class="chip" id="here-start" title={t("Tecla I")}>{t("Empezar aquí")}</button>
+          <span class="gap"></span>
+          <b id="length"></b>
+          <span class="gap"></span>
+          <button type="button" class="chip" id="here-end" title={t("Tecla O")}>{t("Terminar aquí")}</button>
+          <label>{t("Final")}<input id="time-end" inputmode="decimal" autocomplete="off" /></label>
+        </div>
+      </section>
+    </main>
+    <aside class="panel right" aria-label={t("Ajustes")}>
+      <div class="sec" id="ratios-box" hidden>
+        <h2>{t("Proporción")}</h2>
+        <div class="g4" id="ratios"></div>
+        <button type="button" class="quiet" id="crop-reset">{t("Cuadro completo")}</button>
+      </div>
+      <div class="sec">
+        <h2>{t("¿Para qué es?")}</h2>
+        <div class="goals" id="goals"></div>
+        <p class="note" id="goal-note"></p>
+      </div>
+      <div class="sec">
+        <h2>{t("Formato")}</h2>
+        <div class="g4" id="formats"></div>
+        <p class="note" id="format-note"></p>
+      </div>
+      <div class="sec" id="video-box">
+        <Seg id="aim" label={t("Meta")} options={[["quality", t("Calidad")], ["weight", t("Peso máximo")]]} value="quality" />
+        <div id="quality-box">
+          <h2><label for="quality">{t("Calidad")}</label> <span class="v" id="quality-value"></span></h2>
+          <input type="range" id="quality" min="20" max="100" />
+        </div>
+        <div id="weight-box" hidden>
+          <label class="field">{t("Cada video pesará menos de (MB)")}<input id="weight" type="number" inputmode="decimal" min="1" max="4000" step="any" /></label>
+          <div class="chips" id="weights"></div>
+        </div>
+        <h2>{t("Resolución máxima")}</h2>
+        <Seg id="size" label={t("Resolución máxima")} options={[["0", t("Original")], ["1080", "1080p"], ["720", "720p"], ["480", "480p"]]} value="0" />
+        <h2>{t("Cuadros por segundo")}</h2>
+        <Seg id="fps" label={t("Cuadros por segundo")} options={[["0", t("Original")], ["60", "60"], ["30", "30"], ["24", "24"]]} value="0" />
+      </div>
+      <div class="sec" id="gif-box" hidden>
+        <h2>{t("Ancho")} <span class="v">px</span></h2>
+        <Seg id="gif-width" label={t("Ancho")} options={[["320", "320"], ["480", "480"], ["640", "640"], ["800", "800"]]} value="480" />
+        <h2>{t("Cuadros por segundo")}</h2>
+        <Seg id="gif-fps" label={t("Cuadros por segundo")} options={[["10", "10"], ["14", "14"], ["20", "20"], ["25", "25"]]} value="14" />
+      </div>
+      <div class="sec" id="sound-box" hidden>
+        <h2>{t("Calidad del sonido")} <span class="v">kbps</span></h2>
+        <Seg id="sound" label={t("Calidad del sonido")} options={[["96", "96"], ["128", "128"], ["192", "192"], ["320", "320"]]} value="192" />
+      </div>
+      <div class="sec foot">
+        <p class="sum" id="sum" aria-live="polite"></p>
+        <div class="save">
+          <button type="button" class="quiet" id="stop" hidden>{t("Cancelar")}</button>
+          <button type="button" class="go press" id="export" disabled><b></b><span>{t("Descargar")}</span></button>
+        </div>
+        <p class="note">{t("Se hace en tu equipo, sin subir nada. Las copias salen sin ubicación.")}</p>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/video/video";
+</script>

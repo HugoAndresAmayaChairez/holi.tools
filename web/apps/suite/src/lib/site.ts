@@ -31,6 +31,10 @@ export const PAGES = {
     en: { path: "/image/", title: "Compress, crop and convert photos, free | Holi", description: "Make JPG, WebP, AVIF, PNG and iPhone HEIC photos lighter, crop them and change their size. Many at once, no sign-up, no limits." },
     es: { path: "/es/image/", title: "Comprimir, recortar y convertir fotos gratis | Holi", description: "Baja el peso de tus fotos JPG, WebP, AVIF, PNG y HEIC de iPhone, recórtalas y cambia su tamaño. Muchas a la vez, sin registro ni límite." },
   },
+  video: {
+    en: { path: "/video/", title: "Compress, trim and convert video and audio, free | Holi", description: "Make a video fit in WhatsApp or email, cut it, turn it into a GIF or save its sound as MP3. In your browser, no upload and no watermark." },
+    es: { path: "/es/video/", title: "Comprimir, recortar y convertir video y audio | Holi", description: "Haz que un video quepa en WhatsApp o en un correo, recórtalo, conviértelo en GIF o saca su audio en MP3. Gratis, sin subirlo y sin marca de agua." },
+  },
   metadata: {
     en: { path: "/metadata/", title: "See and remove hidden data from photos and files | Holi", description: "Find the location, author and dates inside your photos, videos, PDFs and Office documents, and download clean copies." },
     es: { path: "/es/metadata/", title: "Ver y quitar los datos ocultos de fotos y archivos | Holi", description: "Descubre la ubicación, el autor y las fechas que guardan tus fotos, videos, PDF y documentos de Office, y descarga copias limpias." },

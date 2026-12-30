@@ -10,3 +10,11 @@ MozJPEG (BSD-3-Clause), libwebp (BSD-3-Clause) and libaom/libavif (BSD-2-Clause)
 pdf-lib (MIT): https://github.com/Hopding/pdf-lib
 fflate (MIT): https://github.com/101arrowz/fflate
 Unbounded and Onest fonts (SIL Open Font License 1.1)
+Mediabunny (MPL-2.0): reads and writes video and audio. Served unmodified.
+  https://github.com/Vanilagy/mediabunny
+FFmpeg libavcodec (LGPL-2.1-or-later), through @mediabunny/aac-encoder: AAC sound, only
+  where the browser cannot create it. https://ffmpeg.org
+LAME (LGPL-2.0-or-later), through @mediabunny/mp3-encoder: MP3 sound. https://lame.sourceforge.io
+  Both are separate files, served unmodified. Their source and build steps are in the
+  Mediabunny repository.
+gifenc (MIT): https://github.com/mattdesl/gifenc

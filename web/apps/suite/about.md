@@ -23,3 +23,13 @@ La web nueva de holi.tools, en un solo origen: portada y Holi QR (crear, mis có
 - `src/lib/news.ts` es el registro de versiones; la primera debe coincidir con `package.json`.
 - `public/_headers` y `_redirects` son para Cloudflare. `public/sw.js` retira el service worker de la web anterior.
 - HEIC: `src/lib/image/open.ts` usa el lector del navegador y, si no puede, libheif (1.5 MB, solo al abrir una).
+
+## Video
+
+- `/video/` recorta, comprime y convierte video y audio con Mediabunny (WebCodecs): usa los codificadores del navegador. AAC y MP3 traen los suyos en WASM y solo se descargan si hacen falta.
+- `src/lib/video/plan.ts` decide tamaño, cuadros y bits sin tocar un cuadro; `convert.ts` hace el trabajo dentro de `video.worker.ts`. Cancelar es terminar el worker.
+- Con peso máximo se codifica, se mide y, si se pasó, se repite con menos bits (hasta tres vueltas). Si el original ya cumple, se copia.
+- «Igual» copia las pistas sin recodificar. En MP4 y MOV el corte es exacto al reproducir, pero el archivo conserva desde el cuadro clave anterior.
+- `src/scripts/video/timeline.ts` es la tira para recortar; no guarda estado.
+- El GIF se escribe con gifenc y omite los píxeles que no cambian.
+- Sin lector para AVI, WMV ni GIF de entrada.

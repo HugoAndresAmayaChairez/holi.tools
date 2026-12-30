@@ -39,6 +39,17 @@ export const TOOLS: Tool[] = [
       '<path d="M4 18l5-7 4 5 3-3 4 5z" fill="currentColor"/><circle cx="16.5" cy="7.5" r="2" fill="currentColor"/>',
   },
   {
+    id: "video",
+    name: "Video",
+    summary: "Comprime, recorta y convierte video y audio.",
+    keywords: "video audio musica sonido cancion comprimir recortar cortar convertir whatsapp gif mp4 mov webm mkv mp3 m4a wav ogg extraer voz ringtone tono peso music sound song compress trim cut convert extract voice",
+    page: "video",
+    color: "#0b63b5",
+    ink: "#ffffff",
+    glyph:
+      '<path d="M4.5 8.5a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2zM10.2 9.2v5.6l4.6-2.8z" fill="currentColor" fill-rule="evenodd"/>',
+  },
+  {
     id: "metadata",
     name: "Metadata",
     summary: "Mira qué revela un archivo y descarga una copia limpia.",
