@@ -5,6 +5,8 @@ members = [
   "local/mcp/native",
   "crates/core/holi-p2p",
   "crates/core/holi-qr",
+  "crates/desktop/holi-calc",
+  "crates/desktop/holi-ui",
   "crates/wasm/wasm-core",
   "crates/wasm/wasm-crypto",
   "crates/wasm/wasm-p2p",

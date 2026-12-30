@@ -1,0 +1,13 @@
+[package]
+name = "holi-calc"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Holi calculator for the desktop"
+
+[dependencies]
+holi-ui = { path = "../holi-ui", default-features = false }
+
+[features]
+default = ["a11y"]
+a11y = ["holi-ui/a11y"]
