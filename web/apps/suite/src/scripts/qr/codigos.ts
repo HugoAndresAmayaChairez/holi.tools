@@ -7,10 +7,11 @@ import type { Saved } from "../../lib/qr/library";
 import { changeLink, deleteLink, explain, isKept, linkOf, listLinks, myKey, scansOf, useKey, type Change, type LiveLink, type Scans } from "../../lib/qr/live";
 import { FONT_URL, OPEN_KEY } from "../../lib/qr/tabs";
 import { saveFile } from "../../lib/files";
-import { LIVE } from "../../lib/site";
+import { ACCOUNT_PREVIEW, LIVE } from "../../lib/site";
 import { plain } from "../../lib/tools";
 import { $, el, toast } from "../ui";
 import { confirmDialog, openDialog } from "./dialog";
+import { inPreview, openAccount } from "./account";
 import { copy, openKey } from "./key";
 import { thumbnail } from "./thumb";
 
@@ -413,6 +414,7 @@ async function load() {
   draw();
 }
 
+addEventListener("holi:account", keybox);
 query.addEventListener("input", draw);
 $("#backup").addEventListener("click", async () => {
   try {
@@ -453,6 +455,17 @@ function keybox() {
   if (!box) return;
   const key = myKey();
   const warn = !!key && !isKept() && codes.some((code) => code.live);
+  // In test versions the account takes the place of the key, which is still what works.
+  if (ACCOUNT_PREVIEW && !warn) {
+    box.replaceChildren(
+      el("b", {}, inPreview() ? t("Tu cuenta") : t("Códigos editables")),
+      el("p", {}, inPreview() ? t("Ejemplo sin conectar. Lo que guardas funciona con tu clave.") : t("Con tu cuenta los abrirás en cualquier equipo.")),
+      el("button", { type: "button", class: "quiet", onclick: openAccount }, inPreview() ? t("Ver mi cuenta") : t("Entrar")),
+      key ? el("button", { type: "button", class: "link", onclick: () => openKey(false, () => void keyChanged()) }, t("Ver mi clave")) : "",
+      key && !codes.some(isAway) ? "" : el("button", { type: "button", class: "link", onclick: () => askKey() }, t("Abrir con una clave")),
+    );
+    return;
+  }
   box.dataset.warn = String(warn);
   box.replaceChildren(
     el("b", {}, warn ? t("Guarda tu clave") : key ? t("Tu clave") : t("Códigos editables")),

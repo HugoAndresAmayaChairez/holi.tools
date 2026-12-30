@@ -6,6 +6,7 @@ import * as library from "../../lib/qr/library";
 import type { Saved } from "../../lib/qr/library";
 import { changeLink, createLink, explain, isKept, linkOf } from "../../lib/qr/live";
 import { FONT_URL, OPEN_KEY } from "../../lib/qr/tabs";
+import { ACCOUNT_PREVIEW } from "../../lib/site";
 import { $, bindSeg, bindToggle, el, History, line, store, toast, work } from "../ui";
 import { copy, openKey } from "./key";
 import { thumbnail } from "./thumb";
@@ -290,3 +291,4 @@ start().catch((error) => {
   console.error(error);
   toast(t("Revisa tu conexión y vuelve a abrir la página."));
 });
+if (ACCOUNT_PREVIEW) void import("./account");

@@ -46,7 +46,7 @@ export const tasks = {
   "Quitar la ubicación de una foto": "Remove the location from a photo",
   "¿Qué necesitas hacer?": "What do you need to do?",
   "Abrir archivo": "Open a file",
-  "Escribe lo que necesitas, o suelta aquí un archivo y te digo qué puedes hacer con él.": "Type what you need, or drop a file here to see what you can do with it.",
+  "Escribe lo que necesitas. O abre o suelta un archivo y te digo qué puedes hacer con él.": "Type what you need. Or open or drop a file to see what you can do with it.",
   "Atajos": "Shortcuts",
   "Todo lo que puedes hacer": "Everything you can do",
   "{0} tareas en {1} herramientas. Todas gratis, sin registro y sin marca de agua.": "{0} tasks in {1} tools. All free, with no sign-up and no watermark.",
@@ -60,5 +60,7 @@ export const tasks = {
   "Todavía no hacemos eso. Cuéntanos qué te falta y lo tomamos en cuenta.": "We do not do that yet. Tell us what you are missing and we will consider it.",
   "Proponer una herramienta": "Suggest a tool",
   "No pudimos llevar el archivo. Ábrelo desde la herramienta.": "We could not carry the file over. Open it from the tool.",
+  "«{0}» está listo para compartir cuando abras la sala.": "“{0}” is ready to share when you open the room.",
+  "{0} archivos listos para compartir cuando abras la sala.": "{0} files ready to share when you open the room.",
   "Buscar una tarea": "Search for a task",
 } as const;

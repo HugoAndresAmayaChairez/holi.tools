@@ -541,6 +541,7 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
   live = { stage: view.stage, busy: () => !over && (files.size > 0 || [...room.files.values()].some((file) => file.state === "run")) };
   gate.hide();
   if (waiting.length) view.stage(waiting.splice(0));
+  $("#g-files").hidden = true;
   return "";
 }
 
@@ -583,7 +584,12 @@ const gate = showGate(
 
 takeFiles((files) => {
   if (live) live.stage(files);
-  else waiting.push(...files);
+  else {
+    waiting.push(...files);
+    const note = $("#g-files");
+    note.textContent = waiting.length > 1 ? t("{0} archivos listos para compartir cuando abras la sala.", waiting.length) : t("«{0}» está listo para compartir cuando abras la sala.", waiting[0].name);
+    note.hidden = false;
+  }
 });
 addEventListener("beforeunload", (event) => live?.busy() && event.preventDefault());
 sweep();

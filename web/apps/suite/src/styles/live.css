@@ -64,3 +64,16 @@
 /* The notice sits above the phone, not over its page. */
 #sample:not([hidden]) + .phone-view { padding-top: 72px; }
 #sample:not([hidden]) + .phone-view .phone { height: min(740px, calc(100dvh - 164px)); }
+
+/* Account preview, only in test versions */
+.account { min-height: 40px; padding: 0 14px; border-radius: 12px; background: #17151f; color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.account:hover { background: #33303f; }
+.google { min-height: 52px; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1.5px #17151f; font-size: 16px; font-weight: 700; cursor: pointer; }
+.google:hover { background: #f5f4f8; }
+.dialog .not-yet { padding: 12px 14px; border-radius: 12px; background: #ffd23f; color: #17151f; font-size: 14px; }
+.who { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.who i { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--ac); color: #fff; font: 700 17px/1 inherit; font-style: normal; }
+.who b { font-size: 16px; }
+.dialog a.quiet, .dialog a.go { text-decoration: none; }
+.keybox .link { align-self: flex-start; }
+.keybox .link { white-space: nowrap; }

@@ -543,7 +543,7 @@ function drawFoot() {
   }
   delete button.dataset.state;
   button.disabled = busy || !list.length || list.some((one) => !one.source);
-  const left = list.some((one) => !ready(one));
+  const left = !list.length || list.some((one) => !ready(one));
   label.textContent = list.length > 1
     ? t(left ? "Convertir y descargar {0}" : "Descargar {0} archivos", list.length)
     : t(left ? "Convertir y descargar" : "Descargar de nuevo");

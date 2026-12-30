@@ -26,7 +26,7 @@
 .home > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
 .home h1 { margin: 0; font-size: clamp(19px, 1.9vw, 27px); font-weight: 600; line-height: 1.2; }
 .donate { display: inline-flex; align-items: center; min-height: 48px; padding: 0 20px; border-radius: 14px; background: #fff; box-shadow: 0 5px 0 #17151f; text-decoration: none; font-weight: 700; }
-.hero { width: 100%; max-width: min(1000px, 118dvh); margin: 0 auto; }
+.hero { width: 100%; max-width: min(1000px, 88dvh); margin: 0 auto; }
 .word { display: block; width: 100%; height: auto; overflow: visible; }
 #pupil { transition: transform 0.12s ease-out; }
 .ask { position: relative; display: flex; align-items: center; border: 3px solid #17151f; border-radius: 22px; background: #fff; box-shadow: 0 7px 0 #17151f; transition: transform 0.28s cubic-bezier(0.3, 1.7, 0.5, 1); }
@@ -36,7 +36,7 @@
 .find { flex: 1; min-width: 0; min-height: 68px; border: 0; border-radius: 19px; background: none; padding: 0 12px 0 60px; font-size: 20px; font-weight: 600; }
 .find:focus { outline: 0; }
 .find::placeholder { color: #5d596b; opacity: 1; }
-.open-file { position: relative; flex: none; display: grid; place-items: center; min-height: 50px; margin-right: 9px; padding: 0 20px; border-radius: 14px; background: #17151f; color: #fff; font-weight: 700; cursor: pointer; }
+.open-file { position: relative; flex: none; display: flex; align-items: center; gap: 8px; min-height: 50px; margin-right: 9px; padding: 0 20px; border-radius: 14px; background: #17151f; color: #fff; font-weight: 700; cursor: pointer; }
 .open-file:hover { box-shadow: none !important; }
 .open-file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 0; }
 .open-file:focus-within { outline: 3px solid #4b3fd0; outline-offset: 2px; }
@@ -74,12 +74,14 @@
 @media (max-width: 760px) {
   .tools { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
   .card { min-height: 132px; padding: 14px; border-radius: 18px; }
-  .card .u { font-size: 18px; }
-  .card svg { width: 30px; height: 30px; }
+  .card .u { font-size: 17px; }
+  .card svg { width: 26px; height: 26px; }
   .card > span:last-child { font-size: 14px; }
   .find { min-height: 60px; padding-left: 50px; font-size: 17px; }
   .ask > svg { left: 15px; }
-  .open-file { padding: 0 13px; min-height: 46px; margin-right: 7px; font-size: 15px; }
+  .hero { max-width: none; }
+  .open-file { padding: 0 13px; min-height: 46px; margin-right: 7px; }
+  .open-file span { display: none; }
   .chips { flex-wrap: nowrap; overflow-x: auto; margin: 0 calc(-1 * clamp(16px, 5vw, 80px)); padding: 3px clamp(16px, 5vw, 80px); scrollbar-width: none; }
   .chips a { flex: none; }
 }

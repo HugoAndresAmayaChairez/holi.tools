@@ -1,6 +1,7 @@
 ---
 import { say, type Lang } from "../lib/i18n";
 import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
 import { linkOf, TASKS } from "../lib/tasks";
 import { nameOf, TOOLS } from "../lib/tools";
 import { DONATE, LANGS, pathOf, REPORT } from "../lib/site";
@@ -43,9 +44,9 @@ const t = say(lang);
         <div class="ask">
           <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"></circle><path d="M15.500 15.500 20.500 20.500"></path></svg>
           <input class="find" id="find" type="search" autocomplete="off" aria-label={t("Buscar una tarea")} aria-describedby="find-help" placeholder={t("¿Qué necesitas hacer?")} />
-          <label class="key open-file">{t("Abrir archivo")}<input type="file" id="files" multiple aria-label={t("Abrir archivo")} /></label>
+          <label class="key open-file"><Icon d="M12 16V5M7 10l5-5 5 5M5 19h14" size={22} /><span>{t("Abrir archivo")}</span><input type="file" id="files" multiple aria-label={t("Abrir archivo")} /></label>
         </div>
-        <p class="help" id="find-help">{t("Escribe lo que necesitas, o suelta aquí un archivo y te digo qué puedes hacer con él.")}</p>
+        <p class="help" id="find-help">{t("Escribe lo que necesitas. O abre o suelta un archivo y te digo qué puedes hacer con él.")}</p>
         <div class="given" id="given" hidden><b id="given-name"></b><button type="button" class="plain" id="given-none">{t("Quitar archivo")}</button></div>
         <nav class="chips" id="chips" aria-label={t("Atajos")}>
           {TASKS.filter((task) => task.top).map((task) => <a href={linkOf(task, lang)}>{t(task.name)}</a>)}

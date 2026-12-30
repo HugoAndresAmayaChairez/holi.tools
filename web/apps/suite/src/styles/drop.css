@@ -317,3 +317,4 @@ dd .ib { width: 34px; height: 34px; margin-block: -2px; }
   .how { padding: 22px; }
 }
 @media (max-width: 760px) and (min-height: 700px) { .gate[data-step="start"] { grid-template-rows: minmax(max-content, 1fr) max-content; } }
+#g-files { font-weight: 700; overflow-wrap: anywhere; }

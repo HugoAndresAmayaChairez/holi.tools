@@ -1,6 +1,7 @@
 import { t } from "../../lib/i18n";
 import { readFile, readImage, ReaderError } from "../../lib/qr/reader";
 import { toBlob } from "../../lib/qr/export";
+import { ACCOUNT_PREVIEW } from "../../lib/site";
 import { receive } from "../start";
 import { $, el, toast } from "../ui";
 
@@ -158,3 +159,4 @@ addEventListener("drop", (event) => {
 });
 receive(([file]) => void open(file));
 addEventListener("pagehide", reset);
+if (ACCOUNT_PREVIEW) void import("./account");

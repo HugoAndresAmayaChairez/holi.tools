@@ -100,6 +100,8 @@ export const PAGES = {
 export type PageId = keyof typeof PAGES;
 /** Editable codes and hosted pages need their server; without its address the site leaves them out. */
 export const LIVE = !!(import.meta.env.PUBLIC_QR_API && import.meta.env.PUBLIC_QR_LINKS);
+/** Screens of the account that is not connected yet, only in test versions. */
+export const ACCOUNT_PREVIEW = LIVE && import.meta.env.PUBLIC_QR_ACCOUNT === "preview";
 export const PAGE_IDS = (Object.keys(PAGES) as PageId[]).filter((page) => LIVE || page !== "pages");
 export const LANGS: { id: Lang; name: string }[] = [
   { id: "en", name: "English" },
