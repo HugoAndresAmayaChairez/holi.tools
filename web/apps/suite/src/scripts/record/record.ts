@@ -3,9 +3,9 @@ import { fileName, saveFile } from "../../lib/files";
 import { bytes } from "../../lib/image/plan";
 import { ask, Failed } from "../../lib/record/ask";
 import { AUDIO_RATE, bubble, clock, cut, fitSize, isAudio, kept, length, newEdit, pauses, playable, restore, trim, untouched, videoRate, type Edit, type Range } from "../../lib/record/edit";
-import { dropChunks, dropFile, held, list, partFile, put, read, remove, sweep, type Take } from "../../lib/record/takes";
+import { claim, dropChunks, dropFile, get, held, hold, list, partFile, put, read, remove, sweep, type Take } from "../../lib/record/takes";
 import { $, bindSeg, bindToggle, el, History, line, toast } from "../ui";
-import { prepare, recording, toSetup } from "./shoot";
+import { prepare, recording, rest, toSetup } from "./shoot";
 
 const STEP = 0.05;
 const app = $("#app");
@@ -33,6 +33,11 @@ let zoom = 1;
 let looking = new AbortController();
 let exporting: AbortController | null = null;
 let saving = 0;
+/** Lets other tabs open this recording again. */
+let unlock: (() => void) | null = null;
+/** Goes up with every change of place, so a slow opening does not win over a later one. */
+let turn = 0;
+const elsewhere = () => toast(t("Esta grabación está abierta en otra pestaña. Ciérrala ahí primero."));
 
 const history = new History<Edit>(edit, (value) => {
   edit = value;
@@ -70,26 +75,27 @@ function drawList() {
           one.picture ? el("img", { src: one.picture, alt: "" }) : el("span", { class: "blank" }, line(MODE_ICON[one.mode], 24)),
           el("span", { style: "min-width:0" }, el("b", {}, one.name), el("small", {}, `${clock(one.seconds)} · ${bytes(one.bytes)}`)),
         ),
-        el("button", { type: "button", class: "x", "aria-label": t("Borrar {0}", one.name), title: t("Borrar"), onclick: () => erase(one) }, line("M6 6l12 12M18 6 6 18", 18)),
+        el("button", { type: "button", class: "x", "aria-label": t("Borrar {0}", one.name), title: t("Borrar"), onclick: () => void erase(one) }, line("M6 6l12 12M18 6 6 18", 18)),
       ),
     ),
   );
 }
 /** The files go away when the chance to undo has passed. */
-function erase(one: Take) {
+async function erase(one: Take) {
   if (recording()) return;
-  const at = takes.indexOf(one);
-  takes = takes.filter((other) => other !== one);
   const was = take === one;
-  if (was) {
-    close();
-    toSetup();
-  }
+  if (was) close();
+  const release = await claim(one.id);
+  if (!release) return elsewhere();
+  const at = takes.indexOf(one);
+  if (at < 0) return release();
+  takes = takes.filter((other) => other !== one);
+  if (was) toSetup();
   drawList();
   let back = false;
   const go = () => {
     removeEventListener("pagehide", go);
-    if (!back) void remove(one).catch((error) => console.error(error));
+    if (!back) void remove(one).catch((error) => console.error(error)).finally(release);
   };
   setTimeout(go, 7200);
   addEventListener("pagehide", go);
@@ -97,6 +103,7 @@ function erase(one: Take) {
     name: t("Deshacer"),
     run: () => {
       back = true;
+      release();
       takes.splice(at, 0, one);
       drawList();
       if (was) void openTake(one);
@@ -114,8 +121,11 @@ function close() {
     video.removeAttribute("src");
     video.load();
   }
-  if (take?.edit) void put(take).catch(() => {});
   clearTimeout(saving);
+  const release = unlock;
+  unlock = null;
+  if (take?.edit) void put(take).catch(() => {}).finally(() => release?.());
+  else release?.();
   take = null;
   picked = null;
   blobs = { screen: null, self: null };
@@ -144,9 +154,27 @@ async function settle(one: Take, signal: AbortSignal) {
     }
   }
 }
-async function openTake(one: Take) {
+async function openTake(one: Take, made = false) {
   if (recording() || take === one) return;
+  const mine = ++turn;
+  const release = await claim(one.id);
+  if (!release) return elsewhere();
+  if (!made) {
+    // Another tab may have edited, tidied or deleted it since this list was drawn.
+    const now = await get(one.id).catch(() => one);
+    const at = takes.indexOf(one);
+    if (!now || at < 0) {
+      release();
+      takes = takes.filter((other) => other !== one);
+      drawList();
+      return toast(t("Esta grabación ya no existe."));
+    }
+    takes[at] = one = now;
+  }
+  if (mine !== turn || recording()) return release();
+  rest();
   close();
+  unlock = release;
   take = one;
   looking = new AbortController();
   const { signal } = looking;
@@ -392,7 +420,7 @@ function drawEdit() {
   const ends: Range[] = [[0, edit.from], [edit.to, one.seconds]];
   $("#gone").replaceChildren(
     ...ends.filter(([a, b]) => b > a).map(([a, b]) => el("i", { style: `left:${percent(a)};width:${percent(b - a)}` })),
-    ...edit.cuts.map(([a, b]) =>
+    ...edit.cuts.map(([a, b]): Range => [Math.max(a, edit.from), Math.min(b, edit.to)]).filter(([a, b]) => b > a).map(([a, b]) =>
       el("button", { type: "button", style: `left:${percent(a)};width:${percent(b - a)}`, title: t("Recuperar este tramo"), "aria-label": t("Recuperar el tramo de {0} a {1}", clock(a, true), clock(b, true)), onclick: () => { picked = null; change(restore(edit, (a + b) / 2)); } }),
     ),
   );
@@ -610,7 +638,7 @@ second.addEventListener("loadedmetadata", drawCamera);
 $<HTMLInputElement>("#voice").addEventListener("input", ({ target }) => change({ voice: +(target as HTMLInputElement).value / 100 }, "voice"));
 $<HTMLInputElement>("#sounds").addEventListener("input", ({ target }) => change({ sound: +(target as HTMLInputElement).value / 100 }, "sounds"));
 $("#quiet").addEventListener("click", () => {
-  const found = pauses(peaks.voice, STEP);
+  const found = pauses(peaks.voice, STEP, edit.sound > 0 ? peaks.sound : []);
   const next = found.length ? cut(edit, ...found) : null;
   const less = next ? length(kept(edit)) - length(kept(next)) : 0;
   if (!next || less < 0.3) return toast(t("No encontramos silencios largos."));
@@ -634,18 +662,20 @@ $<HTMLInputElement>("#name").addEventListener("input", ({ target }) => {
   drawList();
 });
 
-let last = "";
 const fileOf = (one: Take) => fileName(one.name.replace(/\./g, ""), t("grabacion"));
 exporter.addEventListener("click", async () => {
   if (!take || exporting) return;
   const one = take;
+  // What was asked for, even if the settings change on the way.
+  const wanted = edit;
   if (playing) stopPlaying();
   const label = $("span", exporter);
   const bar = $("b", exporter);
   const mine = new AbortController();
   exporting = mine;
-  if (last) void dropFile(last);
-  last = `out-${crypto.randomUUID()}`;
+  const file = `out-${crypto.randomUUID()}`;
+  const release = hold(file);
+  const discard = () => void dropFile(file).finally(release);
   exporter.dataset.state = "run";
   bar.style.cssText = "transform:scaleX(0);transition:transform .2s";
   label.textContent = t("Preparando…");
@@ -653,13 +683,16 @@ exporter.addEventListener("click", async () => {
   let state = "ok";
   let text = t("Listo");
   try {
-    const made = await ask({ do: "export", ...blobs, edit, mode: one.mode, fps: one.fps, resized: one.resized, name: last }, (note) => {
+    const made = await ask({ do: "export", ...blobs, edit: wanted, mode: one.mode, fps: one.fps, resized: one.resized, name: file }, (note) => {
       if (note.is !== "progress") return;
       bar.style.transform = `scaleX(${note.at})`;
       label.textContent = t("{0} %", Math.floor(note.at * 100));
     }, mine.signal);
-    await saveFile(`${fileOf(one)}.${edit.format}`, made!);
+    await saveFile(`${fileOf(one)}.${wanted.format}`, made!);
+    // The browser is still copying it to the downloads folder.
+    setTimeout(discard, 120_000);
   } catch (error) {
+    discard();
     state = mine.signal.aborted ? "" : "bad";
     text = state ? t("No se pudo, intenta de nuevo") : t("Descargar");
     if (state) {
@@ -697,6 +730,7 @@ addEventListener("beforeunload", (event) => {
 
 /* ---------- start ---------- */
 $("#new").addEventListener("click", () => {
+  turn++;
   close();
   toSetup();
   drawList();
@@ -704,7 +738,7 @@ $("#new").addEventListener("click", () => {
 prepare((made) => {
   takes.unshift(made);
   drawList();
-  void openTake(made);
+  void openTake(made, true);
 });
 drawList();
 void (async () => {
@@ -712,7 +746,13 @@ void (async () => {
     const [all, busy] = [await list(), await held()];
     let found = 0;
     for (const one of all) {
-      if (one.done || busy.has(one.id)) continue;
+      if (busy.has(one.id)) continue;
+      if (one.done) {
+        // Too short to be anything: it is not listed, so it should not take up space either.
+        const release = one.seconds < 0.5 ? await claim(one.id) : null;
+        if (release) await remove(one).finally(release);
+        continue;
+      }
       // The tab closed in the middle: what was saved is still good.
       one.done = true;
       if (one.seconds < 0.5) {

@@ -26,6 +26,14 @@ describe("cuts", () => {
     expect(trim(edit, "to", 99, 10)!.to).toBe(10);
     expect(trim(edit, "from", 99, 10)!.from).toBeCloseTo(9.9);
   });
+  it("keeps a cut when an end passes over it and comes back", () => {
+    const less = cut(edit, [1, 3], [7, 8])!;
+    const back = trim(trim(less, "from", 5, 10)!, "from", 0, 10)!;
+    expect(kept(back)).toEqual(kept(less));
+    const short = trim(less, "to", 0.8, 10)!;
+    expect(kept(short)).toEqual([[0, 0.8]]);
+    expect(kept(trim(short, "to", 10, 10)!)).toEqual(kept(less));
+  });
   it("jumps over cuts while playing", () => {
     const ranges = kept(cut(edit, [2, 4])!);
     expect(playable(ranges, 1)).toBe(1);
@@ -41,6 +49,11 @@ describe("pauses", () => {
     expect(rest).toEqual([]);
     expect(first[0]).toBeCloseTo(2.2);
     expect(first[1]).toBeCloseTo(3.8);
+  });
+  it("keeps what sounds on the screen while nobody speaks", () => {
+    const voice = talk([0.4, 2], [0.002, 4], [0.4, 2]);
+    expect(pauses(voice, 0.05, talk([0, 2], [0.2, 4], [0, 2]))).toEqual([]);
+    expect(pauses(voice, 0.05, talk([0, 8]))).toHaveLength(1);
   });
   it("removes the silence at both ends", () => {
     const found = pauses(talk([0, 1], [0.4, 3], [0, 1]), 0.05);
