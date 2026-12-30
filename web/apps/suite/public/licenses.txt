@@ -15,7 +15,7 @@ Tesseract (Apache-2.0), through tesseract.js: reads the text in Scan, with the
   Spanish and English data of the Tesseract project (Apache-2.0).
   https://github.com/tesseract-ocr/tesseract
   https://github.com/naptha/tesseract.js
-RTen (MIT or Apache-2.0): runs the models below in the browser.
+RTen (MIT or Apache-2.0): runs the background, face, and voice and music models in the browser.
   https://github.com/robertknight/rten
 MODNet (Apache-2.0): removes the background behind people. Weights stored in 8 bits.
   https://github.com/ZHKKKe/MODNet
@@ -44,3 +44,9 @@ Whisper base and small (Apache-2.0), by OpenAI: turn speech into text. ONNX vers
   https://huggingface.co/Xenova/whisper-base and https://huggingface.co/Xenova/whisper-small
 Transformers.js (Apache-2.0): https://github.com/huggingface/transformers.js
 ONNX Runtime Web (MIT): https://github.com/microsoft/onnxruntime
+Spleeter 2stems (MIT, Copyright (c) 2019-present Deezer SA): splits voice and music. Converted to
+  ONNX by the sherpa-onnx project (Apache-2.0), with weights stored in 16 bits.
+  https://github.com/deezer/spleeter
+  https://github.com/k2-fsa/sherpa-onnx
+Twemoji Country Flags font (artwork CC-BY 4.0, by Twitter and contributors), through
+  country-flag-emoji-polyfill (MIT): https://github.com/talkjs/country-flag-emoji-polyfill

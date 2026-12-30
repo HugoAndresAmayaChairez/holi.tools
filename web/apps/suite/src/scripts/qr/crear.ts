@@ -24,7 +24,7 @@ import { loadEngine, makePaths, outline, samples, sceneOf, signOf } from "../../
 import { exportScene, FORMATS, toBlob, type Format } from "../../lib/qr/export";
 import * as library from "../../lib/qr/library";
 import type { Saved } from "../../lib/qr/library";
-import { changeLink, createLink, explain, isKept, linkOf } from "../../lib/qr/live";
+import { changeLink, createLink, explain, isKept, isPassing, linkOf } from "../../lib/qr/live";
 import { readScene } from "../../lib/qr/reader";
 import { toSvg, type Scene } from "../../lib/qr/scene";
 import { DRAFT_KEY, FONT_URL, LIVE_KEY, OPEN_KEY } from "../../lib/qr/tabs";
@@ -46,7 +46,7 @@ interface Draft {
 type Look = { view: "code" | "sign"; format: Format; pixels: number };
 
 const SHOWN = 8;
-const stored = store.read<Partial<Draft> & { id?: string }>(DRAFT_KEY);
+const stored = store.read<Partial<Draft> & { id?: string; base?: string; styled?: boolean }>(DRAFT_KEY);
 let draft: Draft = {
   kind: kindOf(stored?.kind ?? "url").id,
   data: stored?.data && typeof stored.data === "object" ? stored.data : { url: "https://holi.tools", sec: "WPA" },
@@ -56,6 +56,9 @@ let draft: Draft = {
 };
 /** Library entry being edited, if any. */
 let opened: Saved | undefined;
+/** Its content when it was opened, and whether its design was touched since: what nobody changed here must not undo a change made elsewhere. */
+let base = "";
+let styled = false;
 const look: Look = { view: "code", format: "png", pixels: 1024, ...store.read<Partial<Look>>("holi.qr.look") };
 if (!FORMATS.includes(look.format)) look.format = "png";
 let allKinds = KINDS.findIndex((kind) => kind.id === draft.kind) >= SHOWN;
@@ -64,6 +67,7 @@ let zoom = 1;
 let drawable = false;
 
 const history = new History(draft, (value) => {
+  if (value.design !== draft.design) styled = true;
   draft = value;
   build();
   render(true);
@@ -74,8 +78,10 @@ function put(change: Partial<Draft>, key = "", beat = false) {
   history.put(draft, key);
   render(beat);
 }
-const style = (change: Partial<Design>, key = "", beat = false) =>
+const style = (change: Partial<Design>, key = "", beat = false) => {
+  styled = true;
   put({ design: { ...draft.design, ...change } }, key, beat);
+};
 
 /** What people reach in the end. */
 const content = () => kindOf(draft.kind).build(draft.data);
@@ -295,7 +301,7 @@ function render(beat = false) {
   exportLabel(fits);
   $("#save").textContent = opened ? t("Guardar cambios") : t("Guardar");
   $<HTMLButtonElement>("#save").disabled = !fits;
-  store.write(DRAFT_KEY, { ...draft, id: opened?.id ?? "" });
+  store.write(DRAFT_KEY, { ...draft, id: opened?.id ?? "", base, styled });
 }
 
 /** Say what kind of code it is and what that means for whoever prints it. */
@@ -368,22 +374,34 @@ async function useLogo(file: File | undefined) {
 
 /** Keep the code, here and on the server when it can be edited. Throws when it could not. */
 async function keep(): Promise<{ code: Saved; known: boolean }> {
-  const kind = kindOf(draft.kind);
-  // Its name or folder may have changed in another tab.
-  const known = opened && ((await library.get(opened.id)) ?? opened);
-  const body = { kind: draft.kind, data: draft.data, design: draft.design };
+  const sent = draft;
+  const known = opened && (await library.latest(opened));
+  const edited = !known || library.contentKey(sent) !== base;
+  const body = {
+    ...(edited ? { kind: sent.kind, data: sent.data } : { kind: known.kind, data: known.data }),
+    design: !known || styled ? sent.design : readDesign(known.design),
+  };
   let code: Saved = known
     ? { ...known, ...body, updated: Date.now() }
-    : library.create({ ...body, name: suggestName(kind, draft.data), folder: "" });
-  if (isLive()) {
-    const change = { look: library.lookOf(code), ...(!known?.live?.page && { target: content() }) };
+    : library.create({ ...body, name: suggestName(kindOf(sent.kind), sent.data), folder: "" });
+  if (known?.live && !edited && !styled && known.live.state !== "blocked") code = known;
+  else if (isLive()) {
+    const change = { look: library.lookOf(code), ...(edited && !known?.live?.page && { target: kindOf(sent.kind).build(sent.data) }) };
     code = library.fromLink(known?.live ? await changeLink(known.live.id, change) : await createLink(change), code);
-    // From here on the address exists, so it stays on screen even if this browser cannot keep it.
-    opened = code;
   }
-  await library.put(code);
+  // A fixed code only exists if this browser keeps it. An editable one already has its address, so it stays on screen either way.
+  if (!code.live) await library.put(code);
   opened = code;
+  base = library.contentKey(code);
+  if (draft.design === sent.design) styled = false;
+  if (draft === sent && !edited && (library.contentKey(draft) !== base || JSON.stringify(draft.design) !== JSON.stringify(readDesign(code.design)))) {
+    // It changed somewhere else: show it as it is.
+    draft = { ...draft, kind: code.kind, data: code.data, design: readDesign(code.design) };
+    history.reset(draft);
+    build();
+  }
   render();
+  if (code.live) await library.put(code);
   return { code, known: !!known };
 }
 
@@ -458,10 +476,21 @@ async function start() {
     opened = wanted ? await fetchCode(wanted) : undefined;
     if (opened) {
       draft = { ...draft, kind: opened.kind, data: opened.data, design: readDesign(opened.design), live: !!opened.live };
+      base = library.contentKey(opened);
     } else draft = { ...draft, data: { sec: "WPA" } };
     if (!opened && LIVE && sessionStorage.getItem(LIVE_KEY)) draft = { ...draft, kind: "url", live: true };
     sessionStorage.removeItem(LIVE_KEY);
-  } else if (stored?.id) opened = await fetchCode(stored.id);
+  } else if (stored?.id) {
+    opened = await fetchCode(stored.id);
+    if (opened) {
+      // Drafts of the first version do not say what they started from: an editable code is safer in the library.
+      const edited = stored.base === undefined ? !opened.live : library.contentKey(draft) !== stored.base;
+      styled = stored.styled ?? !opened.live;
+      if (!edited) draft = { ...draft, kind: opened.kind, data: opened.data };
+      if (!styled) draft = { ...draft, design: readDesign(opened.design) };
+      base = edited ? (stored.base ?? "") : library.contentKey(opened);
+    }
+  }
   history.reset(draft);
   allKinds ||= KINDS.findIndex((kind) => kind.id === draft.kind) >= SHOWN;
 
@@ -539,7 +568,8 @@ async function start() {
         // Nobody should print an address that does not exist yet.
         await keep().catch((error) => {
           toast(explain(error));
-          if (!opened?.live) throw error;
+          // Without a connection it can still be drawn, unless it would not lead to what the screen says.
+          if (!opened?.live || !isPassing(error) || library.contentKey(draft) !== base) throw error;
         });
       }
       await saveFile(`${name}.${look.format}`, await exportScene(scene(), look.format, Number(pixels.value), name));

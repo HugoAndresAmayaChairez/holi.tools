@@ -244,6 +244,8 @@ function aim(x: number, y: number) {
   place.style.transform = `translate(${(after ? box.right + 7 : box.left - 7) - frame.left - 2}px, ${box.top - frame.top}px)`;
 }
 let pointer = { x: 0, y: 0 };
+/** Letting go of a page also counts as a click on the table, which must not undo the choice. */
+let dropped = -1e4;
 function glide() {
   if (!drag?.on) return;
   const { top, bottom } = view.getBoundingClientRect();
@@ -294,6 +296,7 @@ addEventListener("pointermove", (event) => {
 addEventListener("pointerup", (event) => {
   if (!drag || event.pointerId !== drag.pointer) return;
   const { id, on } = drag;
+  if (on) dropped = event.timeStamp;
   stop(true);
   if (!on) choose(id, event);
 });
@@ -353,7 +356,7 @@ grid.addEventListener("keydown", (event) => {
 addEventListener("keydown", (event) => {
   if (event.key === "Escape" && drag) return stop(false);
   const typing = (event.target as Element).closest?.("input, textarea, select");
-  if (typing || app.alone || app.mode === "sign" || !app.state.items.length) return;
+  if (typing || app.alone || app.mode === "sign" || app.mode === "bank" || !app.state.items.length) return;
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
     event.preventDefault();
     chooseAll();
@@ -361,6 +364,6 @@ addEventListener("keydown", (event) => {
   else if ((event.key === "Delete" || event.key === "Backspace") && !grid.contains(event.target as Node)) removePicked();
 });
 view.addEventListener("click", (event) => {
-  if (event.target === grid || event.target === view) chooseNone();
+  if ((event.target === grid || event.target === view) && event.timeStamp - dropped > 300) chooseNone();
 });
 export const pickedText = (): string => (picked.size ? count(picked.size, "{0} elegida", "{0} elegidas") : "");

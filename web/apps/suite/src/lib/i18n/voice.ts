@@ -15,7 +15,7 @@ export const voice = {
   "Rápida": "Fast",
   "Precisa": "Accurate",
   "Buena para voces claras.": "Good for clear voices.",
-  "Comete la mitad de errores y tarda unas tres veces más.": "Makes half as many mistakes and takes about three times as long.",
+  "Entiende mejor nombres y voces difíciles, pero tarda más del doble.": "Better with names and hard-to-hear voices, but takes more than twice as long.",
   "La primera vez descarga {0}.": "The first time it downloads {0}.",
   "Ya está descargada.": "Already downloaded.",
   "{0} MB": "{0} MB",

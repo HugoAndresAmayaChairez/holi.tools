@@ -604,7 +604,7 @@ function drawFoot() {
   const sum = $("#sum");
   sum.hidden = !total;
   if (waiting) sum.textContent = t("Van {0} de {1}", done.length, total);
-  else sum.replaceChildren(`${bytes(before)} → ${bytes(after)} · `, el("strong", {}, change(before, after)));
+  else sum.replaceChildren(`${bytes(before)} → ${bytes(after)} · `, el("strong", { class: after > before ? "up" : "" }, change(before, after)));
   const button = $<HTMLButtonElement>("#export");
   if (!button.dataset.state) {
     button.disabled = !done.length || waiting > 0;

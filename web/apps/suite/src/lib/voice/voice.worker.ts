@@ -6,7 +6,7 @@ import { believable, type Word } from "./plan";
 import { pieces } from "./sound";
 import { whisper } from "./whisper";
 
-export type VoiceTrouble = Trouble | "mute" | "model" | "memory";
+export type VoiceTrouble = Exclude<Trouble, "net"> | "mute" | "model" | "memory";
 export type Ask =
   | { kind: "look"; file: File }
   | { kind: "listen"; file: File; engine: EngineId; lang: string; duration: number }
@@ -84,6 +84,6 @@ self.onmessage = async ({ data }: MessageEvent<Ask>) => {
   } catch (error) {
     const known = error instanceof Stop || error instanceof VideoError;
     if (!known) console.error(error);
-    say({ trouble: known ? error.trouble : "write" });
+    say({ trouble: known && error.trouble !== "net" ? error.trouble : "write" });
   }
 };

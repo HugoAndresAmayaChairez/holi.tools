@@ -68,6 +68,16 @@ export const TOOLS: Tool[] = [
       '<path d="M5 8.5V5h3.5M15.5 5H19v3.5M19 15.5V19h-3.5M8.5 19H5v-3.5M7.5 12h9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
   },
   {
+    id: "chat",
+    name: "Chat",
+    summary: "Pasa un chat de WhatsApp a PDF, con fotos y emojis.",
+    page: "chat",
+    color: "#ff9a2e",
+    ink: "#17151f",
+    glyph:
+      '<path d="M7 4.5h10a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3h-4.5l-4 4v-4H7a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3z" fill="currentColor"/>',
+  },
+  {
     id: "record",
     name: "Record",
     es: "Grabar",

@@ -3,10 +3,11 @@
 El servidor de los códigos editables y las páginas de Holi QR: un Worker de Cloudflare con una base D1. Sin publicar.
 
 - `src/visit.ts` atiende el enlace corto: `/ID` redirige o muestra la página, `/ID+` dice a dónde lleva y permite reportarlo, `/ID.vcf` descarga el contacto.
-- `src/api.ts` es lo que usa el editor. No hay cuentas ni cookies: la clave viaja en `Authorization` y solo se guarda su huella SHA-256. Quien pierde la clave no puede recuperarla.
+- `src/api.ts` es lo que usa el editor. No hay cuentas ni cookies: la clave viaja en `Authorization` y solo se guarda su huella SHA-256. Quien pierde la clave no puede recuperarla. La huella de una clave cambiada o unida a otra queda en `retired` y no vuelve a servir.
 - `packages/qr-live` tiene lo que comparten el editor y el servidor: direcciones, claves, páginas y su HTML.
 - Las visitas son sumas por día, país y tipo de aparato. No se guardan IP ni registros de peticiones.
-- Una dirección nunca se reutiliza: eliminar borra el contenido y deja la fila. `XXXXXXX` es la muestra y no se entrega.
+- Un cambio escribe solo las columnas que trae, para no pisar otro hecho a la vez.
+- Una dirección nunca se reutiliza: eliminar borra el contenido, las fechas y la zona horaria, y deja la dirección y los reportes que tenga. `XXXXXXX` es la muestra y no se entrega.
 - El dominio de cada destino (nunca la dirección completa) se consulta en el DNS de Cloudflare que bloquea sitios peligrosos. Si no responde, se deja pasar.
 
 ## En tu equipo

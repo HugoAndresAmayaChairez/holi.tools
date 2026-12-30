@@ -57,10 +57,11 @@ export class Timeline {
     const { left, width } = this.track.getBoundingClientRect();
     const target = event.target as Element;
     const side = target.closest("#edge-start") ? "start" : target.closest("#edge-end") ? "end" : null;
-    const timeAt = (x: number) => Math.max(0, Math.min(1, (x - left) / width)) * this.duration;
+    const timeAt = (x: number) => ((x - left) / width) * this.duration;
+    const inside = (x: number) => Math.max(0, Math.min(this.duration, timeAt(x)));
     // Hold the edge where it was grabbed, so it does not jump.
     const slip = side ? this.cut[side] - timeAt(event.clientX) : 0;
-    const go = (at: PointerEvent, settled: boolean) => (side ? this.move(side, timeAt(at.clientX) + slip, settled) : this.on.seek(timeAt(at.clientX)));
+    const go = (at: PointerEvent, settled: boolean) => (side ? this.move(side, timeAt(at.clientX) + slip, settled) : this.on.seek(inside(at.clientX)));
     let moved = !side;
     if (!side) go(event, false);
     this.track.setPointerCapture(event.pointerId);

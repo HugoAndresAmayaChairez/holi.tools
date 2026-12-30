@@ -81,13 +81,20 @@ fn orientation(tiff: &[u8]) -> Option<u8> {
         .map(|value| value as u8)
 }
 
-/// Drop location, camera and previews; the colour profile is returned apart.
-fn bare(jpeg: &[u8]) -> (Vec<u8>, Option<Vec<u8>>) {
+/// Where the coded pixels that start at `from` end: the next marker that is not part of them.
+fn scan_end(jpeg: &[u8], from: usize) -> usize {
+    (from..jpeg.len().saturating_sub(1))
+        .find(|&at| jpeg[at] == 0xff && !matches!(jpeg[at + 1], 0x00 | 0xff | 0xd0..=0xd7))
+        .unwrap_or(jpeg.len())
+}
+
+/// Drop location, camera, previews and whatever follows the photo (phones put a
+/// short video there); the colour profile is returned apart.
+fn bare(jpeg: &[u8]) -> Option<(Vec<u8>, Option<Vec<u8>>)> {
     let parts = segments(jpeg);
     let mut out = vec![0xff, 0xd8];
     let mut profile = Vec::new();
-    let mut rest = 2;
-    for (marker, start, end) in parts {
+    for &(marker, start, end) in &parts {
         let body = &jpeg[start..end];
         if marker == 0xe2 && body.starts_with(b"ICC_PROFILE\0") && body.len() > 14 {
             profile.push((body[12], &body[14..]));
@@ -96,12 +103,26 @@ fn bare(jpeg: &[u8]) -> (Vec<u8>, Option<Vec<u8>>) {
         if !matches!(marker, 0xe1..=0xed | 0xef | 0xfe) {
             out.extend_from_slice(&jpeg[start - 4..end]);
         }
-        rest = end;
     }
-    out.extend_from_slice(&jpeg[rest..]);
+    let (.., mut from) = parts.last().copied().filter(|(marker, ..)| *marker == 0xda)?;
+    // The pixels, which some photos split in several scans with tables in between.
+    loop {
+        let end = scan_end(jpeg, from);
+        out.extend_from_slice(&jpeg[from..end]);
+        let Some(&marker) = jpeg.get(end + 1).filter(|marker| **marker != 0xd9) else { break };
+        let Some(length) = jpeg.get(end + 2..end + 4).map(|two| usize::from(u16::from_be_bytes([two[0], two[1]]))) else { break };
+        if length < 2 || end + 2 + length > jpeg.len() {
+            break;
+        }
+        from = end + 2 + length;
+        if !matches!(marker, 0xe0..=0xef | 0xfe) {
+            out.extend_from_slice(&jpeg[end..from]);
+        }
+    }
+    out.extend_from_slice(&[0xff, 0xd9]);
     profile.sort_by_key(|(number, _)| *number);
     let profile: Vec<u8> = profile.into_iter().flat_map(|(_, part)| part.iter().copied()).collect();
-    (out, (profile.len() > 128).then_some(profile))
+    Some((out, (profile.len() > 128).then_some(profile)))
 }
 
 pub enum Photo<'a> {
@@ -128,7 +149,7 @@ pub fn photo_page(photo: Photo, paper: Paper) -> Option<Document> {
                 3 => "DeviceRGB",
                 _ => return None,
             };
-            let (jpeg, profile) = bare(jpeg);
+            let (jpeg, profile) = bare(jpeg)?;
             let mut dict = dictionary! {
                 "Type" => "XObject", "Subtype" => "Image", "Width" => i64::from(facts.width), "Height" => i64::from(facts.height),
                 "ColorSpace" => device, "BitsPerComponent" => 8, "Filter" => "DCTDecode",

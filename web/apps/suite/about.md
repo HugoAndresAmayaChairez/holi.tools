@@ -1,6 +1,6 @@
 # holi-suite
 
-La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, Scan, Grabar, Drop y Metadata.
+La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, Scan, Grabar, Drop, Chat y Metadata.
 
 - Todo corre en el navegador. Los códigos guardados viven en IndexedDB (`holi-qr`) y se respaldan en un JSON.
 - `src/lib/qr/scene.ts` describe el dibujo una sola vez. La vista previa, los cinco formatos y la revisión salen de ahí.
@@ -42,9 +42,21 @@ La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, S
 - `src/lib/pdf/plan.ts` tiene las decisiones sin píxeles ni navegador, y sus pruebas. `pdf.worker.ts` hace el trabajo y `engine.ts` es la puerta.
 - Para terminar en PDF desde otra herramienta: `photosToPdf(fotos, papel, avance)` de `src/lib/pdf/engine.ts`. Un JPG entra sin recomprimir, derecho y sin su ubicación.
 - Comprimir solo toca imágenes: el texto queda como texto. "Peso máximo" busca la mejor calidad que quepa.
+- "Banco a Excel" pasa estados de cuenta a XLSX o CSV. `src/lib/pdf/bank.ts` recibe palabras con su lugar en la página, busca los nombres de las columnas y sigue el saldo renglón por renglón; solo dice que cuadra si los saldos impresos lo prueban de principio a fin; si deja fuera una cantidad o mueve una de columna sin totales que lo confirmen, avisa. `sheet.ts` escribe el Excel. Probado con ejemplos inventados de cinco bancos y con estados públicos reales de BBVA (2), Banorte y Banamex, que cuadran al centavo. De Santander solo hubo uno real sin movimientos, y de HSBC solo un escaneo: falta probarlos con originales. No lee escaneos ni tarjetas de crédito. El repositorio es público: ahí no van estados de cuenta reales.
 - Límites: al quitar o mezclar páginas se pierde el etiquetado de accesibilidad; una firma electrónica certificada deja de valer y la pantalla lo avisa.
 - Las letras de firma se cargan con `FontFace`, no con CSS: Astro borra el CSS de un `import()` y luego da 404.
 - `cargo run -p holi-pdf --example arrange -- salida.pdf entradas…` une archivos sin navegador, útil para comparar.
+
+## Chat
+
+- `/chat/` pasa una exportación de WhatsApp (ZIP, o el TXT con sus archivos sueltos) a PDF. Flujo: archivo → memoria → descarga. No guarda nada.
+- `src/lib/chat/zip.ts` lee solo el índice del ZIP; cada foto se abre cuando hace falta, así caben exportaciones más grandes que la memoria.
+- `parse.ts` entiende los formatos de Android y iPhone sin depender del idioma para fechas y adjuntos. Los avisos, omitidos, borrados y editados sí van por idioma: agrega ahí las frases nuevas, con su prueba. Si día y mes se pueden leer de dos formas, decide el orden de los mensajes y, si no alcanza, la pantalla pregunta.
+- `layout.ts` reparte los mensajes en páginas y `paint.ts` los dibuja sobre un lápiz: el de la vista previa pinta en un canvas y el de `pdf.ts` escribe el archivo. Un cambio de diseño se hace una sola vez.
+- El texto va con Onest (`public/fonts/onest-*.ttf`, incluida en el PDF). Los emojis y las escrituras que Onest no tiene los dibuja el navegador y van como imagen con texto invisible encima, para buscar y copiar.
+- Los videos muestran un cuadro, que toma la página porque un worker no puede abrirlos. Las notas de voz muestran su duración.
+- WhatsApp no dice quién exportó: en un chat de dos se deduce por el nombre del archivo y en grupos se elige.
+- No promete validez legal, y así lo dice la pantalla.
 
 ## Idiomas y páginas
 
@@ -78,6 +90,19 @@ Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el no
 - `src/scripts/video/timeline.ts` es la tira para recortar; no guarda estado.
 - El GIF se escribe con gifenc y omite los píxeles que no cambian.
 - Sin lector para AVI, WMV ni GIF de entrada.
+- Separar voz y música: `stems.ts` lee el sonido a 44,100 Hz, `crates/wasm/wasm-stems` (Rust, RTen, 0.9 MB comprimido) hace las cuentas y dos `stem.worker.ts` corren a la vez las dos redes de Spleeter 2stems, en `public/models/` (19.7 MB cada una, pesos en 16 bits). Se descargan solo al usarlo. La música es la canción menos la voz, así que juntas dan el original. Si cambia un modelo, cambia el número de su nombre: se guardan un año en caché.
+- `zip.ts` arma el ZIP con referencias a los archivos, sin copiarlos en memoria.
+
+## Transcribir
+
+- `/transcribe/` pasa audio y video a texto, lo deja corregir y lo entrega como TXT, SRT, VTT o MP4 con los subtítulos dibujados. Todo ocurre en `src/lib/voice/voice.worker.ts`; cancelar es terminar el worker.
+- Un motor es una entrada de `ENGINES` en `voice.worker.ts` que cumple `Engine` (`engine.ts`): recibe un tramo de voz de hasta 29 s y devuelve palabras con su hora. La pantalla y las descargas no saben cuál es.
+- Hoy son dos: Rápida (Whisper base, 77 MB) y Precisa (Whisper small, 249 MB), en 8 bits y sobre el procesador. Medido con 25 frases de FLEURS es_419: se equivocan en 8.8 % y 4.4 % de las palabras.
+- Candidato pendiente: Cohere Transcribe 2 Nano (`@vpalmisano/cohere-nano-web`, MIT, unos 216 a 244 MB). Necesita WebGPU y su calidad en español no está medida aquí. Parakeet v3 falló en 3.1 %, pero pesa unos 490 MB.
+- `voicemodels.mjs` baja los modelos de npm al compilar, comprueba su SHA-256 y los parte en trozos de 20 MiB en `public/models/voice/` (fuera de git), porque Cloudflare Pages no acepta archivos de más de 25 MiB.
+- El navegador los guarda en la caché `holi-voice` y solo se bajan al transcribir.
+- Para usar varios núcleos la página pide COOP y COEP en `public/_headers`; sin ellos funciona con uno solo.
+- `sound.ts` corta en los silencios, `cues.ts` reparte las palabras en subtítulos y `caption.ts` los dibuja igual en la vista previa y en el MP4.
 
 ## QR editables y páginas
 
@@ -101,6 +126,7 @@ Salas temporales para chatear y pasar archivos por conexiones directas (WebRTC),
 - La pantalla (`screen.ts`) viaja en una conexión aparte por espectador y solo si la pide. Los navegadores de celular pueden verla, no compartirla.
 - Las notas (`note.ts`) usan Yjs, que une lo que varios escriben a la vez. Se carga al abrirlas. Viven en los equipos de la sala y se pierden cuando todos se van.
 - Al sacar a alguien cambia la contraseña. No se borra lo que esa persona ya había descargado.
-- `PUBLIC_DROP_RELAY` indica la dirección del servidor. Al publicarlo hay que añadirla a `connect-src` en `public/_headers`.
+- `PUBLIC_DROP_RELAY` indica la dirección del servidor (`wss://…`) al compilar. `relay-headers.mjs` la añade a `connect-src` en `_headers`. El servidor debe tener el sitio en `ORIGINS`.
+- El servidor cuenta a cuántos se ha sacado. Quien no recibió la contraseña nueva se entera por esa cuenta y no deja entrar a nadie con la vieja.
 
 Falta: Safari, Firefox, celulares reales, redes distintas y desplegar el servidor en `holi.tools`.

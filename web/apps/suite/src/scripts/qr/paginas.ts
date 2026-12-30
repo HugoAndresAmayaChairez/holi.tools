@@ -5,14 +5,13 @@ import { loadEngine } from "../../lib/qr/engine";
 import * as library from "../../lib/qr/library";
 import type { Saved } from "../../lib/qr/library";
 import { changeLink, createLink, explain, isKept, linkOf } from "../../lib/qr/live";
-import { FONT_URL, OPEN_KEY } from "../../lib/qr/tabs";
+import { FONT_URL, OPEN_KEY, PAGE_DRAFT_KEY } from "../../lib/qr/tabs";
 import { ACCOUNT_PREVIEW } from "../../lib/site";
 import { $, bindSeg, bindToggle, el, History, line, store, toast, work } from "../ui";
 import { copy, openKey } from "./key";
 import { thumbnail } from "./thumb";
 
-const DRAFT = "holi.qr.page";
-const stored = store.read<{ page: unknown; id?: string }>(DRAFT);
+const stored = store.read<{ page: unknown; id?: string; online?: string }>(PAGE_DRAFT_KEY);
 let page: Page = stored ? readPage(stored.page) : emptyPage("links", LANG);
 let opened: Saved | undefined;
 /** The published page as text, to know whether something changed. */
@@ -177,7 +176,7 @@ function render() {
       : !page.title.trim() ? t("Ponle un nombre") : same ? t("Publicada") : opened ? t("Publicar cambios") : t("Publicar página");
   }
   $("#fresh").hidden = !opened;
-  store.write(DRAFT, { page, id: opened?.id ?? "" });
+  store.write(PAGE_DRAFT_KEY, { page, id: opened?.id ?? "", online });
 }
 
 function code() {
@@ -227,7 +226,7 @@ async function usePhoto(file: File | undefined) {
 
 async function publish() {
   const sent = toPublish(page);
-  const known = opened && ((await library.get(opened.id).catch(() => undefined)) ?? opened);
+  const known = opened && (await library.latest(opened));
   const base: Saved = known ?? library.create({ name: sent.title.trim(), folder: "", kind: "url", data: {}, design: { ...DEFAULT_DESIGN, label: "none" } });
   // The code keeps the name of its page until someone gives it another one.
   const renamed = !known || known.name === known.live?.page?.title.trim() ? { ...base, name: sent.title.trim() } : base;
@@ -281,6 +280,8 @@ async function start() {
   const live = opened?.live?.page;
   if (live) online = JSON.stringify(live);
   if (wanted !== null) page = live ?? emptyPage(page.kind, LANG);
+  // Nobody was in the middle of a change here, so show what is online now.
+  else if (live && JSON.stringify(toPublish(page)) === stored?.online) page = live;
   history.reset(page);
   await loadEngine(FONT_URL);
   build();

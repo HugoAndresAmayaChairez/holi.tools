@@ -1,5 +1,5 @@
 import { fileName, saveFile } from "../../lib/files";
-import { LOCALE, t } from "../../lib/i18n";
+import { count, LOCALE, t } from "../../lib/i18n";
 import { Helper } from "../../lib/scan/ask";
 import { LOOKS, type Look } from "../../lib/scan/clean";
 import { FULL, moveCorner, moveSide, turnQuad, type Paper, type Point, type Quad, type Size } from "../../lib/scan/geometry";
@@ -53,7 +53,9 @@ let state: State = { order: [], edits: {}, settings: readSettings(store.read(KEY
 let picked = "";
 let cornering = false;
 let zoom = "fit";
-let saved = true;
+/** Counts changes; the work is safe when the last download already had all of them. */
+let changes = 0;
+let kept = 0;
 
 function readSettings(from: unknown): Settings {
   const old = (from && typeof from === "object" ? from : {}) as Partial<Settings>;
@@ -70,14 +72,16 @@ function readSettings(from: unknown): Settings {
 }
 
 const history = new History(state, (value) => {
-  state = value;
+  // Pages removed long ago are gone for good, see `release`.
+  state = { ...value, order: value.order.filter((id) => items.has(id)) };
+  changes++;
   if (!state.order.includes(picked)) pick(state.order[0] ?? "", false);
   update();
 });
 function put(change: Partial<State>, key = "") {
   state = { ...state, ...change };
   history.put(state, key);
-  saved = false;
+  changes++;
   update();
 }
 const set = (change: Partial<Settings>, key = "") => put({ settings: { ...state.settings, ...change } }, key);
@@ -121,9 +125,28 @@ async function pump() {
   busy = true;
   for (let task = next(); task && !exporting; task = next()) {
     await task();
+    release();
     draw();
   }
   busy = false;
+}
+/**
+ * Removed pages wait without their picture in case someone undoes it. Only the
+ * latest ones: the photos themselves also take memory.
+ */
+const WAITING = 15;
+function release() {
+  const gone = [...items.keys()].filter((id) => !state.order.includes(id));
+  for (const id of gone) {
+    const item = items.get(id)!;
+    item.view?.bitmap?.close();
+    item.view = undefined;
+  }
+  if (exporting) return;
+  for (const id of gone.slice(0, -WAITING)) {
+    items.delete(id);
+    rows.delete(id);
+  }
 }
 async function open(id: string, item: Item) {
   try {
@@ -152,14 +175,23 @@ async function render(id: string, item: Item, sign: string) {
     item.failed = { sign, open: false };
   }
 }
+/** Without a page there is nothing to show; the last document must not stay on screen. */
+function clearLooks() {
+  if (!looksSign) return;
+  looksSign = "";
+  for (const look of LOOKS) {
+    const canvas = $<HTMLCanvasElement>("canvas", looks[look]);
+    canvas.width = canvas.height = 1;
+  }
+}
 async function renderLooks(id: string) {
   const sign = looksOf(id);
   looksSign = sign;
   try {
     const made = await helper.ask<"looks">({ kind: "looks", sheet: sheetOf(id), cap: CAP });
     for (const look of LOOKS) {
-      const canvas = looks[look].querySelector("canvas")!;
-      paint(canvas, made[look]);
+      // The list may have been emptied meanwhile.
+      if (looksSign === sign) paint($<HTMLCanvasElement>("canvas", looks[look]), made[look]);
       made[look].close();
     }
   } catch (error) {
@@ -186,6 +218,7 @@ function thumbnail(canvas: HTMLCanvasElement, bitmap: ImageBitmap, most: number)
 let resting = 0;
 function update() {
   store.write(KEY, state.settings);
+  release();
   draw();
   clearTimeout(resting);
   resting = window.setTimeout(() => void pump(), 120);
@@ -216,7 +249,16 @@ function remove(id: string) {
   const rest = order.filter((item) => item !== id);
   if (picked === id) pick(rest[Math.min(at, rest.length - 1)] ?? "", false);
   put({ order: rest });
-  toast(t("Hoja quitada"), { name: t("Deshacer"), run: () => { pick(id, false); put({ order }); } });
+  toast(t("Hoja quitada"), { name: t("Deshacer"), run: () => restore([id], at) });
+}
+/** Bring removed pages back without touching what was added since. */
+function restore(ids: string[], at: number) {
+  const back = ids.filter((id) => items.has(id) && !state.order.includes(id));
+  if (!back.length) return;
+  const order = [...state.order];
+  order.splice(at, 0, ...back);
+  pick(back[0], false);
+  put({ order });
 }
 function shift(id: string, to: number) {
   const order = state.order.filter((item) => item !== id);
@@ -242,15 +284,18 @@ function rowOf(id: string): HTMLElement {
         },
         ondragend: () => {
           dragged = "";
-          list.querySelectorAll(".aim, .drag").forEach((item) => item.classList.remove("aim", "drag"));
+          list.querySelectorAll(".aim, .drag").forEach((item) => item.classList.remove("aim", "below", "drag"));
         },
         ondragover: () => {
-          list.querySelectorAll(".aim").forEach((item) => item.classList.remove("aim"));
-          if (dragged && dragged !== id) row!.classList.add("aim");
+          list.querySelectorAll(".aim").forEach((item) => item.classList.remove("aim", "below"));
+          if (!dragged || dragged === id) return;
+          row!.classList.add("aim");
+          row!.classList.toggle("below", state.order.indexOf(dragged) < state.order.indexOf(id));
         },
         ondrop: () => {
           if (!dragged || dragged === id) return;
-          shift(dragged, state.order.filter((item) => item !== dragged).indexOf(id));
+          // It takes this row's place: going down it lands after the row, going up before it.
+          shift(dragged, state.order.indexOf(id));
         },
       },
       el("button", { type: "button", onclick: () => pick(id) }, items.get(id)!.thumb, el("span", {}, el("b"), el("small"))),
@@ -513,10 +558,14 @@ function drawPanel() {
 const button = $<HTMLButtonElement>("#export");
 const readButton = $<HTMLButtonElement>("#read");
 const good = () => state.order.filter((id) => items.get(id)?.opened);
+const missing = () => state.order.filter((id) => items.get(id)?.failed?.open).length;
 function drawFoot() {
   const total = good().length;
   const opening = state.order.some((id) => { const item = items.get(id)!; return !item.opened && !item.failed; });
   button.disabled = !total || opening || (exporting && !button.dataset.state);
+  const bad = missing();
+  $("#missing").hidden = !bad;
+  $("#missing").textContent = bad ? count(bad, "{0} foto no se pudo abrir y no saldrá en el archivo.", "{0} fotos no se pudieron abrir y no saldrán en el archivo.") : "";
   readButton.disabled = !total || opening || exporting;
   if (!button.dataset.state && !exporting)
     $("span", button).textContent = state.settings.format === "pdf" ? t("Descargar PDF") : total > 1 ? t("Descargar {0} imágenes", total) : t("Descargar imagen");
@@ -526,6 +575,7 @@ function draw() {
   drawPanel();
   drawStage();
   drawFoot();
+  if (!state.order.length) clearLooks();
 }
 
 /* ---------- reading and saving ---------- */
@@ -541,30 +591,32 @@ async function alone<T>(job: () => Promise<T>): Promise<T> {
     void pump();
   }
 }
-async function readingOf(id: string, tell: (part: number) => void): Promise<Reading> {
-  const item = items.get(id)!;
-  const { tongue, paper } = state.settings;
-  const sign = JSON.stringify([quadOf(id), tongue, paper]);
+async function readingOf(item: Item, sheet: Sheet, tongue: Tongue, tell: (part: number) => void): Promise<Reading> {
+  const sign = JSON.stringify([sheet.quad, tongue, sheet.paper]);
   if (item.reading?.sign === sign) return item.reading.value;
   // Always from a clean grey copy: it reads better than the photo or pure black and white.
-  const made = await helper.ask<"make">({ kind: "make", sheet: { ...sheetOf(id), look: "gray", force: 50 }, cap: CAP, as: "jpg", most: 2500, quality: 88 });
+  const made = await helper.ask<"make">({ kind: "make", sheet: { ...sheet, look: "gray", force: 50 }, cap: CAP, as: "jpg", most: 2500, quality: 88 });
   const value = await readPage(new Blob([made.bytes as BlobPart], { type: "image/jpeg" }), made.size, tongue, tell);
   item.reading = { sign, value };
   return value;
 }
 
+/** The pages as they are now: people can go on editing while a file is made. */
+const snapshot = () => good().map((id) => ({ item: items.get(id)!, sheet: sheetOf(id), place: state.order.indexOf(id) + 1 }));
+
 const textBox = $<HTMLTextAreaElement>("#text-box");
 const textDialog = $<HTMLDialogElement>("#text");
 readButton.addEventListener("click", async () => {
-  const ids = good();
+  const pages = snapshot();
+  const { tongue } = state.settings;
   const name = readButton.textContent;
   try {
     const texts = await alone(async () => {
       readButton.textContent = t("Cargando el lector…");
       const all: string[] = [];
-      for (const [at, id] of ids.entries()) {
-        const { text } = await readingOf(id, () => (readButton.textContent = t("Leyendo {0} de {1}…", at + 1, ids.length)));
-        if (text) all.push(ids.length > 1 ? `${t("Hoja {0}", state.order.indexOf(id) + 1)}\n\n${text}` : text);
+      for (const [at, { item, sheet, place }] of pages.entries()) {
+        const { text } = await readingOf(item, sheet, tongue, () => (readButton.textContent = t("Leyendo {0} de {1}…", at + 1, pages.length)));
+        if (text) all.push(pages.length > 1 ? `${t("Hoja {0}", place)}\n\n${text}` : text);
       }
       return all;
     });
@@ -595,17 +647,17 @@ copyButton.addEventListener("click", async () => {
 button.addEventListener("click", () =>
   void work(button, t("Listo"), () =>
     alone(async () => {
-      const { format, weight, search } = state.settings;
+      const { format, weight, search, tongue } = state.settings;
+      const inside = changes;
       const { dpi, quality } = WEIGHTS[weight];
-      const ids = good();
+      const pages = snapshot();
       const label = $("span", button);
       const leaves: Leaf[] = [];
-      for (const [at, id] of ids.entries()) {
-        if (ids.length > 1) label.textContent = t("Hoja {0} de {1}…", at + 1, ids.length);
-        const sheet = sheetOf(id);
+      for (const [at, { item, sheet }] of pages.entries()) {
+        if (pages.length > 1) label.textContent = t("Hoja {0} de {1}…", at + 1, pages.length);
         // One bit per pixel weighs little, and letters need the extra dots.
         const dots = sheet.look === "ink" && format === "pdf" ? Math.max(200, dpi * 1.5) : dpi;
-        const words = search && format === "pdf" ? (await readingOf(id, () => {})).words : undefined;
+        const words = search && format === "pdf" ? (await readingOf(item, sheet, tongue, () => {})).words : undefined;
         const made = await helper.ask<"make">({ kind: "make", sheet, cap: CAP, as: format, most: Math.round(LONG * Math.min(300, dots)), quality });
         leaves.push({ ...made, bytes: made.bytes!, words });
       }
@@ -621,7 +673,7 @@ button.addEventListener("click", () =>
           `${name}.zip`,
         );
       }
-      saved = true;
+      kept = inside;
     }),
   ),
 );
@@ -648,11 +700,11 @@ $("#empty").addEventListener("click", () => {
   const { order } = state;
   pick("", false);
   put({ order: [] });
-  toast(t("Lista vacía"), { name: t("Deshacer"), run: () => { pick(order[0], false); put({ order }); } });
+  toast(t("Lista vacía"), { name: t("Deshacer"), run: () => restore(order, 0) });
 });
 document.querySelectorAll("[data-camera]").forEach((item) => item.addEventListener("click", () => void openCamera((file) => add([file]))));
 addEventListener("beforeunload", (event) => {
-  if (state.order.length && !saved) event.preventDefault();
+  if (state.order.length && changes !== kept) event.preventDefault();
 });
 takeFiles(add);
 draw();

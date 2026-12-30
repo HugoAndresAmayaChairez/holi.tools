@@ -166,3 +166,77 @@ fn photos_keep_their_shape_and_lose_their_secrets() {
     let bytes = save(&mut doc, None).unwrap();
     assert!(!bytes.windows(4).any(|part| part == b"GPS!"));
 }
+
+#[test]
+fn shared_lists_keep_only_what_the_pages_draw() {
+    let mut doc = Document::with_version("1.7");
+    let tree = doc.new_object_id();
+    let image = |doc: &mut Document, text: &str| doc.add_object(Stream::new(dictionary! { "Type" => "XObject", "Subtype" => "Image", "Width" => 1, "Height" => 1, "BitsPerComponent" => 8, "ColorSpace" => "DeviceGray" }, text.into()));
+    let (one, two, three, mask) = (image(&mut doc, "photo-one"), image(&mut doc, "photo-two"), image(&mut doc, "photo-three"), image(&mut doc, "photo-mask"));
+    let shared = doc.new_object_id();
+    // A form without a list looks names up in the page; the other points at the shared list.
+    let bare = doc.add_object(Stream::new(dictionary! { "Subtype" => "Form" }, b"/Im#31 Do".to_vec()));
+    let form = doc.add_object(Stream::new(dictionary! { "Subtype" => "Form", "Resources" => shared }, b"q /Bare Do Q".to_vec()));
+    let group = doc.add_object(Stream::new(dictionary! { "Subtype" => "Form", "Resources" => dictionary! { "XObject" => dictionary! { "M" => mask, "N" => two } } }, b"/M Do".to_vec()));
+    let state = dictionary! { "Type" => "ExtGState", "SMask" => dictionary! { "Type" => "Mask", "S" => "Luminosity", "G" => group } };
+    doc.objects.insert(shared, dictionary! { "XObject" => dictionary! { "Im1" => one, "Im2" => two, "Im3" => three, "Form" => form, "Bare" => bare }, "ExtGState" => dictionary! { "G1" => state } }.into());
+    let kids: Vec<Object> = ["/G1 gs /Form Do", "/Im2 Do", "/Im3 Do"]
+        .iter()
+        .map(|draw| {
+            let text = doc.add_object(Stream::new(dictionary! {}, draw.as_bytes().to_vec()));
+            doc.add_object(dictionary! { "Type" => "Page", "Parent" => tree, "Contents" => text }).into()
+        })
+        .collect();
+    doc.objects.insert(tree, dictionary! { "Type" => "Pages", "Count" => 3, "Kids" => kids, "Resources" => shared, "MediaBox" => vec![0.into(), 0.into(), 9.into(), 9.into()] }.into());
+    let root = doc.add_object(dictionary! { "Type" => "Catalog", "Pages" => tree });
+    doc.trailer.set("Root", root);
+    let mut bytes = Vec::new();
+    doc.save_to(&mut bytes).unwrap();
+    let (mine, other) = (open(&bytes), open(&sample("other", 1)));
+    for out in [finish(&[&mine], &[step(0, 0)]), finish(&[&other, &mine], &[step(0, 0), step(1, 0)])] {
+        let all = everything(&out);
+        assert!(all.contains("photo-one") && all.contains("photo-mask") && all.contains("/Bare Do"));
+        assert!(!all.contains("photo-two") && !all.contains("photo-three"));
+    }
+    let whole = everything(&finish(&[&mine], &[step(0, 2), step(0, 1), step(0, 0)]));
+    assert!(["one", "two", "three", "mask"].iter().all(|name| whole.contains(&format!("photo-{name}"))));
+}
+
+#[test]
+fn nothing_after_a_photo_comes_along() {
+    let mut jpeg = vec![0xff, 0xd8, 0xff, 0xc2, 0, 11, 8, 0, 2, 0, 3, 1, 1, 0x11, 0];
+    jpeg.extend([0xff, 0xda, 0, 3, 1, 7, 0xff, 0, 0xff, 0xd0, 8]);
+    jpeg.extend([0xff, 0xe1, 0, 8]);
+    jpeg.extend(b"HIDDEN");
+    jpeg.extend([0xff, 0xda, 0, 3, 1, 9, 0xff, 0xd9]);
+    let good = jpeg.len();
+    jpeg.extend(b"ftypmp42 SECRET VIDEO");
+    let paper = Paper { size: None, margin: 0. };
+    let doc = photo_page(Photo::Jpeg(&jpeg), paper).unwrap();
+    let kept = doc.objects.values().filter_map(|object| object.as_stream().ok()).find(|stream| stream.dict.has(b"Width")).unwrap();
+    assert_eq!(kept.content.len(), good - 10);
+    assert!(kept.content.ends_with(&[1, 9, 0xff, 0xd9]));
+}
+
+#[test]
+fn a_repeated_page_keeps_its_answers() {
+    let mut doc = Document::load_mem(&sample("one", 1)).unwrap();
+    let look = doc.add_object(Stream::new(dictionary! { "Subtype" => "Form", "BBox" => vec![0.into(), 0.into(), 9.into(), 9.into()] }, b"(my answer) Tj".to_vec()));
+    for object in doc.objects.values_mut() {
+        if let Ok(field) = object.as_dict_mut() {
+            if field.has(b"FT") {
+                field.set("AP", dictionary! { "N" => look });
+                field.set("Rect", vec![0.into(), 0.into(), 9.into(), 9.into()]);
+            }
+        }
+    }
+    let mut bytes = Vec::new();
+    doc.save_to(&mut bytes).unwrap();
+    let one = open(&bytes);
+    let out = finish(&[&one], &[step(0, 0), step(0, 0)]);
+    let last = out.page_iter().last().unwrap();
+    let notes = out.get_dictionary(last).unwrap().get_deref(b"Annots", &out).unwrap().as_array().unwrap();
+    let stamp = notes[0].as_dict().unwrap();
+    assert_eq!(stamp.get(b"Subtype").unwrap().as_name().unwrap(), b"Stamp");
+    assert!(!stamp.has(b"T") && dict(&out, stamp, b"AP").has(b"N"));
+}

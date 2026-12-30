@@ -11,6 +11,7 @@ export const enLive = {
   "Vas muy rápido. Espera un minuto y vuelve a intentar.": "That was too fast. Wait a minute and try again.",
   "Bloqueamos este código porque llevaba a un sitio peligroso.": "We blocked this code because it led to a dangerous site.",
   "Este código se eliminó o es de otra clave.": "This code was deleted or belongs to another key.",
+  "Esta clave ya no sirve porque la cambiaste. Abre la nueva en Mis códigos.": "This key no longer works because you changed it. Open the new one in My codes.",
   "Esa clave no es correcta.": "That key is not right.",
   "Este navegador no deja guardar tu clave, por ejemplo en una ventana privada. Sin ella no podrías editar el código.":
     "This browser does not let us keep your key, for example in a private window. Without it you could not edit the code.",
@@ -117,8 +118,8 @@ export const enLive = {
   "Cambiar la clave": "Change key",
   "Quitar de aquí": "Remove from here",
   "¿Quitar la clave de este navegador?": "Remove the key from this browser?",
-  "Tus códigos editables se quitan de esta lista y siguen funcionando. Para volver a editarlos necesitarás la clave.":
-    "Your editable codes leave this list and keep working. To edit them again you will need the key.",
+  "Tus códigos editables y sus borradores se quitan de este navegador. Los códigos siguen funcionando, y para volver a editarlos necesitarás la clave.":
+    "Your editable codes and their drafts are removed from this browser. The codes keep working, and you will need the key to edit them again.",
   Quitar: "Remove",
 
   // Pages

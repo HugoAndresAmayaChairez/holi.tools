@@ -31,6 +31,8 @@ export interface Ticket {
   again?: boolean;
   /** Everything goes through the relay, so nobody in the room learns our address. */
   hide?: boolean;
+  /** People removed when we learned the password. Unknown for whoever has just been invited. */
+  round?: number;
 }
 type Signal = { sdp?: RTCSessionDescriptionInit; ice?: RTCIceCandidateInit };
 /** An extra connection, for a screen. */
@@ -41,7 +43,10 @@ export interface Line {
   close(): void;
 }
 export interface NetEvents {
-  channel(channel: Channel, seat: number, connection: RTCPeerConnection): void;
+  /** `since` is when that device came in, or when we did. */
+  channel(channel: Channel, seat: number, connection: RTCPeerConnection, since: number): void;
+  /** Someone was removed while we were cut off, and nobody told us the new password. */
+  stale(): void;
   kicked(seat: number): void;
   lead(seat: number | null, key?: string): void;
   until(time: number): void;
@@ -49,7 +54,12 @@ export interface NetEvents {
 }
 export interface Net {
   readonly seat: number;
-  kick(seat: number): void;
+  /** How many had been removed when our password was chosen. */
+  readonly round: number;
+  /** False when the relay cannot be reached, so nobody was removed. */
+  kick(seat: number): boolean;
+  /** A new password arrived. */
+  learn(round?: number): void;
   lead(seat: number): void;
   close(): void;
   leave(): void;
@@ -62,9 +72,9 @@ type Hand =
   | { k: "x"; slow?: boolean }
   | { k: "s"; d: string };
 type Heard =
-  | { t: "welcome"; you: number; people: number[]; lead: number | null; until: number }
+  | { t: "welcome"; you: number; people: number[]; lead: number | null; until: number; kicks?: number }
   | { t: "in"; id: number }
-  | { t: "out"; id: number; kicked: boolean }
+  | { t: "out"; id: number; kicked: boolean; kicks?: number }
   | { t: "from"; id: number; data: string }
   | { t: "lead"; id: number; key?: string }
   | { t: "no"; why: "taken" | "missing" | "full" };
@@ -99,6 +109,7 @@ class Link {
   pc: RTCPeerConnection | null = null;
   channel: RTCDataChannel | null = null;
   tries = 0;
+  readonly since = Date.now();
   timer = 0;
   private queue: Promise<unknown> = Promise.resolve();
   constructor(readonly id: number, readonly starts: boolean) {}
@@ -150,6 +161,17 @@ export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: N
     for (const pc of pcs) pc.setConfiguration(config);
   }, FRESH);
   let waits = 0;
+  let round = ticket.round;
+  let kicks = 0;
+  let warning = 0;
+  /** With the old password we must not let anyone in: it may be who was removed. */
+  const stale = () => (round ?? 0) < kicks;
+  function count(now = 0) {
+    kicks = Math.max(kicks, now);
+    round ??= kicks;
+    clearTimeout(warning);
+    if (stale()) warning = window.setTimeout(() => !over && inside && stale() && events.stale(), 15_000);
+  }
 
   let settle: (why: Why | null) => void = () => undefined;
   const entered = new Promise<Why | null>((resolve) => (settle = resolve));
@@ -164,6 +186,7 @@ export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: N
 
   function start(link: Link) {
     link.reset();
+    if (stale()) return void (link.timer = window.setTimeout(() => !over && links.get(link.id) === link && start(link), 3000));
     link.hand = new Handshake(true, ticket.code, ticket.password(), seat, link.id);
     hand(link.id, { k: "a", m: pack(link.hand.message()) });
     link.timer = window.setTimeout(() => retry(link), 20_000);
@@ -208,7 +231,7 @@ export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: N
       pcs.delete(pc);
       if (link.pc === pc) retry(link);
     });
-    events.channel(channel, link.id, pc);
+    events.channel(channel, link.id, pc, link.since);
     if (link.starts)
       link.then(async () => {
         await pc.setLocalDescription();
@@ -221,6 +244,7 @@ export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: N
     const message = JSON.parse(data) as Hand;
     let link = links.get(id);
     if (message.k === "a") {
+      if (stale()) return;
       const now = Date.now();
       misses = misses.filter((time) => now - time < REST);
       if (misses.length >= MISSES) return hand(id, { k: "x", slow: true });
@@ -285,6 +309,7 @@ export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: N
         // Old numbers mean nothing now. Open connections stay until a new one replaces them.
         for (const link of links.values()) clearTimeout(link.timer);
         links.clear();
+        count(message.kicks);
         events.until(message.until);
         events.lead(message.lead);
         for (const id of message.people) {
@@ -297,6 +322,7 @@ export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: N
       }
       case "out": {
         const link = links.get(message.id);
+        count(message.kicks);
         if (message.kicked) {
           link?.reset();
           events.kicked(message.id);
@@ -329,6 +355,7 @@ export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: N
     over = true;
     clearInterval(pulse);
     clearInterval(renew);
+    clearTimeout(warning);
     socket.close();
     for (const link of links.values()) link.reset();
     links.clear();
@@ -372,7 +399,19 @@ export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: N
       get seat() {
         return seat;
       },
-      kick: (id) => tell({ t: "kick", id }),
+      get round() {
+        return round ?? 0;
+      },
+      kick(id) {
+        if (socket.readyState !== WebSocket.OPEN) return false;
+        tell({ t: "kick", id });
+        round = Math.max(round ?? 0, kicks) + 1;
+        return true;
+      },
+      learn(now = kicks + 1) {
+        round = Math.max(round ?? 0, now);
+        count();
+      },
       lead: (id) => tell({ t: "lead", id }),
       close: () => tell({ t: "close" }),
       leave() {

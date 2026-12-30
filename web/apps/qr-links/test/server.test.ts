@@ -88,6 +88,13 @@ describe("editable codes", () => {
     expect((await call("PATCH", `links/${id}`, { state: "on" })).status).toBe(404);
   });
 
+  it("keeps both changes when they come at the same time", async () => {
+    const { call } = someone();
+    const { id } = (await call("POST", "links", { target: "https://example.com", look: { name: "A" } })).body;
+    await Promise.all([call("PATCH", `links/${id}`, { state: "paused" }), call("PATCH", `links/${id}`, { target: "https://example.org/" }), call("PATCH", `links/${id}`, { rules: { until: "2999-01-01" } })]);
+    expect((await call("GET", `links/${id}`)).body).toMatchObject({ state: "paused", target: "https://example.org/", rules: { until: "2999-01-01" }, look: { name: "A" } });
+  });
+
   it("refuses addresses that are not safe", async () => {
     const { call } = someone();
     const why = async (target: string) => (await call("POST", "links", { target })).body.error;
@@ -120,11 +127,33 @@ describe("keys", () => {
     const next = someone();
     expect((await ana.call("POST", "key", { key: other.key })).body.error).toBe("key");
     expect((await ana.call("POST", "key", { key: next.key })).status).toBe(200);
-    expect((await ana.call("GET", "links")).body.links).toEqual([]);
+    expect((await ana.call("GET", "links")).body.error).toBe("retired");
     const joined = await next.call("POST", "join", { key: other.key });
     expect(joined.body.links).toHaveLength(2);
     expect((await next.call("POST", "join", { key: next.key })).body.links).toHaveLength(2);
-    expect((await other.call("GET", "links")).body.links).toEqual([]);
+    expect((await other.call("GET", "links")).body.error).toBe("retired");
+  });
+
+  it("never accepts again a key that was changed or joined", async () => {
+    const [ana, next, other] = [someone(), someone(), someone()];
+    await ana.call("POST", "links", { target: "https://example.com/1" });
+    await other.call("POST", "links", { target: "https://example.com/2" });
+    await ana.call("POST", "key", { key: next.key });
+    await next.call("POST", "join", { key: other.key });
+    for (const old of [ana, other]) {
+      expect((await old.call("POST", "links", { target: "https://example.com" })).body.error).toBe("retired");
+      expect((await next.call("POST", "key", { key: old.key })).body.error).toBe("key");
+    }
+    expect((await next.call("GET", "links")).body).toMatchObject({ known: true, links: [{}, {}] });
+  });
+
+  it("leaves no code without an owner when two keys join each other at once", async () => {
+    const [ana, luis] = [someone(), someone()];
+    await ana.call("POST", "links", { target: "https://example.com/1" });
+    await luis.call("POST", "links", { target: "https://example.com/2" });
+    await Promise.all([ana.call("POST", "join", { key: luis.key }), luis.call("POST", "join", { key: ana.key })]);
+    const left = await Promise.all([ana, luis].map(async ({ call }) => (await call("GET", "links")).body.links?.length ?? 0));
+    expect(left.sort()).toEqual([0, 2]);
   });
 
   it("gives one owner to two codes saved at once", async () => {
@@ -165,6 +194,10 @@ describe("pages", () => {
     expect(await (await open(`${id}+`)).text()).toContain("https://example.com/?a=1&amp;b=2");
     const reply = await fetch(`${HOST}/${id}/report`, { method: "POST", body: new URLSearchParams({ why: "Fraude" }), headers: { "Accept-Language": "es" } });
     expect(await reply.text()).toContain("Gracias por avisar");
+    const many = await Promise.all(Array.from({ length: 14 }, () => fetch(`${HOST}/${id}/report`, { method: "POST", body: new URLSearchParams({ why: "Fraude" }) })));
+    const refused = many.filter((answer) => answer.status === 429);
+    expect(refused.length).toBeGreaterThan(0);
+    expect(await refused[0].text()).toContain("We did not get your report");
   });
 
   it("explains what happened with codes that do not open", async () => {

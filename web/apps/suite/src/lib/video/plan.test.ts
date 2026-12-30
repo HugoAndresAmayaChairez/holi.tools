@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { centred } from "../image/plan";
-import { clock, DEFAULTS, formatOf, goalOf, GOALS, planGif, planVideo, readClock, soundRate, span, WHOLE_CLIP, type Source } from "./plan";
+import { clock, DEFAULTS, formatOf, goalOf, GOALS, planGif, planVideo, readClock, soundRate, span, weightOf, WHOLE_CLIP, type Source } from "./plan";
 
 const phone: Source = {
   size: 180e6, duration: 90, container: "mp4",
@@ -25,6 +25,13 @@ describe("weight", () => {
     expect(planVideo(small, WHOLE_CLIP, whatsapp).copy).toBe(true);
     expect(planVideo({ ...small, video: { ...small.video, codec: "hevc" } }, WHOLE_CLIP, whatsapp).copy).toBe(false);
     expect(planVideo({ ...phone, duration: 4 * 3600 }, WHOLE_CLIP, whatsapp).fits).toBe(false);
+  });
+  it("copies only what the format holds and what begins where it began", () => {
+    const best = { ...DEFAULTS, quality: 100 };
+    expect(planVideo(phone, WHOLE_CLIP, best).copy).toBe(true);
+    expect(planVideo(phone, { ...WHOLE_CLIP, end: 20 }, best).copy).toBe(true);
+    expect(planVideo(phone, { ...WHOLE_CLIP, start: 5 }, best).copy).toBe(false);
+    expect(planVideo(phone, WHOLE_CLIP, { ...best, format: "webm" }).copy).toBe(false);
   });
   it("never spends more than the original", () => {
     const light = { ...phone, video: { ...phone.video!, bitrate: 1e6 } };
@@ -64,6 +71,16 @@ describe("sound", () => {
     expect(soundRate(note, DEFAULTS)).toBe(96_000);
     expect(soundRate(phone, DEFAULTS)).toBe(192_000);
     expect(soundRate(phone, { ...DEFAULTS, sound: 320 })).toBe(320_000);
+  });
+});
+
+describe("voice and music", () => {
+  it("counts both files and is its own choice", () => {
+    const wav: typeof DEFAULTS = { ...DEFAULTS, format: "wav" };
+    expect(weightOf(phone, WHOLE_CLIP, { ...wav, stems: "voice" })).toBe(90 * 44_100 * 4);
+    expect(weightOf(phone, WHOLE_CLIP, { ...wav, stems: "both" })).toBe(90 * 44_100 * 8);
+    expect(goalOf({ ...DEFAULTS, format: "mp3", stems: "voice" })).toBeUndefined();
+    expect(goalOf({ ...DEFAULTS, stems: "both" })?.id).toBe("light");
   });
 });
 

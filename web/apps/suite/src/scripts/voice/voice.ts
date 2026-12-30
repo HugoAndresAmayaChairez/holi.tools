@@ -123,7 +123,7 @@ async function paintEngine(): Promise<void> {
   const { engine } = prefs;
   here = await hasModel(engine === "fast" ? "whisper-base-1" : "whisper-small-1");
   if (engine !== prefs.engine) return;
-  const what = engine === "fast" ? t("Buena para voces claras.") : t("Comete la mitad de errores y tarda unas tres veces más.");
+  const what = engine === "fast" ? t("Buena para voces claras.") : t("Entiende mejor nombres y voces difíciles, pero tarda más del doble.");
   $("#engine-note").textContent = here ? `${what} ${t("Ya está descargada.")}` : `${what} ${t("La primera vez descarga {0}.", bytes(WEIGHS[engine]))}`;
 }
 const label = (text: string) => ($("span", main).textContent = text);
@@ -314,11 +314,6 @@ function open(files: File[]): void {
   draw();
   ask({ kind: "look", file });
 }
-takeFiles(open);
-startWith((what) => {
-  prefs.out = what === "text" ? "txt" : what === "srt" ? "srt" : "video";
-  paintOut();
-});
 addEventListener("beforeunload", (event) => {
   if (step === "run" || burning) event.preventDefault();
 });
@@ -654,4 +649,11 @@ main.addEventListener("click", () => {
   const text = kind === "txt" ? toText(cues, prefs.times) : kind === "srt" ? toSrt(cues, shape) : toVtt(cues, shape);
   void saveFile(`${title()}.${kind}`, new Blob([text], { type: kind === "vtt" ? "text/vtt" : "text/plain" }));
   toast(t("Descargado"));
+});
+
+// Last of all: a file or a task may be waiting from the home page.
+takeFiles(open);
+startWith((what) => {
+  prefs.out = what === "text" ? "txt" : what === "srt" ? "srt" : "video";
+  paintOut();
 });

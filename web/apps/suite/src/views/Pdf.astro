@@ -25,6 +25,7 @@ const start = {
   compress: ["Baja el peso de un PDF", "Suelta tu PDF aquí o tócame para elegirlo. Puedes pedir un peso máximo."],
   sign: ["Firma un PDF", "Suelta tu PDF aquí o tócame para elegirlo. Dibuja tu firma, escríbela o usa una foto."],
   lock: ["Pon o quita la contraseña", "Suelta tu PDF aquí o tócame para elegirlo. Para quitarla necesitas saberla."],
+  bank: ["Pasa tu estado de cuenta a Excel", "Suelta aquí el PDF de tu banco o tócame para elegirlo. Se lee en tu equipo y no se sube a ningún lado."],
 } as const;
 const [title, lead] = start[mode];
 const accept = ".pdf,application/pdf,image/*,.heic,.heif";
@@ -52,6 +53,7 @@ const accept = ".pdf,application/pdf,image/*,.heic,.heif";
         <p class="note" id="wait" role="status" hidden>{t("Abriendo…")}</p>
         <div id="grid" role="listbox" aria-multiselectable="true" aria-label={t("Páginas: Alt y flechas para mover las elegidas")} hidden></div>
         <i id="place" hidden></i>
+        <div id="ledger" tabindex="0" role="region" aria-label={t("Movimientos")} hidden></div>
         <div id="sheet" hidden><div id="leaf"><div id="marks"></div></div></div>
       </div>
       <form id="unlock" hidden>
@@ -174,14 +176,23 @@ const accept = ".pdf,application/pdf,image/*,.heic,.heif";
         </div>
         <p class="note bad" id="weak" hidden>{t("Es corta y fácil de adivinar. Usa 8 letras o más.")}</p>
         <p class="note" id="lock-note" hidden>{t("Guárdala bien: si se te olvida, nadie podrá abrir el archivo, tampoco nosotros.")}</p>
-        <p class="note" id="was-locked" hidden>{t("Ya lo abriste con su contraseña. La copia que descargues saldrá sin ella, a menos que escribas una aquí.")}</p>
         <p class="note">{t("Se cifra en tu equipo con AES-256, el cifrado más fuerte de los PDF.")}</p>
       </div>
-      <div class="sec foot">
+      <div class="sec" {...on("bank")}>
+        <h2>{t("Lo que leímos")}</h2>
+        <div id="bank-facts"></div>
+        <p class="note">{t("Probado con estados de cuenta reales de BBVA, Banorte y Banamex. Santander y HSBC siguen a prueba. Compáralo siempre con tu PDF.")}</p>
+      </div>
+      <div class="sec foot" {...on("bank")}>
+        <button type="button" class="go press" id="to-excel" disabled><b></b><span>{t("Descargar Excel")}</span></button>
+        <button type="button" class="quiet" id="to-csv" disabled><span>{t("Descargar CSV")}</span></button>
+      </div>
+      <div class="sec foot" {...on("organize", "photos", "split", "compress", "sign", "lock")}>
         <label class="field" id="name-box" hidden>{t("Nombre del archivo")}<input id="name" autocomplete="off" maxlength="120" /></label>
         <div id="extras" hidden></div>
         <p class="sum" id="sum" aria-live="polite" hidden></p>
         <p class="note" id="sum-note" hidden></p>
+        <p class="note" id="was-locked" hidden>{t("El original tiene contraseña. Lo que descargues saldrá sin ella.")} <button type="button" id="go-lock">{t("Poner contraseña")}</button></p>
         <div class="save">
           <button type="button" class="quiet" id="only" hidden>{t("Solo elegidas")}</button>
           <button type="button" class="go press" id="export" disabled><b></b><span>{t("Descargar PDF")}</span></button>

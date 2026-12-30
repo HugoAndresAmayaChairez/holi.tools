@@ -7,7 +7,7 @@ import { saveFile } from "../../lib/files";
 import { thisDevice } from "../../lib/drop/device";
 import { enter, isOpen, routeOf, type End, type Net, type Ticket, type Why } from "../../lib/drop/net";
 import { changeOf, Joiner, Note, type NotePart } from "../../lib/drop/note";
-import { newId, type FileInfo } from "../../lib/drop/protocol";
+import { groups, newId, type FileInfo } from "../../lib/drop/protocol";
 import { isPicture, type Actions, type Line, type Room, type Shared } from "../../lib/drop/room";
 import { isScreenTalk, Screens } from "../../lib/drop/screen";
 import { Session, type Peer, type Talk, type Transfer } from "../../lib/drop/session";
@@ -17,7 +17,7 @@ import { makePaths } from "../../lib/qr/engine";
 import { codeScene, toSvg } from "../../lib/qr/scene";
 import { takeFiles } from "../files";
 import { $, store, toast } from "../ui";
-import { HIDE, showGate } from "./gate";
+import { showGate } from "./gate";
 import { showRoom, type View } from "./view";
 
 /** Pictures up to this size are fetched on their own to show them in the chat. */
@@ -46,6 +46,8 @@ interface Kept {
   code: string;
   password: string;
   key?: string;
+  round?: number;
+  hide?: boolean;
 }
 const keep = {
   read(): Kept | null {
@@ -72,7 +74,8 @@ let live: { stage(files: File[]): void; busy(): boolean } | null = null;
 
 async function open(name: string, ticket: Omit<Ticket, "password">, secret: string): Promise<string> {
   const { code } = ticket;
-  const hide = store.read<boolean>(HIDE) === true;
+  // The box itself counts: some browsers do not let the choice be stored.
+  const hide = ticket.hide || $<HTMLInputElement>("#g-hide").checked;
   me.name = name || t("Invitado");
   let key = ticket.key;
   let net: Net | null = null;
@@ -86,6 +89,10 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
   const writing = new Map<string, number>();
   const leaving = new Map<string, number>();
   const kicked = new Set<string>();
+  /** Files whose message was deleted. */
+  const withdrawn = new Set<string>();
+  /** Lists that are arriving in several messages. */
+  const lists = new Map<string, FileInfo[]>();
 
   const room: Room = {
     code,
@@ -99,7 +106,7 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
     files: new Map(),
   };
   const relink = () => (room.link = `${location.origin}${pathOf("drop", LANG)}#${code}.${room.password}`);
-  const remember = () => keep.write({ code, password: room.password, key });
+  const remember = () => keep.write({ code, password: room.password, key, round: net?.round, hide });
   relink();
   const infoOf = ({ id, name, size, type }: FileInfo): FileInfo => ({ id, name, size, type });
   const mine = () => [...room.files.values()].filter((file) => file.from === me.id && files.has(file.id)).map(infoOf);
@@ -116,8 +123,13 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
     if (chief) view?.say(...(now === me.id ? [t("Ahora lideras la sala")] : [view.name(now), ` ${t("ahora lidera la sala")}`]));
     chief = now;
   }
+  /** Everything we share, for one person. */
+  function list(peer: Peer) {
+    const all = groups(mine());
+    all.forEach((files, at) => peer.post({ t: "have", files, more: at < all.length - 1 }));
+  }
   function share(from: Peer, info: FileInfo) {
-    if (room.files.has(info.id)) return;
+    if (room.files.has(info.id) || withdrawn.has(info.id)) return;
     const file: Shared = { ...info, from: from.device.id, at: Date.now(), state: "offer", moved: 0, speed: 0 };
     room.files.set(file.id, file);
     if (isPicture(file.type) && file.size <= PICTURE) from.get(file.id);
@@ -160,7 +172,8 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
       const before = !ticket.minutes && Date.now() - began < 4000;
       if (!known && !before) view?.say(view.name(id), ` ${t("entró a la sala")}`);
       else if (known && !known.online) view?.say(view.name(id), ` ${t("volvió")}`);
-      peer.post({ t: "have", files: mine() });
+      lists.delete(id);
+      list(peer);
       screens.greet(peer);
       if (note) for (const part of note.whole()) peer.post(part);
       people();
@@ -245,7 +258,10 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
         return;
       }
       case "have": {
-        const there = new Set(message.files.map((file) => file.id));
+        const all = [...(lists.get(from) ?? []), ...message.files];
+        if (message.more) return void (all.length < 20_000 && lists.set(from, all));
+        lists.delete(from);
+        const there = new Set(all.map((file) => file.id));
         for (const file of room.files.values()) {
           if (file.from !== from || file.state === "done") continue;
           // They came back: with the file, or without it after a reload.
@@ -253,13 +269,13 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
           else if (file.state === "gone") file.state = "offer";
           view?.file(file);
         }
-        for (const file of message.files) share(peer, file);
+        for (const file of all) share(peer, file);
         return;
       }
       case "get": {
         const file = files.get(message.id);
         if (file) peer.send(message.id, room.files.get(message.id)?.name ?? file.name, file);
-        else peer.post({ t: "have", files: mine() });
+        else list(peer);
         return;
       }
       case "typing":
@@ -274,7 +290,9 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
       case "password":
         // Only the leader may change it.
         if (peer.seat !== lead) return;
+        if (message.password === room.password) return;
         room.password = message.password;
+        net?.learn(message.round);
         return changed();
       case "bye":
         peer.part();
@@ -298,10 +316,17 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
     line.text = "";
     for (const id of line.files) {
       const file = room.files.get(id);
+      // Nobody may take back someone else's file by naming it in their message.
+      if (file && file.from !== line.from) continue;
       files.delete(id);
+      withdrawn.add(id);
+      // Whatever is on its way stops here, in both directions.
+      for (const peer of session.peers.values()) peer.revoke(id);
+      if (file && file.from !== me.id && file.state !== "done") session.peers.get(file.from)?.drop(id);
       if (file && file.state !== "done") file.state = "gone";
       if (file && line.from === me.id) {
         room.files.delete(id);
+        if (file.url) URL.revokeObjectURL(file.url);
         view?.unfile(id);
       } else if (file) view?.file(file);
     }
@@ -327,7 +352,7 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
     const before = file.state;
     file.moved = transfer.moved;
     file.speed = transfer.speed;
-    file.state = transfer.state === "stop" ? (files.has(file.id) || transfer.peer.online ? "offer" : "gone") : transfer.state;
+    file.state = transfer.state === "stop" ? (!withdrawn.has(file.id) && (files.has(file.id) || transfer.peer.online) ? "offer" : "gone") : transfer.state;
     if (file.state === "done" && before !== "done") {
       if (transfer.blob && isPicture(file.type)) file.url = URL.createObjectURL(transfer.blob);
       else toast(t("Llegó {0}", file.name));
@@ -362,32 +387,46 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
     }
   }
 
-  /** Photos often carry the place where they were taken. */
-  async function clean(file: File): Promise<File> {
-    if (!$<HTMLInputElement>("#strip").checked || !/^image\//.test(file.type) || file.size > 60_000_000) return file;
+  /** Photos often carry the place where they were taken. `sure` when it is not in the copy. */
+  async function clean(file: File): Promise<{ file: File; sure: boolean }> {
+    // Some systems do not say that a HEIC or a TIFF is a picture. Drawings and GIF do not carry a place.
+    const photo = /^image\/(?!svg|gif|bmp|x-icon|vnd\.microsoft\.icon)/.test(file.type) || /\.(jpe?g|png|webp|hei[cf]|avif|tiff?|dng|cr[23]|nef|arw|orf|rw2|raf|jxl)$/i.test(file.name);
+    if (!photo || !$<HTMLInputElement>("#strip").checked) return { file, sure: true };
+    if (file.size > 60_000_000) return { file, sure: false };
     const { inspect } = await import("../../lib/metadata/inspect");
     const report = await inspect(file);
-    if (report.clean && !report.left.length) return new File([report.clean], file.name, { type: file.type });
-    if (report.entries.some((entry) => entry.group === "place")) toast(t("No pudimos quitarle la ubicación a {0}. Se compartió como estaba.", file.name));
-    return file;
+    if (!report.clean || report.left.some((entry) => entry.group === "place")) return { file, sure: false };
+    return { file: new File([report.clean], file.name, { type: file.type }), sure: true };
   }
+  /** Asks before sharing photos we could not check. */
+  const allowed = (unsure: File[]) =>
+    new Promise<boolean>((resolve) => {
+      if (!unsure.length) return resolve(true);
+      const title = unsure.length > 1 ? t("¿Compartir {0} fotos sin revisar?", unsure.length) : t("¿Compartir {0} sin revisar?", unsure[0].name);
+      view!.ask(title, t("No pudimos comprobar que ya no lleve la ubicación donde se tomó. Quien la reciba podría verla."), [[t("Compartir de todos modos"), () => resolve(true), "red"]], () => resolve(false));
+    });
 
   const act: Actions = {
     async send(text, chosen, reply) {
-      const ready = await Promise.all(chosen.map(clean));
+      const checked = await Promise.all(chosen.map(clean));
       if (over) return;
-      const infos = ready.map((file) => {
+      if (!(await allowed(checked.filter((one) => !one.sure).map((one) => one.file)))) return view?.unsend(text, chosen, reply);
+      if (over) return;
+      const infos = checked.map(({ file }) => {
         const id = newId();
         files.set(id, file);
         const shared: Shared = { id, from: me.id, name: file.name, size: file.size, type: file.type, at: Date.now(), state: "done", moved: file.size, speed: 0, url: isPicture(file.type) ? URL.createObjectURL(file) : undefined };
         room.files.set(id, shared);
         return infoOf(shared);
       });
-      const line: Line = { id: newId(), from: me.id, at: Date.now(), text, files: infos.map((info) => info.id), reply, reactions: new Map() };
-      room.lines.set(line.id, line);
-      session.tell({ t: "line", id: line.id, text, files: infos, reply });
-      view?.message(line);
-      for (const id of line.files) view?.file(room.files.get(id)!);
+      // The words go with the first files.
+      groups(infos).forEach((part, at) => {
+        const line: Line = { id: newId(), from: me.id, at: Date.now(), text: at ? "" : text, files: part.map((info) => info.id), reply: at ? undefined : reply, reactions: new Map() };
+        room.lines.set(line.id, line);
+        session.tell({ t: "line", id: line.id, text: line.text, files: part, reply: line.reply });
+        view?.message(line);
+        for (const id of line.files) view?.file(room.files.get(id)!);
+      });
     },
     react(line, emoji) {
       const on = !line.reactions.get(emoji)?.has(me.id);
@@ -426,14 +465,14 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
     kick(person) {
       const peer = session.peers.get(person.id);
       if (!peer || !net) return;
+      if (!net.kick(peer.seat)) return toast(t("No hay conexión con el servidor de salas. Revisa tu internet e intenta de nuevo."));
       kicked.add(person.id);
-      net.kick(peer.seat);
       peer.part();
       view?.say(t("Sacaste a {0}", person.name));
       gone(peer);
       // Whoever left knows the old one.
       room.password = new_password();
-      session.tell({ t: "password", password: room.password });
+      session.tell({ t: "password", password: room.password, round: net.round });
       changed();
     },
     lead(person) {
@@ -484,8 +523,8 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
   const result = await enter(
     { ...ticket, hide, password: () => room.password },
     {
-      channel(channel, seat, connection) {
-        session.attach(channel, seat);
+      channel(channel, seat, connection, since) {
+        session.attach(channel, seat, since);
         const tell = async () => {
           const route = await routeOf(connection);
           const peer = [...session.peers.values()].find((one) => one.seat === seat);
@@ -495,6 +534,9 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
           people();
         };
         channel.addEventListener("open", () => [300, 3000].forEach((wait) => setTimeout(() => void tell(), wait)));
+      },
+      stale() {
+        view?.say(t("Sacaron a alguien mientras no tenías conexión y la contraseña cambió. Pide una invitación nueva."));
       },
       kicked(seat) {
         const peer = [...session.peers.values()].find((one) => one.seat === seat);
@@ -600,7 +642,7 @@ void initRoom().then(async () => {
   if (hash) history.replaceState(null, "", location.pathname);
   const kept = keep.read();
   if (!hash && kept) {
-    const why = await open(store.read<string>("holi.drop.name") ?? me.name, { code: kept.code, key: kept.key, again: true }, kept.password);
+    const why = await open(store.read<string>("holi.drop.name") ?? me.name, { code: kept.code, key: kept.key, round: kept.round, hide: kept.hide, again: true }, kept.password);
     if (!why) return;
     keep.write(null);
   }

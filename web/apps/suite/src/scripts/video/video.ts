@@ -6,7 +6,9 @@ import {
   type Clip, type Format, type Settings, type Source,
 } from "../../lib/video/plan";
 import type { Ask, Reply } from "../../lib/video/video.worker";
-import { saveAll, takeFiles } from "../files";
+import { saveFile } from "../../lib/files";
+import { ZIP_LIMIT, zipBlobs } from "../../lib/video/zip";
+import { takeFiles } from "../files";
 import { startWith } from "../start";
 import { $, bindSeg, el, History, line, store, toast } from "../ui";
 import { Timeline } from "./timeline";
@@ -18,9 +20,11 @@ interface Item {
   source?: Source;
   strip?: ImageBitmap;
   peaks?: Float32Array;
+  /** Opened and drawn; nothing left to look at. */
+  seen?: boolean;
   thumb?: string;
   trouble?: Trouble;
-  result?: Made & { sign: string; url: string };
+  result?: Made & { sign: string; stems: Settings["stems"]; url: string; musicUrl?: string };
   failed?: { sign: string; trouble: Trouble };
 }
 interface State {
@@ -45,7 +49,7 @@ const items = new Map<string, Item>();
 let state: State = { settings: readSettings(store.read(KEY)), order: [], edits: {} };
 let picked = "";
 let framing = false;
-let shown: "before" | "after" = "before";
+let shown: "before" | "after" | "music" = "before";
 
 function readSettings(saved: unknown): Settings {
   const from = (saved && typeof saved === "object" ? saved : {}) as Partial<Settings>;
@@ -53,6 +57,7 @@ function readSettings(saved: unknown): Settings {
   const number = (value: unknown, low: number, high: number, other: number) => (typeof value === "number" && value >= low && value <= high ? value : other);
   return {
     format: one(from.format, FORMATS.map((format) => format.id), DEFAULTS.format),
+    stems: one(from.stems, ["all", "voice", "music", "both"] as const, DEFAULTS.stems),
     aim: one(from.aim, ["quality", "weight"] as const, DEFAULTS.aim),
     quality: Math.round(number(from.quality, 20, 100, DEFAULTS.quality)),
     weight: number(from.weight, 1, 4000, DEFAULTS.weight),
@@ -82,17 +87,18 @@ const setClip = (id: string, clip: Clip, key = "") => {
 };
 function update() {
   store.write(KEY, state.settings);
+  tidy();
   draw();
 }
 const current = () => (state.order.includes(picked) ? items.get(picked) : undefined);
 
 /** Two states with the same sign make the same file. */
-function signOf(item: Item): string {
-  const { settings } = state;
+function signOf(item: Item, from = state): string {
+  const { settings } = from;
   const format = item.source ? formatOf(item.source, settings) : settings.format;
-  const { ratio: _, ...clip } = clipOf(item.id);
+  const { ratio: _, ...clip } = from.edits[item.id] ?? WHOLE_CLIP;
   const own = format === "gif" ? [settings.gifWidth, settings.gifFps]
-    : isAudio(format) ? [settings.sound]
+    : isAudio(format) ? [settings.stems, format === "wav" ? 0 : settings.sound]
       : format === "same" ? [] : [settings.aim, settings.aim === "weight" ? settings.weight : settings.quality, settings.size, settings.fps];
   return JSON.stringify([format, own, isAudio(format) ? [clip.start, clip.end] : clip]);
 }
@@ -104,6 +110,7 @@ const TROUBLES: Record<Trouble, string> = {
   open: t("No pudimos abrir este archivo. Puede estar dañado o ser de un tipo que todavía no leemos."),
   read: t("Este navegador no puede leer este tipo de video o audio en tu equipo. Prueba con otro navegador, o elige «Igual» para solo recortarlo."),
   codec: t("Este navegador no puede crear ese formato. Prueba con otro formato o con Chrome o Edge."),
+  net: t("No se pudo descargar lo necesario para separar la voz. Revisa tu conexión y vuelve a intentar."),
   write: t("No se pudo terminar. Quizá no alcanzó la memoria: prueba con menos resolución o un trozo más corto."),
 };
 
@@ -138,6 +145,7 @@ function lookNext() {
       lookNext();
     };
   }
+  // Undoing a removal looks again at what was left halfway.
   looker.postMessage({ id, kind: "look", file: item.file } satisfies Ask);
 }
 function looked(reply: Reply) {
@@ -159,19 +167,40 @@ function looked(reply: Reply) {
     if (reply.id === picked && ("strip" in reply || "peaks" in reply)) timeline.paint(item.strip, item.peaks);
   }
   if ("seen" in reply || "trouble" in reply) {
+    if (item) item.seen = true;
     looking = "";
     lookNext();
   }
   draw();
 }
 
+/** Work follows the list: what was removed stops and frees its memory, what came back continues. */
+function tidy() {
+  const kept = new Set(state.order);
+  for (let at = queue.length - 1; at >= 0; at--) if (!kept.has(queue[at])) queue.splice(at, 1);
+  if (looking && !kept.has(looking)) {
+    looker?.terminate();
+    looker = null;
+    looking = "";
+  }
+  if (making && !kept.has(making.id)) making.stop(true);
+  if (packing?.ids?.some((id) => !kept.has(id))) packing.abort(AGAIN);
+  for (const item of items.values()) {
+    if (!kept.has(item.id)) forget(item);
+    else if (!item.seen && !item.trouble && looking !== item.id && !queue.includes(item.id)) queue.push(item.id);
+  }
+  lookNext();
+}
+
 /** What is being made now, or null. */
-let making: { worker: Worker; id: string; part: number; at: number; total: number; stop(): void } | null = null;
-function make(item: Item, at: number, total: number): Promise<boolean> {
+let making: { worker: Worker; id: string; part: number; fetching: boolean; at: number; total: number; splits: boolean; stop(goOn?: boolean): void } | null = null;
+function make(item: Item, from: State, at: number, total: number): Promise<boolean> {
   return new Promise((resolve) => {
     const worker = start();
-    const sign = signOf(item);
-    const settings = state.settings;
+    const sign = signOf(item, from);
+    const { settings } = from;
+    // Only sound files can be split, whatever the panel says.
+    const stems = isAudio(formatOf(item.source!, settings)) ? settings.stems : "all";
     const end = (kept: boolean) => {
       worker.terminate();
       making = null;
@@ -181,17 +210,17 @@ function make(item: Item, at: number, total: number): Promise<boolean> {
       item.failed = { sign, trouble };
       end(true);
     };
-    making = { worker, id: item.id, part: 0, at, total, stop: () => end(false) };
+    making = { worker, id: item.id, part: 0, fetching: false, at, total, splits: stems !== "all", stop: (goOn = false) => end(goOn) };
     worker.onmessage = ({ data }: MessageEvent<Reply>) => {
       if ("part" in data) {
-        if (making) making.part = data.part;
+        if (making) Object.assign(making, { part: data.part, fetching: !!data.fetching });
         drawFoot();
         drawNote(item);
       } else if ("trouble" in data) fail(data.trouble);
       else if ("made" in data) {
-        if (item.result) URL.revokeObjectURL(item.result.url);
+        forget(item);
         item.failed = undefined;
-        item.result = { ...data.made, sign, url: URL.createObjectURL(data.made.blob) };
+        item.result = { ...data.made, sign, stems, url: URL.createObjectURL(data.made.blob), musicUrl: data.made.music && URL.createObjectURL(data.made.music) };
         end(true);
       }
     };
@@ -199,55 +228,93 @@ function make(item: Item, at: number, total: number): Promise<boolean> {
       console.error(event.message);
       fail("write");
     };
-    worker.postMessage({ id: item.id, kind: "make", file: item.file, source: item.source!, clip: clipOf(item.id), settings } satisfies Ask);
+    worker.postMessage({ id: item.id, kind: "make", file: item.file, source: item.source!, clip: from.edits[item.id] ?? WHOLE_CLIP, settings } satisfies Ask);
     draw();
   });
 }
+function forget(item: Item) {
+  if (item.result) URL.revokeObjectURL(item.result.url);
+  if (item.result?.musicUrl) URL.revokeObjectURL(item.result.musicUrl);
+  item.result = undefined;
+}
+const doing = () => (making!.fetching ? t("Preparando, {0}", t("{0} %", Math.round(making!.part * 100))) : t(making!.splits ? "Separando, {0}" : "Convirtiendo, {0}", t("{0} %", Math.round(making!.part * 100))));
+const heavy = (made: Made) => made.blob.size + (made.music?.size ?? 0);
 const wanted = () => state.order.map((id) => items.get(id)!).filter(works);
 
 let busy = false;
+/** Stops the ZIP being put together; `ids` are the files going in. */
+let packing: (AbortController & { ids?: string[] }) | null = null;
+const AGAIN = "again";
 async function exportAll() {
   if (busy) return;
   const button = $<HTMLButtonElement>("#export");
+  // Changes made while this runs are for the next time.
+  const from = state;
   const list = wanted();
-  const missing = list.filter((item) => !ready(item));
+  const made = (item: Item) => item.result?.sign === signOf(item, from);
+  const missing = list.filter((item) => !made(item));
   busy = true;
   framing = false;
   player.pause();
   try {
     for (const [at, item] of missing.entries()) {
-      if (items.has(item.id) && !(await make(item, at, missing.length))) return;
+      if (state.order.includes(item.id) && !(await make(item, from, at, missing.length))) return;
     }
-    const done = list.filter((item) => state.order.includes(item.id) && ready(item));
-    if (!done.length) return;
-    const names = namesOf(done);
-    const files = done.map((item, at) => ({ name: names[at], blob: ready(item)!.blob }));
-    const total = files.reduce((sum, file) => sum + file.blob.size, 0);
-    // A ZIP is built in memory: heavy ones go one by one.
-    if (total < 800e6) await saveAll(files, `${t("videos")}.zip`);
-    else for (const file of files) await saveAll([file], "");
+    for (;;) {
+      const done = list.filter((item) => state.order.includes(item.id) && made(item));
+      if (!done.length) return;
+      const files = filesOf(done);
+      const short = done.some((item) => !item.result!.fits);
+      if (files.length > 1 && files.reduce((sum, file) => sum + file.blob.size, 0) < ZIP_LIMIT) {
+        const pack = (packing = Object.assign(new AbortController(), { ids: done.map((item) => item.id) }));
+        drawFoot();
+        let zip: Blob;
+        try {
+          zip = await zipBlobs(files, pack.signal);
+          pack.signal.throwIfAborted();
+        } catch (error) {
+          // A file left the list meanwhile: pack the rest.
+          if (pack.signal.reason === AGAIN) continue;
+          throw error;
+        }
+        packing = null;
+        await saveFile(done.length > 1 ? `${t("videos")}.zip` : `${baseOf(done[0])}.zip`, zip);
+      } else {
+        packing = null;
+        for (const { name, blob } of files) await saveFile(name, blob);
+      }
+      if (short) toast(t("No se pudo bajar más."));
+      break;
+    }
     button.dataset.state = "ok";
     if (current() && ready(current()!)) shown = "after";
     setTimeout(() => { delete button.dataset.state; drawFoot(); }, 1800);
   } catch (error) {
+    if (packing?.signal.aborted) return;
     console.error(error);
     toast(t("No se pudo guardar el archivo."));
   } finally {
+    packing = null;
     busy = false;
     draw();
   }
 }
-function namesOf(list: Item[]): string[] {
+const baseOf = (item: Item) => item.file.name.replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]/g, "-") || "video";
+function filesOf(list: Item[]): { name: string; blob: Blob }[] {
   const used = new Set<string>();
-  return list.map((item) => {
-    const { ext } = ready(item)!;
-    const base = item.file.name.replace(/\.[^.]+$/, "").replace(/[\\/:*?"<>|]/g, "-") || "video";
+  const all = list.flatMap((item) => {
+    const { blob, music, ext, stems } = item.result!;
+    const parts = [{ item, ext, blob, tail: stems !== "all" ? ` (${stems === "music" ? t("música") : t("voz")})` : "" }];
+    return music ? [...parts, { item, ext, blob: music, tail: ` (${t("música")})` }] : parts;
+  });
+  return all.map(({ item, ext, blob, tail }) => {
+    const base = baseOf(item) + tail;
     // The same name as the original would be easy to confuse with it.
     const first = `${base}.${ext}` === item.file.name ? `${base}-holi` : base;
     let next = `${first}.${ext}`;
     for (let copy = 2; used.has(next.toLowerCase()); copy++) next = `${first}-${copy}.${ext}`;
     used.add(next.toLowerCase());
-    return next;
+    return { name: next, blob };
   });
 }
 
@@ -259,18 +326,13 @@ function add(files: File[]) {
   if (good.length < files.length) toast(good.length ? t("Dejamos fuera los archivos que no son video ni audio") : t("Elige archivos de video o audio"));
   if (!good.length) return;
   const made = good.map((file): Item => ({ id: crypto.randomUUID(), file, url: URL.createObjectURL(file) }));
-  for (const item of made) {
-    items.set(item.id, item);
-    queue.push(item.id);
-  }
+  for (const item of made) items.set(item.id, item);
   pick(made[0].id);
   put({ order: [...state.order, ...made.map((item) => item.id)] });
-  lookNext();
 }
 function drop(id: string) {
   const at = state.order.indexOf(id);
   const order = state.order.filter((item) => item !== id);
-  if (making?.id === id) making.stop();
   if (picked === id) pick(order[Math.min(at, order.length - 1)] ?? "");
   put({ order });
 }
@@ -307,10 +369,10 @@ function drawNote(item: Item) {
   const made = ready(item);
   const bad = failed(item);
   note.className = bad ? "bad" : "";
-  if (making?.id === item.id) note.textContent = t("Convirtiendo, {0}", t("{0} %", Math.round(making.part * 100)));
+  if (making?.id === item.id) note.textContent = doing();
   else if (made) {
-    const part = Math.round((made.blob.size / item.file.size - 1) * 100);
-    note.replaceChildren(`${bytes(item.file.size)} → ${bytes(made.blob.size)} `, el("em", { class: part > 0 ? "up" : "" }, t("{0} %", `${part > 0 ? "+" : part < 0 ? "−" : ""}${Math.min(999, Math.abs(part))}`)));
+    const part = Math.round((heavy(made) / item.file.size - 1) * 100);
+    note.replaceChildren(`${bytes(item.file.size)} → ${bytes(heavy(made))} `, el("em", { class: part > 0 ? "up" : "" }, t("{0} %", `${part > 0 ? "+" : part < 0 ? "−" : ""}${Math.min(999, Math.abs(part))}`)));
   } else if (bad) note.textContent = bad === "open" ? t("No se pudo abrir") : t("No se pudo convertir");
   else if (!item.source) note.textContent = t("{0} · abriendo…", bytes(item.file.size));
   else if (!works(item)) note.textContent = t("No tiene sonido");
@@ -378,17 +440,21 @@ function drawStage() {
   $("#cutter").hidden = !source;
   wait.hidden = true;
   const made = item && ready(item);
+  if (shown === "music" && !made?.music) shown = "after";
   if (!made) shown = "before";
-  const after = shown === "after" && made ? made : undefined;
+  const after = !made || shown === "before" ? undefined : shown === "music" ? { ...made, url: made.musicUrl! } : made;
   const gif = after?.ext === "gif";
   const src = !item || gif ? "" : after ? after.url : item.url;
   if (player.dataset.src !== src) {
+    // Going from voice to music keeps the place, to compare them.
+    const place = after && item?.result?.musicUrl && [item.result.url, item.result.musicUrl].includes(player.dataset.src ?? "") ? player.currentTime : 0;
     player.dataset.src = src;
     if (src) player.src = src;
     else player.removeAttribute("src");
     if (!src) player.load();
     next = null;
     unplayable = "";
+    if (place) player.currentTime = place;
     if (item && src === item.url && source) seek(span(clipOf(item.id), source.duration).start);
   }
   const moving = $<HTMLImageElement>("#moving");
@@ -428,6 +494,10 @@ function drawStage() {
     for (const [name, value] of [["--x", crop.x], ["--y", crop.y], ["--cw", crop.width], ["--ch", crop.height]] as const) cropBox.style.setProperty(name, String(value));
   }
   $("#which").hidden = !made;
+  const third = $<HTMLButtonElement>('#shown [value="music"]');
+  third.hidden = !made?.music;
+  $("#shown").style.setProperty("--n", made?.music ? "3" : "2");
+  $('#shown [value="after"]').textContent = made?.music ? t("Voz") : t("Resultado");
   segs.shown.set(shown);
   const cutter = $("#cutter");
   cutter.toggleAttribute("data-after", !!after);
@@ -467,10 +537,14 @@ function drawPanel() {
     : source && !source.video && !isAudio(settings.format) && settings.format !== "same"
       ? t("Este archivo es solo audio, así que saldrá en {0}.", formatOf(source, settings).toUpperCase())
       : FORMATS.find((format) => format.id === settings.format)!.note;
-  const video = settings.format === "mp4" || settings.format === "webm";
+  // What really comes out: a recording never becomes a video.
+  const real = source ? formatOf(source, settings) : settings.format;
+  const video = real === "mp4" || real === "webm";
   $("#video-box").hidden = !video;
-  $("#gif-box").hidden = settings.format !== "gif";
-  $("#sound-box").hidden = !isAudio(settings.format) || settings.format === "wav";
+  $("#gif-box").hidden = real !== "gif";
+  $("#stems-box").hidden = !isAudio(real);
+  $("#stems-note").hidden = settings.stems === "all";
+  $("#sound-box").hidden = !isAudio(real) || real === "wav";
   $("#quality-box").hidden = settings.aim !== "quality";
   $("#weight-box").hidden = settings.aim !== "weight";
   segs.aim.set(settings.aim);
@@ -479,6 +553,7 @@ function drawPanel() {
   segs.gifWidth.set(String(settings.gifWidth));
   segs.gifFps.set(String(settings.gifFps));
   segs.sound.set(String(settings.sound));
+  segs.stems.set(settings.stems);
   const quality = $<HTMLInputElement>("#quality");
   quality.value = String(settings.quality);
   quality.style.setProperty("--p", `${((settings.quality - 20) / 80) * 100}%`);
@@ -496,6 +571,7 @@ function forecast(item: Item): (string | Node)[] {
   const { settings } = state;
   const made = ready(item);
   if (made) {
+    if (made.music) return [`${t("Voz")} ${bytes(made.blob.size)} · ${t("Música")} ${bytes(made.music.size)}`];
     const size = made.width ? ` · ${made.width} × ${made.height}` : "";
     const late = made.copied && !isAudio(made.ext) && made.duration - span(clip, source.duration).length > 0.4;
     return [
@@ -528,13 +604,17 @@ function drawFoot() {
   sum.hidden = !item?.source;
   if (item?.source && works(item)) sum.replaceChildren(...forecast(item));
   else if (item?.source) sum.textContent = t("Este video no tiene sonido.");
-  $("#stop").hidden = !making;
+  $("#stop").hidden = !making && !packing;
+  if (packing) {
+    label.textContent = t("Guardando…");
+    return;
+  }
   if (making) {
     button.dataset.state = "run";
     button.disabled = false;
     button.style.setProperty("--done", String(making.part));
     const part = t("{0} %", Math.round(making.part * 100));
-    label.textContent = making.total > 1 ? t("{0} de {1}, {2}", making.at + 1, making.total, part) : t("Convirtiendo, {0}", part);
+    label.textContent = making.total > 1 && !making.fetching ? t("{0} de {1}, {2}", making.at + 1, making.total, part) : doing();
     return;
   }
   if (button.dataset.state === "ok") {
@@ -560,7 +640,7 @@ function tick() {
   const item = current();
   if (!item?.source) return;
   const { duration } = item.source;
-  const after = player.dataset.src === item.result?.url;
+  const after = !!item.result && [item.result.url, item.result.musicUrl].includes(player.dataset.src);
   const { start: from, end, length } = span(clipOf(item.id), duration);
   const time = next ?? player.currentTime;
   if (!after) timeline.head(time);
@@ -635,6 +715,7 @@ const segs = {
   fps: bindSeg("fps", (value) => set({ fps: Number(value) })),
   gifWidth: bindSeg("gif-width", (value) => set({ gifWidth: Number(value) })),
   gifFps: bindSeg("gif-fps", (value) => set({ gifFps: Number(value) })),
+  stems: bindSeg("stems", (value) => set({ stems: value as Settings["stems"] })),
   sound: bindSeg("sound", (value) => set({ sound: Number(value) })),
 };
 $("#goals").replaceChildren(...GOALS.map((goal) => el("button", { type: "button", class: "tile", onclick: () => put({ settings: goal.settings }) }, goal.name)));
@@ -669,6 +750,7 @@ $("#cropper").addEventListener("click", () => {
 $("#empty").addEventListener("click", () => {
   const { order } = state;
   making?.stop();
+  packing?.abort();
   pick("");
   put({ order: [] });
   toast(t("Lista vacía"), { name: t("Deshacer"), run: () => { pick(order[0]); put({ order }); } });
@@ -718,6 +800,7 @@ startWith((what) => {
 $("#export").addEventListener("click", () => void exportAll());
 $("#stop").addEventListener("click", () => {
   making?.stop();
+  packing?.abort();
   toast(t("Cancelado"));
 });
 addEventListener("beforeunload", (event) => { if (making) event.preventDefault(); });

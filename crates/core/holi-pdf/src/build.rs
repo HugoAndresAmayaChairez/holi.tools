@@ -1,4 +1,5 @@
 use crate::outline::{self, Dests};
+use crate::slim::slim;
 use crate::walk::{clear_dangling, each_ref, share_twins};
 use crate::{deref, dict_of, list, name_is, numbers, sub, Source, Trouble};
 use lopdf::{dictionary, Dictionary, Document, Object, ObjectId, Stream};
@@ -181,6 +182,11 @@ pub fn build(sources: &[&Source], plan: &[PagePlan], pictures: &[Picture]) -> Re
     }
     void_signatures(&mut out);
     tidy_form(&mut out, &kids);
+    if order.iter().any(|&from| sources[from].pages.iter().any(|page| !placed.contains_key(&(from, *page)))) {
+        // Pages often share one list of fonts and pictures, so what only the
+        // missing pages drew would stay in the file.
+        slim(&mut out, &kids);
+    }
     clear_dangling(&mut out);
     out.prune_objects();
     if joined {
@@ -189,16 +195,38 @@ pub fn build(sources: &[&Source], plan: &[PagePlan], pictures: &[Picture]) -> Re
     Ok(out)
 }
 
-/// A second copy of a page keeps its look but cannot share the first one's form fields.
+/// A second copy of a page cannot share the first one's form fields, so what
+/// they show, answers included, stays as a picture.
 fn drop_fields(doc: &Document, page: &mut Dictionary) {
     let kept: Vec<Object> = list(doc, page, b"Annots")
         .iter()
-        .filter(|item| !dict_of(doc, item).is_some_and(|dict| name_is(dict, b"Subtype", b"Widget")))
-        .cloned()
+        .filter_map(|item| match dict_of(doc, item) {
+            Some(dict) if name_is(dict, b"Subtype", b"Widget") => frozen(doc, dict).map(Object::Dictionary),
+            _ => Some(item.clone()),
+        })
         .collect();
     if page.has(b"Annots") {
         page.set("Annots", kept);
     }
+}
+/// A field as a stamp that looks the same and cannot be filled in.
+fn frozen(doc: &Document, field: &Dictionary) -> Option<Dictionary> {
+    const READ_ONLY_AND_LOCKED: i64 = 64 | 128;
+    let mut look = sub(doc, field, b"AP")?.get(b"N").ok()?;
+    if let Object::Dictionary(states) = deref(doc, look) {
+        // Boxes and round buttons have a look for each state.
+        look = states.get(field.get(b"AS").ok().map(|state| deref(doc, state))?.as_name().ok()?).ok()?;
+    }
+    deref(doc, look).as_stream().ok()?;
+    let flags = field.get(b"F").ok().and_then(|flags| deref(doc, flags).as_i64().ok()).unwrap_or(0);
+    let mut stamp = dictionary! {
+        "Type" => "Annot", "Subtype" => "Stamp", "Rect" => field.get(b"Rect").ok()?.clone(),
+        "F" => flags | READ_ONLY_AND_LOCKED, "AP" => dictionary! { "N" => look.clone() },
+    };
+    if let Ok(layer) = field.get(b"OC") {
+        stamp.set("OC", layer.clone());
+    }
+    Some(stamp)
 }
 
 /* ---------- copying between files ---------- */

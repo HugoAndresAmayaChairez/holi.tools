@@ -1,0 +1,3 @@
+# The models need SIMD to be usable; every browser since 2023 has it.
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

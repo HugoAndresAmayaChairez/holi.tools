@@ -195,7 +195,7 @@ export function drawSigner(): void {
     list.dataset.now = now;
     list.replaceChildren(
       ...signs.map((id, at) => {
-        const remove = el("button", { type: "button", class: "x", "aria-label": t("Borrar firma {0}", at + 1), onclick: () => { signs.splice(signs.indexOf(id), 1); save(); drawSigner(); } });
+        const remove = el("button", { type: "button", class: "x", "aria-label": t("Borrar firma {0}", at + 1), onclick: () => { signs.splice(signs.indexOf(id), 1); if (signs.length) save(); else setRemember(false); drawSigner(); } });
         remove.append(line("M6 6l12 12M18 6L6 18", 16));
         return el("div", {}, el("button", { type: "button", class: "tile", "aria-label": t("Poner la firma {0} en esta página", at + 1), onclick: () => void place(arts.get(id)!) }, el("img", { src: arts.get(id)!.url, alt: "" })), remove);
       }),

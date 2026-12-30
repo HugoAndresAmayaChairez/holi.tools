@@ -90,6 +90,8 @@ struct Open {
     lead: Option<u32>,
     until: u64,
     last: u32,
+    #[serde(default)]
+    kicks: u32,
 }
 
 /// Kept with each socket. Number 0 has not joined yet.
@@ -163,7 +165,7 @@ impl DurableObject for Room {
         match (message, open) {
             (FromDevice::Create { key, minutes }, None) if seat.id == 0 && is_key(&key) => {
                 let until = time + u64::from(minutes.clamp(1, MAX_MINUTES)) * 60_000;
-                let open = Open { key: key.clone(), lead: None, until, last: 0 };
+                let open = Open { key: key.clone(), lead: None, until, last: 0, kicks: 0 };
                 self.enter(&socket, seat, open, Some(key)).await
             }
             (FromDevice::Create { .. }, _) if seat.id == 0 => Ok(refuse(&socket, Why::Taken)),
@@ -246,7 +248,7 @@ impl Room {
             }
         }
         let people = people.into_iter().map(|(id, _)| id).collect();
-        tell(socket, &FromRelay::Welcome { you, people, lead: open.lead, until: open.until });
+        tell(socket, &FromRelay::Welcome { you, people, lead: open.lead, until: open.until, kicks: open.kicks });
         Ok(())
     }
 
@@ -258,8 +260,11 @@ impl Room {
                 if let Some(other) = self.find(id) {
                     other.serialize_attachment(Seat { id: 0, tokens: 0.0, at: now() })?;
                     bye(&other, bye::KICKED);
-                    self.announce(&FromRelay::Out { id, kicked: true });
                 }
+                // Also when they had just left: the leader changes the password either way.
+                open.kicks += 1;
+                self.state.storage().put("open", &open).await?;
+                self.announce(&FromRelay::Out { id, kicked: true, kicks: open.kicks });
                 Ok(())
             }
             FromDevice::Lead { id } if open.lead != Some(id) => {
@@ -286,10 +291,10 @@ impl Room {
             return Ok(());
         }
         socket.serialize_attachment(Seat { id: 0, tokens: 0.0, at: now() })?;
-        self.announce(&FromRelay::Out { id, kicked: false });
         let Some(mut open) = self.open().await? else {
             return Ok(());
         };
+        self.announce(&FromRelay::Out { id, kicked: false, kicks: open.kicks });
         if open.lead == Some(id) {
             open.lead = None;
             self.state.storage().put("open", &open).await?;
