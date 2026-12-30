@@ -35,7 +35,7 @@ const bare = (text: string) => text.replace(MARKS, "");
 // Day, month and year in any order, then the time, with the half of the day before or after it.
 const HALF = "(?:[ap]\\.?[\\s\\u00a0\\u202f]?m\\.?|午前|午後|上午|下午|오전|오후|ص|م)";
 const HEAD = new RegExp(
-  `^(\\[?)(\\d{1,4})([./-]) ?(\\d{1,2})[./-] ?(\\d{1,4})\\.?,?[\\s\\u00a0\\u202f]+(${HALF})?[\\s\\u00a0\\u202f]?(\\d{1,2})[:.](\\d{2})(?:[:.](\\d{2}))?[\\s\\u00a0\\u202f]?(${HALF})?(\\]|[\\s\\u00a0]-)[\\s\\u00a0]?`,
+  `^(\\[?)(\\d{1,4})([./-]) ?(\\d{1,2})[./-] ?(\\d{1,4})\\.?[,،]?[\\s\\u00a0\\u202f]+(${HALF})?[\\s\\u00a0\\u202f]?(\\d{1,2})[:.](\\d{2})(?:[:.](\\d{2}))?[\\s\\u00a0\\u202f]?(${HALF})?(\\]|[\\s\\u00a0]-)[\\s\\u00a0]?`,
   "i",
 );
 const LATE = /^p|午後|下午|오후|م/i;
@@ -52,11 +52,14 @@ const LEFT_OUT: [RegExp, Kind][] = [
   [/^(?:video omitido|video omitted|vídeo omitido|vidéo absente|video weggelassen|video omesso|gif omitido|gif omitted)$/i, "video"],
   [/^(?:audio omitido|audio omitted|áudio ocultado|audio omis|audio weggelassen|audio omesso)$/i, "voice"],
   [/^(?:tarjeta de contacto omitida|contact card omitted|cartão do contato omitido)$/i, "contact"],
-  [/^(?:.{0,200}[\s\u2022])?(?:documento omitido|document omitted|documento omesso)$/i, "doc"],
+  // iPhones write the name before it: "Plan.pdf • 3 pages document omitted".
+  [/^(?:[^\n]{1,200}\.\w{1,5}(?:\s*•[^\n]*)?\s)?(?:documento omitido|document omitted|documento omesso)$/i, "doc"],
 ];
 const LOCKED = /cifrad|encrypt|criptograf|chiffr|verschlüssel|crittograf|versleuteld/i;
-/** Notices whose text has a colon would otherwise look like a person writing. */
-const NOTICE = /["“”«»]|\b(?:cambió|cambiaste|creó|creaste|añadió|añadiste|agregó|agregaste|eliminó a|se unió|salió|fijó|changed|created|added|removed|joined|left|pinned|alterou|criou|adicionou|hat .+ (?:geändert|erstellt|hinzugefügt))\b/i;
+/** Words of a notice such as: Ana changed the subject to "Trip: Oaxaca". */
+const NOTICE = /\S\s+(?:cambió|cambiaste|creó|creaste|añadió|añadiste|agregó|agregaste|eliminó|se unió|salió|fijó|changed|created|added|removed|joined|left|pinned|alterou|criou|adicionou|hat|a modifié|a créé)\s+\S/i;
+/** A quote that opens before the colon and closes after it, which names do not do. */
+const halfQuoted = (name: string): boolean => (name.match(/["“”„«»]/g)?.length ?? 0) % 2 === 1;
 const MADE = /cre(?:ó|aste) (?:el |este )?grupo|created (?:this )?group|criou (?:o |este )?grupo|gruppe .*erstellt/i;
 
 export function kindOf(name: string): Kind {
@@ -76,8 +79,23 @@ interface Raw {
   time: number;
   who: string;
   lines: string[];
+  /** The first line with the name, in case it was not a name. */
+  whole: string;
   /** iPhones put an invisible mark before the words WhatsApp writes by itself. */
   marked: boolean;
+}
+
+const DIGITS = /[\u0660-\u0669\u06f0-\u06f9]/g;
+/** The date at the start of a line and how much of the line it takes, invisible marks included. */
+function headOf(line: string): { found: RegExpExecArray; length: number } | null {
+  const start = line.slice(0, 80);
+  if (!/^[\u200e\u200f\u202a-\u202e\ufeff]*\[?[\u200e\u200f]*[\d\u0660-\u0669\u06f0-\u06f9]/.test(start)) return null;
+  // Phones in Arabic or Hebrew put marks inside the date, and some write other digits.
+  const found = HEAD.exec(bare(start).replace(DIGITS, (digit) => String(digit.charCodeAt(0) & 15)));
+  if (!found) return null;
+  let length = 0;
+  for (let seen = 0; seen < found[0].length; length++) if (bare(line[length])) seen++;
+  return { found, length };
 }
 
 function cut(text: string): { raws: Raw[]; half: boolean; phone: boolean } {
@@ -86,11 +104,11 @@ function cut(text: string): { raws: Raw[]; half: boolean; phone: boolean } {
   let half = false;
   let phone = false;
   for (const whole of text.split(/\r\n|\n|\r/)) {
-    const line = whole.replace(/^[\u200e\u200f\u202a-\u202e\ufeff]+/, "").replace(/[\u200e\u200f\u202a-\u202e](?=[^\]]{0,12}\])/g, "");
-    const found = HEAD.exec(line);
-    // A chat pasted inside a message starts with a date too, but rarely in the same shape.
-    const now = found ? `${found[1]}${found[3]}${!!found[9]}${found[11]}` : "";
-    if (!found || (shape && now !== shape)) {
+    const head = headOf(whole);
+    const found = head?.found;
+    // A chat pasted inside a message starts with a date too. All the dates of an export are written alike.
+    const now = found ? [found[1], found[3], found[2].length === 4, found[5].length === 4, !!found[9], !!(found[6] ?? found[10]), found[11]].join() : "";
+    if (!head || !found || (shape && now !== shape)) {
       raws.at(-1)?.lines.push(whole);
       continue;
     }
@@ -102,20 +120,28 @@ function cut(text: string): { raws: Raw[]; half: boolean; phone: boolean } {
       half = true;
       hour = (hour % 12) + (LATE.test(side) ? 12 : 0);
     }
-    const rest = line.slice(found[0].length);
-    const named = /^([^:]{1,100}?):(?: |$)/.exec(rest);
+    const rest = whole.slice(head.length);
+    const named = /^([^:]{1,100}?):[\u200f]?(?: |$)/.exec(rest);
     const name = named ? bare(named[1]).replace(/^~[\s\u00a0\u202f]*/, "").trim() : "";
-    const person = !!name && !(NOTICE.test(name) && !phone);
-    const words = person ? rest.slice(named![0].length) : rest;
+    const words = name ? rest.slice(named![0].length) : rest;
     raws.push({
       a: Number(found[2]),
       b: Number(found[4]),
       c: Number(found[5]),
       time: ((hour * 60 + Number(found[8])) * 60 + Number(found[9] ?? 0)) * 1000,
-      who: person ? name : "",
+      who: name,
       lines: [words],
+      whole: rest,
       marked: /^\u200e/.test(words),
     });
+  }
+  if (!phone) {
+    // "Left" or 'Juan "El Güero"' are fine names: a notice has a sentence and an open quote before its colon.
+    for (const raw of raws)
+      if (NOTICE.test(raw.who) && halfQuoted(raw.who)) {
+        raw.who = "";
+        raw.lines[0] = raw.whole;
+      }
   }
   return { raws, half, phone };
 }
@@ -190,7 +216,8 @@ export function parseChat(text: string, source: string, files: ReadonlySet<strin
       if (out) {
         message.kind = out[1];
         message.missing = true;
-        message.text = under.join("\n").trim();
+        const name = /^(.+\.\w{1,5})(?:\s*•.*)?\s+\S+\s+\S+$/.exec(top)?.[1] ?? "";
+        message.text = [name, ...under].join("\n").trim();
       }
     }
     if (EDITED.test(message.text)) {

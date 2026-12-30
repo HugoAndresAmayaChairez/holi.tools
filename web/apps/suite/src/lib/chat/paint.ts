@@ -46,24 +46,23 @@ export function paint(page: Page, number: number, pages: number, scene: Scene, t
   const right = (words: string, x: number, y: number, size: number, color: string) => pen.text(x - type.width(words) * size, y, words, size, 0, color);
   const small = 8;
   if (number > 1) {
-    const [title] = type.lines(setup.words.title, (room * 0.7) / small);
+    const [title] = type.lines(setup.words.title, (room * 0.7) / small, 0);
     row(title, MARGIN.side, 30, small, QUIET);
     const top = messages[page.parts[0]?.block.at ?? 0];
     if (top) right(setup.day(top.at), width - MARGIN.side, 30, small, QUIET);
   }
   right(`${number} / ${pages}`, width - MARGIN.side, height - 22, small, QUIET);
 
-  function row(line: Line, x: number, y: number, size: number, color: string, add = 0) {
+  function row(line: Line, x: number, y: number, size: number, color: string) {
     for (const run of line.runs) {
       const left = x + run.x * size;
       const wide = run.width * size;
-      const style = run.style | add;
       const ink = run.url ? LINK : color;
-      if (style & MONO) pen.box(left - 1, y - size * 0.86, wide + 2, size * 1.16, 2, "#17151f14");
+      if (run.style & MONO) pen.box(left - 1, y - size * 0.86, wide + 2, size * 1.16, 2, "#17151f14");
       if (run.kind === "emoji") pen.emoji(left, y, run.text, size);
-      else if (run.kind === "drawn") pen.drawn(left, y, wide, run.text, size, style, ink);
-      else pen.text(left, y, run.text, size, style, ink);
-      if (style & STRIKE) pen.box(left, y - size * 0.3, wide, size * 0.06, 0, ink);
+      else if (run.kind === "drawn") pen.drawn(left, y, wide, run.text, size, run.style, ink);
+      else pen.text(left, y, run.text, size, run.style, ink);
+      if (run.style & STRIKE) pen.box(left, y - size * 0.3, wide, size * 0.06, 0, ink);
       if (run.url) {
         pen.box(left, y + size * 0.14, wide, size * 0.05, 0, ink);
         pen.link(left, y - size, wide, size * 1.3, run.url);
@@ -83,7 +82,7 @@ export function paint(page: Page, number: number, pages: number, scene: Scene, t
       for (let n = from; n < to; n++) {
         const line = block.lines[n];
         const x = kind === "title" ? MARGIN.side : (width - line.width * size) / 2;
-        row(line, x, base(n), size, kind === "title" && size > setup.size ? INK : QUIET, kind === "title" && size > setup.size ? BOLD : 0);
+        row(line, x, base(n), size, kind === "title" && size > setup.size ? INK : QUIET);
       }
       continue;
     }
@@ -94,8 +93,8 @@ export function paint(page: Page, number: number, pages: number, scene: Scene, t
     const alone = block.media.length === 1 && message.kind === "sticker" && !message.text;
     if (!alone) pen.box(left, y, block.width, tall, size * 0.8, block.mine ? theme.mine : theme.other, theme.edge);
     if (!from && block.name) {
-      const [line] = type.lines(block.name, (block.width - size) / (size * NAME));
-      row(line, inside, y + size * PAD.y + size * NAME, size * NAME, theme.names[(scene.people.get(block.name) ?? 0) % theme.names.length], BOLD);
+      const [line] = type.lines(block.name, (block.width - size * PAD.x * 2 + 0.1) / (size * NAME), BOLD);
+      row(line, inside, y + size * PAD.y + size * NAME, size * NAME, theme.names[(scene.people.get(block.name) ?? 0) % theme.names.length]);
     }
     if (!from) for (const media of block.media) {
       const { file = "", kind: what } = messages[media.at];
@@ -104,7 +103,7 @@ export function paint(page: Page, number: number, pages: number, scene: Scene, t
       const shown = pen.picture(file, x, top, media.width, media.height, what === "sticker" ? 0 : 4);
       if (!shown) {
         pen.box(x, top, media.width, media.height, 4, what === "video" ? "#3a3745" : "#d9d6e2");
-        if (what !== "video") row(clip(type, setup.label(messages[media.at]), media.width / size / 0.85), x + 4, top + size * 1.2, size * 0.85, INK);
+        if (what !== "video") row(clip(type, setup.broken, media.width / size / 0.85), x + 4, top + size * 1.2, size * 0.85, INK);
       }
       if (what === "video") {
         const r = Math.min(media.width, media.height) * 0.14;
@@ -143,7 +142,7 @@ export function paint(page: Page, number: number, pages: number, scene: Scene, t
     for (let n = from; n < to; n++) {
       const line = block.lines[n];
       const x = line.back ? left + block.width - size * PAD.x - line.width * each : inside;
-      row(line, x, base(n), each, message.deleted ? QUIET : INK, 0);
+      row(line, x, base(n), each, message.deleted ? QUIET : INK);
     }
     if (to === block.lines.length) {
       const bottom = y + tall - size * PAD.y;
@@ -158,12 +157,12 @@ export function paint(page: Page, number: number, pages: number, scene: Scene, t
 
 /** The start of a name, on one line. */
 function clip(type: Typesetter, words: string, room: number): Line {
-  const [line, more] = type.lines(words, room);
+  const [line, more] = type.lines(words, room, 0);
   if (!more) return line;
   let cut = [...words];
   while (cut.length > 1) {
     cut = cut.slice(0, Math.ceil(cut.length * 0.9) - 1);
-    const short = type.lines(`${cut.join("").trimEnd()}…`, room);
+    const short = type.lines(`${cut.join("").trimEnd()}…`, room, 0);
     if (short.length === 1) return short[0];
   }
   return line;

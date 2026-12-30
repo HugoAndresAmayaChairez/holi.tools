@@ -82,7 +82,58 @@ describe("reading the export", () => {
   });
 });
 
+describe("what the review found", () => {
+  const chat = (lines: string[], files = none) => parseChat(lines.join("\n"), "", files)!;
+  it("keeps the dates when someone pastes one written another way", () => {
+    const found = chat(["30/12/2025, 20:15 - Ana: mira", "2024/12/30, 10:00 - Luis: pegado", "31/12/2025, 9:00 - Ana: ya"]);
+    expect(found.order).toBe("dmy");
+    expect(found.messages.map(({ at }) => when(at))).toEqual(["2025-12-30T20:15", "2025-12-31T09:00"]);
+    expect(found.messages[0].text).toBe("mira\n2024/12/30, 10:00 - Luis: pegado");
+  });
+  it("reads dates with invisible marks and Arabic digits", () => {
+    const found = chat(["30\u200f/12\u200f/2025، 8:15 م - ليلى: مرحبا", "\u200f٣١\u200f/١٢\u200f/٢٠٢٥، ٩:٠٥ ص - سامي: أهلا"]);
+    expect(found.messages.map(({ at, who }) => [when(at), who])).toEqual([["2025-12-30T20:15", "ليلى"], ["2025-12-31T09:05", "سامي"]]);
+    expect(when(parseChat("\u200f[30\u200f/12\u200f/2025, 8:15:00 م] ليلى: \u200eimage omitted", "", none)!.messages[0].at)).toBe("2025-12-30T20:15");
+  });
+  it("lets people have quotes and words of notices in their names", () => {
+    const names = ["Left", 'Juan "El Güero" Ruiz', "Ana left shoe", "Se salió Pepe"];
+    const found = chat(names.map((name, at) => `30/12/25, 20:1${at} - ${name}: hola`));
+    expect(found.messages.map(({ who }) => who)).toEqual(names);
+  });
+  it("does not lose a sentence that ends like a missing document", () => {
+    const [said, real] = chat(["30/12/25, 20:15 - Ana: I never said document omitted", "30/12/25, 20:16 - Ana: Plan final.pdf • \u200e3 pages \u200edocument omitted"]).messages;
+    expect(said).toMatchObject({ kind: "text", text: "I never said document omitted" });
+    expect(real).toMatchObject({ kind: "doc", missing: true, text: "Plan final.pdf" });
+  });
+  it("survives a message made of thousands of marks", () => {
+    const [line] = type.lines("*a* ".repeat(12_000), Infinity);
+    expect(line.runs[0]).toMatchObject({ text: "a", style: BOLD });
+    for (const text of ["*a ".repeat(20_000), "`a ".repeat(20_000), "_*~".repeat(20_000)]) expect(type.lines(text, 40).length).toBeGreaterThan(10);
+  });
+  it("nests marks and leaves code alone", () => {
+    const runs = (text: string) => type.lines(text, 99)[0].runs.map(({ text, style }) => [text, style]);
+    expect(runs("_*a* b_")).toEqual([["a", 3], [" b", 2]]);
+    expect(runs("```*a*``` *b*")).toEqual([["*a*", 8], [" ", 0], ["b", 1]]);
+    expect(runs("*a _b* c_")).toEqual([["a _b", 1], [" c_", 0]]);
+  });
+  it("measures names with emojis whole", () => {
+    expect(type.full("🌵🌵🌵", BOLD)).toBeCloseTo(3.75);
+    expect(type.lines("*Ana*", 99, 0)[0].runs[0].text).toBe("*Ana*");
+  });
+});
+
 describe("ZIP", () => {
+  it("does not trust the size that the directory declares", async () => {
+    const bytes = zipSync({ "_chat.txt": strToU8("hola ".repeat(100)) });
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const list = view.getUint32(bytes.length - 6, true);
+    const read = async (size: number) => {
+      view.setUint32(list + 24, size, true);
+      return (await (await openZip(new Blob([bytes as BlobPart])))[0].bytes()).length;
+    };
+    expect(await read(20)).toBe(500);
+    await expect(read(900)).rejects.toThrow();
+  });
   it("reads packed and stored files, whole or only the start", async () => {
     const big = "hola ".repeat(5000);
     const zip = new Blob([zipSync({ "carpeta/_chat.txt": strToU8(big), "José.jpg": [strToU8("abc"), { level: 0 }] }) as BlobPart]);
@@ -136,7 +187,7 @@ const setup: Setup = {
   paper: { width: 612, height: 792 }, size: 10, me: "B", names: true,
   shape: () => ({ width: 3, height: 4 }),
   day: (at) => new Date(at).toISOString().slice(0, 10), time: (at) => new Date(at).toISOString().slice(11, 16),
-  label: () => "x", edited: "e", words: { title: "Chat", totals: "2", people: "" },
+  label: () => "x", edited: "e", broken: "b", words: { title: "Chat", totals: "2", people: "" },
 };
 
 describe("pages and PDF", () => {
