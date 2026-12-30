@@ -1,0 +1,195 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import { PDF_TABS, type PageId } from "../lib/site";
+import "../styles/work.css";
+import "../styles/files.css";
+import "../styles/pdf.css";
+
+/** One workspace with several front doors: each section has its own address, but they share the open files. */
+interface Props {
+  lang: Lang;
+  page: PageId;
+}
+const { lang, page } = Astro.props;
+const t = say(lang);
+const mode = PDF_TABS.find(([id]) => id === page)![2];
+const on = (...modes: string[]) => ({ "data-for": modes.join(" "), hidden: !modes.includes(mode) });
+const start = {
+  organize: ["Une y ordena tus PDF", "Suelta aquí varios PDF y fotos, o tócame para elegirlos. Después mueve, gira o quita páginas."],
+  photos: ["Convierte fotos en PDF", "Suelta tus fotos aquí o tócame para elegirlas. JPG, PNG, WebP y HEIC de iPhone, en el orden que quieras."],
+  split: ["Divide un PDF", "Suelta tu PDF aquí o tócame para elegirlo. Después corta donde quieras."],
+  compress: ["Baja el peso de un PDF", "Suelta tu PDF aquí o tócame para elegirlo. Puedes pedir un peso máximo."],
+  sign: ["Firma un PDF", "Suelta tu PDF aquí o tócame para elegirlo. Dibuja tu firma, escríbela o usa una foto."],
+  lock: ["Pon o quita la contraseña", "Suelta tu PDF aquí o tócame para elegirlo. Para quitarla necesitas saberla."],
+} as const;
+const [title, lead] = start[mode];
+const accept = ".pdf,application/pdf,image/*,.heic,.heif";
+---
+
+<Base lang={lang} page={page}>
+  <div class="app files pdf" data-mode={mode}>
+    <ToolBar lang={lang} tool="pdf" page={page} history />
+    <aside class="panel left" aria-label={t("Archivos")}>
+      <div class="sec queue">
+        <h2>{t("Archivos")} <span class="v" id="count"></span></h2>
+        <div id="list"></div>
+        <label class="quiet">{t("Agregar")}<input type="file" accept={accept} multiple data-add aria-label={t("Agregar PDF o fotos")} /></label>
+      </div>
+    </aside>
+    <main class="stage" aria-label={t("Páginas")}>
+      <h1 class="sr">{t(title)}</h1>
+      <div class="view" id="view">
+        <label class="drop" id="start">
+          <Icon d="M12 16V5M7 10l5-5 5 5M5 19h14" size={40} />
+          <b>{t(title)}</b>
+          <span>{t(lead)}</span>
+          <input type="file" accept={accept} multiple data-add aria-label={t("Elegir PDF o fotos")} />
+        </label>
+        <p class="note" id="wait" role="status" hidden>{t("Abriendo…")}</p>
+        <div id="grid" role="listbox" aria-multiselectable="true" aria-label={t("Páginas: Alt y flechas para mover las elegidas")} hidden></div>
+        <i id="place" hidden></i>
+        <div id="sheet" hidden><div id="leaf"><div id="marks"></div></div></div>
+      </div>
+      <form id="unlock" hidden>
+        <b id="unlock-name"></b>
+        <label class="field">{t("Contraseña")}<input type="password" id="unlock-word" autocomplete="off" /></label>
+        <p class="note bad" id="unlock-bad" role="alert" hidden>{t("Esa no es. Revisa mayúsculas y acentos.")}</p>
+        <div class="two">
+          <button type="button" class="quiet" id="unlock-skip">{t("Dejarlo fuera")}</button>
+          <button type="submit" class="go press"><span>{t("Abrir")}</span></button>
+        </div>
+      </form>
+      <div class="dock" id="dock" hidden>
+        <button type="button" class="icon" id="turn-back" aria-label={t("Girar a la izquierda")} title={t("Girar a la izquierda")}><Icon d="M4 5v5h5M4.500 10A8 8 0 1 1 4 14" /></button>
+        <button type="button" class="icon" id="turn" aria-label={t("Girar a la derecha")} title={t("Girar a la derecha")}><Icon d="M20 5v5h-5M19.5 10A8 8 0 1 0 20 14" /></button>
+        <button type="button" class="icon" id="double" aria-label={t("Duplicar")} title={t("Duplicar")}><Icon d="M9 9h11v11H9zM5 15H4V4h11v1" /></button>
+        <button type="button" class="icon" id="remove" aria-label={t("Quitar páginas")} title={t("Quitar páginas (Supr)")}><Icon d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5" /></button>
+        <button type="button" class="icon" id="look" aria-label={t("Ver página en grande")} title={t("Ver página en grande (doble clic)")}><Icon d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></button>
+        <Seg id="cards" label={t("Tamaño de las páginas")} options={[["104px", "S"], ["150px", "M"], ["230px", "L"]]} value="150px" />
+      </div>
+      <div class="dock" id="dock-alone" hidden>
+        <button type="button" class="icon" id="back" aria-label={t("Volver a todas las páginas")} title={t("Volver a todas las páginas")}><Icon d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" /></button>
+        <button type="button" class="icon" id="prior" aria-label={t("Página anterior")}><Icon d="M14 6l-6 6 6 6" /></button>
+        <span id="where" aria-live="polite"></span>
+        <button type="button" class="icon" id="next" aria-label={t("Página siguiente")}><Icon d="M10 6l6 6-6 6" /></button>
+        <Seg id="side" label={t("Comparar")} options={[["before", t("Antes")], ["after", t("Después")]]} value="after" />
+        <Seg id="zoom" label={t("Zoom")} options={[["fit", t("Entera")], ["wide", t("A lo ancho")]]} value="fit" />
+      </div>
+    </main>
+    <aside class="panel right" aria-label={t("Ajustes")}>
+      <div class="sec" {...on("organize", "split")}>
+        <h2><label for="pages">{t("Elegir páginas")}</label> <span class="v" id="picked"></span></h2>
+        <div class="pick">
+          <span class="field"><input id="pages" inputmode="text" autocomplete="off" placeholder="1-3, 8" /></span>
+          <button type="button" class="quiet" id="pick-all">{t("Todas")}</button>
+        </div>
+        <p class="note">{t("Arrastra las páginas para ordenarlas. En el celular, mantén el dedo sobre una.")}</p>
+      </div>
+      <div class="sec" {...on("organize")}>
+        <h2>{t("Ordenar de una vez")}</h2>
+        <div class="two">
+          <button type="button" class="quiet" id="reverse">{t("Al revés")}</button>
+          <button type="button" class="quiet" id="weave" title={t("Para hojas escaneadas por los dos lados: primero todos los frentes y luego todos los reversos")}>{t("Intercalar")}</button>
+        </div>
+      </div>
+      <div class="sec" {...on("photos")}>
+        <h2>{t("Hoja para las fotos")}</h2>
+        <Seg id="paper" label={t("Hoja para las fotos")} options={[["photo", t("La foto")], ["letter", t("Carta")], ["legal", t("Oficio")], ["a4", "A4"]]} value="photo" />
+        <Seg id="margin" label={t("Margen")} options={[["0", t("Sin margen")], ["18", t("Poco")], ["42", t("Amplio")]]} value="0" />
+        <p class="note">{t("Las fotos JPG entran sin perder calidad y sin su ubicación.")}</p>
+      </div>
+      <div class="sec" {...on("split")}>
+        <h2>{t("Dónde cortar")}</h2>
+        <Seg id="split" label={t("Dónde cortar")} options={[["one", t("No")], ["cuts", t("A mano")], ["each", t("Cada una")], ["every", t("Cada N")]]} value="one" />
+        <label class="field" id="every-box" hidden>{t("Páginas por archivo")}<input id="every" type="number" inputmode="numeric" min="1" max="5000" /></label>
+        <p class="note" id="split-note"></p>
+      </div>
+      <div class="sec" {...on("compress")}>
+        <h2>{t("¿Qué tan ligero?")}</h2>
+        <div class="goals" id="levels">
+          {([["none", "Original"], ["high", "Alta calidad"], ["medium", "Equilibrado"], ["low", "Muy ligero"], ["target", "Peso máximo"]] as const).map(([value, name]) => <button type="button" class="tile" value={value} aria-pressed="false">{t(name)}</button>)}
+        </div>
+        <div id="target-box" hidden>
+          <label class="field">{t("Cada archivo pesará menos de (MB)")}<input id="target" type="number" inputmode="decimal" min="0.02" max="500" step="0.1" /></label>
+          <div class="chips" id="targets"></div>
+        </div>
+        <p class="note" id="level-note"></p>
+        <p class="note">{t("El texto siempre queda nítido y se puede seleccionar. Toca dos veces una página para comparar.")}</p>
+      </div>
+      <div class="sec" id="mark-box" hidden>
+        <h2>{t("Lo que elegiste")}</h2>
+        <label class="field" id="words-box">{t("Texto")}<textarea id="words" rows="2"></textarea></label>
+        <div class="two">
+          <button type="button" class="quiet" id="mark-all">{t("En todas")}</button>
+          <button type="button" class="quiet" id="mark-off">{t("Quitar")}</button>
+        </div>
+      </div>
+      <div class="sec" {...on("sign")}>
+        <h2>{t("Tu firma")}</h2>
+        <div id="my-signs" hidden>
+          <div id="signs"></div>
+          <div class="toggle-row"><span id="keep-name">{t("Recordar en este equipo")}</span><button type="button" class="toggle" id="keep-signs" role="switch" aria-checked="false" aria-labelledby="keep-name"></button></div>
+        </div>
+        <button type="button" class="quiet" id="new-sign" hidden>{t("Otra firma")}</button>
+        <div id="composer">
+          <Seg id="way" label={t("Cómo hacer la firma")} options={[["draw", t("Dibujar")], ["type", t("Escribir")], ["photo", t("Foto")]]} value="draw" />
+          <div id="way-draw" class="padbox">
+            <canvas id="pad" aria-label={t("Dibuja aquí tu firma")} role="img"></canvas>
+            <span id="pad-hint">{t("Firma aquí")}</span>
+            <button type="button" id="pad-clear">{t("Borrar")}</button>
+          </div>
+          <div id="way-type" hidden>
+            <label class="field">{t("Tu nombre")}<input id="typed" autocomplete="name" maxlength="60" /></label>
+            <div id="hands"></div>
+          </div>
+          <div id="way-photo" hidden>
+            <label class="tile">{t("Elegir o tomar una foto")}<input type="file" accept="image/*,.heic,.heif" id="sign-photo" aria-label={t("Elegir o tomar una foto")} /></label>
+            <p class="note">{t("Firma en una hoja blanca con tinta oscura. Quitamos el papel y las sombras.")}</p>
+          </div>
+          <div class="two">
+            <button type="button" class="quiet" id="close-sign" hidden>{t("Cancelar")}</button>
+            <button type="button" class="quiet strong" id="use" disabled>{t("Usar firma")}</button>
+          </div>
+        </div>
+      </div>
+      <div class="sec" {...on("sign")}>
+        <h2>{t("Agregar")}</h2>
+        <div class="g3">
+          <button type="button" class="tile" id="add-text">{t("Texto")}</button>
+          <button type="button" class="tile" id="add-date">{t("Fecha")}</button>
+          <button type="button" class="tile" id="add-tick" aria-label={t("Palomita")}><Icon d="M5 13l5 5L19 7" size={24} /></button>
+        </div>
+        <div id="ink-box"><Seg id="ink" label={t("Tinta")} options={[["black", t("Negra")], ["blue", t("Azul")]]} value="black" /></div>
+        <p class="note">{t("Es tu firma a mano. No es una firma electrónica certificada, como la e.firma del SAT.")}</p>
+      </div>
+      <div class="sec" {...on("lock")}>
+        <h2><label for="password">{t("Contraseña para abrirlo")}</label></h2>
+        <div class="pick">
+          <span class="field"><input id="password" type="password" autocomplete="new-password" maxlength="120" /></span>
+          <button type="button" class="quiet" id="show-word">{t("Mostrar")}</button>
+        </div>
+        <p class="note bad" id="weak" hidden>{t("Es corta y fácil de adivinar. Usa 8 letras o más.")}</p>
+        <p class="note" id="lock-note" hidden>{t("Guárdala bien: si se te olvida, nadie podrá abrir el archivo, tampoco nosotros.")}</p>
+        <p class="note" id="was-locked" hidden>{t("Ya lo abriste con su contraseña. La copia que descargues saldrá sin ella, a menos que escribas una aquí.")}</p>
+        <p class="note">{t("Se cifra en tu equipo con AES-256, el cifrado más fuerte de los PDF.")}</p>
+      </div>
+      <div class="sec foot">
+        <label class="field" id="name-box" hidden>{t("Nombre del archivo")}<input id="name" autocomplete="off" maxlength="120" /></label>
+        <div id="extras" hidden></div>
+        <p class="sum" id="sum" aria-live="polite" hidden></p>
+        <p class="note" id="sum-note" hidden></p>
+        <div class="save">
+          <button type="button" class="quiet" id="only" hidden>{t("Solo elegidas")}</button>
+          <button type="button" class="go press" id="export" disabled><b></b><span>{t("Descargar PDF")}</span></button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/pdf/pdf";
+</script>

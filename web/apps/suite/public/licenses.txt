@@ -9,4 +9,8 @@ MozJPEG (BSD-3-Clause), libwebp (BSD-3-Clause) and libaom/libavif (BSD-2-Clause)
   through jSquash (Apache-2.0): https://github.com/jamsinclair/jSquash
 pdf-lib (MIT): https://github.com/Hopding/pdf-lib
 fflate (MIT): https://github.com/101arrowz/fflate
+PDF.js (Apache-2.0), with its Foxit and Liberation fonts and the OpenJPEG (BSD-2-Clause),
+  jbig2 (BSD-3-Clause) and qcms (MIT) decoders: https://github.com/mozilla/pdf.js
+lopdf (MIT): https://github.com/J-F-Liu/lopdf
+Caveat and Great Vibes fonts (SIL Open Font License 1.1), Homemade Apple font (Apache-2.0)
 Unbounded and Onest fonts (SIL Open Font License 1.1)

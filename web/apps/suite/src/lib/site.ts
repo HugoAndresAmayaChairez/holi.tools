@@ -35,6 +35,30 @@ export const PAGES = {
     en: { path: "/metadata/", title: "See and remove hidden data from photos and files | Holi", description: "Find the location, author and dates inside your photos, videos, PDFs and Office documents, and download clean copies." },
     es: { path: "/es/metadata/", title: "Ver y quitar los datos ocultos de fotos y archivos | Holi", description: "Descubre la ubicación, el autor y las fechas que guardan tus fotos, videos, PDF y documentos de Office, y descarga copias limpias." },
   },
+  pdf: {
+    en: { path: "/pdf/", title: "Merge PDF and reorder pages, free | Holi", description: "Join PDFs and photos, drag pages into order, turn, copy or remove them. No sign-up, no watermark, and your files are not uploaded." },
+    es: { path: "/es/pdf/", title: "Unir PDF y ordenar páginas gratis | Holi", description: "Junta varios PDF y fotos, arrastra las páginas para ordenarlas, gíralas o quítalas. Sin registro, sin marca de agua y sin subir archivos." },
+  },
+  pdfPhotos: {
+    en: { path: "/pdf/photos/", title: "Photos to PDF: JPG, PNG and HEIC, free | Holi", description: "Turn photos into one PDF in the order you want, on Letter, Legal or A4. JPG photos keep their quality. No sign-up and no uploads." },
+    es: { path: "/es/pdf/fotos/", title: "Convertir fotos a PDF gratis: JPG, PNG y HEIC | Holi", description: "Convierte tus fotos en un solo PDF, en el orden que quieras y en carta, oficio o A4. Las JPG no pierden calidad. Sin registro ni subidas." },
+  },
+  pdfSplit: {
+    en: { path: "/pdf/split/", title: "Split a PDF or take out pages, free | Holi", description: "Cut a PDF where you want, every few pages or page by page, and download the parts together. No sign-up, no limits, no uploads." },
+    es: { path: "/es/pdf/dividir/", title: "Dividir un PDF o sacar páginas gratis | Holi", description: "Corta un PDF donde quieras, cada tantas páginas o página por página, y descarga las partes juntas. Sin registro, sin límite y sin subirlo." },
+  },
+  pdfCompress: {
+    en: { path: "/pdf/compress/", title: "Compress a PDF to the size you need, free | Holi", description: "Make a PDF lighter or ask for a maximum size in MB. Text stays sharp and you can compare before and after. No sign-up, no uploads." },
+    es: { path: "/es/pdf/comprimir/", title: "Comprimir PDF al peso que necesitas, gratis | Holi", description: "Baja el peso de un PDF o pide un máximo en MB. El texto queda nítido y puedes comparar el antes y el después. Sin registro y sin subirlo." },
+  },
+  pdfSign: {
+    en: { path: "/pdf/sign/", title: "Sign a PDF with your handwriting, free | Holi", description: "Draw your signature, type it or use a photo of it, and add dates and text to any PDF. No sign-up, and the file stays on your device." },
+    es: { path: "/es/pdf/firmar/", title: "Firmar un PDF con tu firma a mano, gratis | Holi", description: "Dibuja tu firma, escríbela o usa una foto, y agrega fechas y texto a cualquier PDF. Sin registro, y el archivo no sale de tu equipo." },
+  },
+  pdfLock: {
+    en: { path: "/pdf/password/", title: "Add or remove a PDF password, free | Holi", description: "Lock a PDF with a password and AES-256, or save a copy without the password you already know. It all happens on your device." },
+    es: { path: "/es/pdf/contrasena/", title: "Poner o quitar contraseña a un PDF, gratis | Holi", description: "Protege un PDF con contraseña y cifrado AES-256, o guarda una copia sin la contraseña que ya conoces. Todo ocurre en tu equipo." },
+  },
   privacy: {
     en: { path: "/privacy/", title: "Privacy | Holi", description: "What Holi does with your files, what stays in your browser and what the server can see." },
     es: { path: "/es/privacidad/", title: "Privacidad | Holi", description: "Qué hace Holi con tus archivos, qué se queda en tu navegador y qué puede ver el servidor." },
@@ -60,4 +84,14 @@ export const QR_TABS: [page: PageId, name: Text][] = [
   ["codes", "Mis códigos"],
   ["bulk", "Lote"],
   ["read", "Leer"],
+];
+
+/** Sections of one workspace: they switch without leaving the page, so open files stay. */
+export const PDF_TABS: [page: PageId, name: Text, mode: "organize" | "photos" | "split" | "compress" | "sign" | "lock"][] = [
+  ["pdf", "Organizar", "organize"],
+  ["pdfPhotos", "Fotos a PDF", "photos"],
+  ["pdfSplit", "Dividir", "split"],
+  ["pdfCompress", "Comprimir", "compress"],
+  ["pdfSign", "Firmar", "sign"],
+  ["pdfLock", "Contraseña", "lock"],
 ];

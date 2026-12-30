@@ -2,7 +2,7 @@
 import Glyph from "./Glyph.astro";
 import Icon from "./Icon.astro";
 import { say, type Lang } from "../lib/i18n";
-import { DONATE, LANGS, pathOf, QR_TABS, REPORT, type PageId } from "../lib/site";
+import { DONATE, LANGS, PAGES, pathOf, PDF_TABS, QR_TABS, REPORT, type PageId } from "../lib/site";
 import { TOOLS } from "../lib/tools";
 interface Props {
   lang: Lang;
@@ -13,7 +13,7 @@ interface Props {
 const { lang, tool, page, history = false } = Astro.props;
 const t = say(lang);
 const current = TOOLS.find((item) => item.id === tool)!;
-const tabs = tool === "qr" ? QR_TABS : [];
+const tabs = tool === "qr" ? QR_TABS : tool === "pdf" ? PDF_TABS : [];
 ---
 
 <header class="bar">
@@ -53,7 +53,7 @@ const tabs = tool === "qr" ? QR_TABS : [];
     </div>
   </div>
   <nav class="tabs" aria-label={t("Secciones de {0}", current.name)}>
-    {tabs.map(([id, name]) => <a href={pathOf(id, lang)} data-page={id} class:list={{ on: id === page }} aria-current={id === page ? "page" : undefined}>{t(name)}</a>)}
+    {tabs.map(([id, name, mode]) => <a href={pathOf(id, lang)} data-page={id} data-mode={mode} data-title={mode && PAGES[id][lang].title} class:list={{ on: id === page }} aria-current={id === page ? "page" : undefined}>{t(name)}</a>)}
   </nav>
   <div class="acts">
     {

@@ -1,0 +1,19 @@
+[package]
+name = "holi_wasm_pdf"
+version = "0.1.0"
+edition = "2021"
+description = "Holi.tools PDF engine (WASM)"
+license = "AGPL-3.0"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+holi-pdf = { path = "../../core/holi-pdf" }
+wasm-bindgen = "0.2"
+lopdf = { version = "0.48", default-features = false, features = ["wasm_js"] }
+getrandom = { version = "0.4", features = ["wasm_js"] }
+
+[package.metadata.wasm-pack.profile.release]
+# Same reason as wasm-qr: the bundled optimizer does not validate bulk-memory output.
+wasm-opt = false

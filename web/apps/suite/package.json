@@ -14,6 +14,10 @@
   "dependencies": {
     "@fontsource-variable/onest": "^5.2.8",
     "@fontsource-variable/unbounded": "^5.2.8",
+    "@fontsource/caveat": "^6.0.1",
+    "@fontsource/great-vibes": "^6.0.2",
+    "@fontsource/homemade-apple": "^6.0.0",
+    "@holi/wasm-pdf": "workspace:*",
     "@holi/wasm-png": "workspace:*",
     "@holi/wasm-qr-paths": "workspace:*",
     "@holi/wasm-qr-reader": "workspace:*",
@@ -23,7 +27,8 @@
     "astro": "catalog:",
     "fflate": "^0.8.2",
     "libheif-js": "^1.23.7",
-    "pdf-lib": "^1.17.1"
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
     "vitest": "catalog:"
