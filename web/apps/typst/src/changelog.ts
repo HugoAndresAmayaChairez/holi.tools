@@ -1,6 +1,7 @@
 import type { VersionEntry } from "@holi/configs/changelogs";
 
 export const typstChangelog: VersionEntry[] = [
+  {version: "0.8.2", date: "2026-12-30", changes: ["The default document fonts are now served by Holi instead of the jsDelivr public CDN, so opening the editor no longer contacts that third party and the fonts are kept for offline use", "The privacy page now explains that documents importing “@preview/…” packages download them from packages.typst.org"]},
   {version: "0.8.1", date: "2026-09-05", changes: ["PDF export and preview now use the same compilation and diagnostic contracts as Holi Local; browser workspace files and existing document behavior are preserved"]},
   {
     version: "0.8.0",

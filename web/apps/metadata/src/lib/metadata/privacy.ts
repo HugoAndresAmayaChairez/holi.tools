@@ -27,7 +27,7 @@ export function getPrivacyFindings(metadata: FileMetadata): PrivacyFinding[] {
     });
   }
 
-  if (hasText(common.author) || hasText(tags["docx:creator"]) || hasText(tags["png:Author"])) {
+  if (hasText(common.author) || hasText(tags["docx:creator"]) || hasText(tags["png:Author"]) || hasText(metadata.exif?.artist) || hasText(metadata.exif?.copyright)) {
     findings.push({
       id: "author",
       severity: "medium",

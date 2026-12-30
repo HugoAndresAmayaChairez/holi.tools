@@ -44,7 +44,7 @@ mod png_tests {
 ///
 /// This is used by the web preview pipeline to keep WebGL shapes 1:1 with the official SVG
 /// (Rust is the source-of-truth; WebGL only samples the mask texture).
-#[cfg(feature = "verify")]
+#[cfg(feature = "raster")]
 pub fn rasterize_svg_alpha(svg: &str, size: u32) -> Result<Vec<u8>, QrError> {
     use resvg::usvg;
 
@@ -71,10 +71,10 @@ pub fn rasterize_svg_alpha(svg: &str, size: u32) -> Result<Vec<u8>, QrError> {
     Ok(alpha)
 }
 
-#[cfg(not(feature = "verify"))]
+#[cfg(not(feature = "raster"))]
 pub fn rasterize_svg_alpha(_svg: &str, _size: u32) -> Result<Vec<u8>, QrError> {
     Err(QrError::VerificationFailed(
-        "SVG rasterization not available. Enable 'verify' feature.".into(),
+        "SVG rasterization not available. Enable 'raster' feature.".into(),
     ))
 }
 
@@ -165,7 +165,7 @@ pub fn verify_svg(svg: &str) -> Result<String, QrError> {
 /// # Returns
 /// * `Ok(String)` - The decoded text if successful
 /// * `Err(QrError)` - Error if no QR code found or decoding failed
-#[cfg(feature = "verify")]
+#[cfg(feature = "decode")]
 pub fn decode_image(image_data: &[u8]) -> Result<String, QrError> {
     use image::GenericImageView;
     use rxing::common::HybridBinarizer;
@@ -214,11 +214,11 @@ pub fn verify_svg(_svg: &str) -> Result<String, QrError> {
     ))
 }
 
-/// Stub function when 'verify' feature is not enabled
-#[cfg(not(feature = "verify"))]
+/// Stub function when 'decode' feature is not enabled
+#[cfg(not(feature = "decode"))]
 pub fn decode_image(_image_data: &[u8]) -> Result<String, QrError> {
     Err(QrError::VerificationFailed(
-        "Decoding not available. Enable 'verify' feature.".into(),
+        "Decoding not available. Enable 'decode' feature.".into(),
     ))
 }
 

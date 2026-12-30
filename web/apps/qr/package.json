@@ -1,7 +1,7 @@
 {
   "name": "holi-qr",
   "type": "module",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
@@ -20,7 +20,8 @@
     "gif.js": "^0.2.0",
     "gifuct-js": "^2.1.2",
     "tailwindcss": "catalog:",
-    "@holi/engine-qr": "workspace:*"
+    "@holi/engine-qr": "workspace:*",
+    "@holi/wasm-qr-reader": "workspace:*"
   },
   "devDependencies": {
     "vite-plugin-top-level-await": "catalog:",

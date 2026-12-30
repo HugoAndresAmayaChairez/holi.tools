@@ -15,6 +15,8 @@ import {
   normalizeRelativePath,
   setDroppedRelativePath,
 } from "../lib/metadata/explorer-tree";
+import { detectImageFormat, findExif, stripImageMetadata } from "@holi/engine-image";
+import { parseExif } from "../lib/metadata/exif";
 import { getPrivacyFindings, getPrivacyScore } from "../lib/metadata/privacy";
 import type {
   ExplorerNode,
@@ -1007,12 +1009,6 @@ async function sniffMimeTypeFromMagic(file: File): Promise<string | null> {
   return null;
 }
 
-function isJpeg(file: File) {
-  if (file.type === "image/jpeg") return true;
-  const ext = getExtension(file.name);
-  return ext === "jpg" || ext === "jpeg";
-}
-
 function toHex(bytes: Uint8Array) {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
@@ -1021,223 +1017,6 @@ async function sha256File(file: File) {
   const buffer = await file.arrayBuffer();
   const hash = await crypto.subtle.digest("SHA-256", buffer);
   return toHex(new Uint8Array(hash));
-}
-
-function decodeAscii(bytes: Uint8Array) {
-  let text = "";
-  for (const b of bytes) {
-    if (b === 0) break;
-    text += String.fromCharCode(b);
-  }
-  return text;
-}
-
-function readString(view: DataView, offset: number, length: number) {
-  const bytes = new Uint8Array(view.buffer, view.byteOffset + offset, length);
-  return decodeAscii(bytes);
-}
-
-function readRational(
-  view: DataView,
-  offset: number,
-  littleEndian: boolean
-): number | null {
-  if (offset + 8 > view.byteLength) return null;
-  const numerator = view.getUint32(offset, littleEndian);
-  const denominator = view.getUint32(offset + 4, littleEndian);
-  if (denominator === 0) return null;
-  return numerator / denominator;
-}
-
-function gpsToDecimal(
-  dms: [number, number, number],
-  ref: string
-): number | null {
-  const [deg, min, sec] = dms;
-  if (!Number.isFinite(deg) || !Number.isFinite(min) || !Number.isFinite(sec))
-    return null;
-  let value = deg + min / 60 + sec / 3600;
-  if (ref === "S" || ref === "W") value *= -1;
-  return value;
-}
-
-function extractJpegExifFromApp1(app1: ArrayBuffer): FileMetadata["exif"] {
-  const view = new DataView(app1);
-  if (view.byteLength < 14) return undefined;
-
-  const preamble = readString(view, 0, 6);
-  if (preamble !== "Exif") return undefined;
-
-  const tiffOffset = 6;
-  const endianMark = readString(view, tiffOffset, 2);
-  const littleEndian = endianMark === "II";
-  if (!littleEndian && endianMark !== "MM") return undefined;
-
-  const magic = view.getUint16(tiffOffset + 2, littleEndian);
-  if (magic !== 42) return undefined;
-
-  const ifd0Rel = view.getUint32(tiffOffset + 4, littleEndian);
-  const ifd0 = tiffOffset + ifd0Rel;
-  if (ifd0 + 2 > view.byteLength) return undefined;
-
-  const getValueOffset = (entryOffset: number) =>
-    view.getUint32(entryOffset + 8, littleEndian);
-
-  const readEntryValue = (entryOffset: number) => {
-    const tag = view.getUint16(entryOffset, littleEndian);
-    const type = view.getUint16(entryOffset + 2, littleEndian);
-    const count = view.getUint32(entryOffset + 4, littleEndian);
-    const valueOffset = getValueOffset(entryOffset);
-
-    const typeSize =
-      type === 1 || type === 2 || type === 7
-        ? 1
-        : type === 3
-          ? 2
-          : type === 4 || type === 9
-            ? 4
-            : type === 5 || type === 10
-              ? 8
-              : 0;
-    const byteCount = count * typeSize;
-
-    const valuePtr =
-      byteCount <= 4 ? entryOffset + 8 : tiffOffset + valueOffset;
-
-    if (valuePtr < 0 || valuePtr + byteCount > view.byteLength) return null;
-
-    return { tag, type, count, valuePtr, byteCount };
-  };
-
-  const readIfd = (ifdOffset: number) => {
-    if (ifdOffset + 2 > view.byteLength) return [];
-    const count = view.getUint16(ifdOffset, littleEndian);
-    const entriesOffset = ifdOffset + 2;
-    const entries: ReturnType<typeof readEntryValue>[] = [];
-    for (let i = 0; i < count; i += 1) {
-      const entryOffset = entriesOffset + i * 12;
-      if (entryOffset + 12 > view.byteLength) break;
-      entries.push(readEntryValue(entryOffset));
-    }
-    return entries;
-  };
-
-  const ifd0Entries = readIfd(ifd0);
-
-  const exif: NonNullable<FileMetadata["exif"]> = {};
-
-  const findEntry = (entries: ReturnType<typeof readIfd>, tag: number) =>
-    entries.find((e) => e && e.tag === tag) ?? null;
-
-  const readAscii = (entry: NonNullable<ReturnType<typeof readEntryValue>>) => {
-    const raw = readString(view, entry.valuePtr, entry.byteCount);
-    return raw.trim();
-  };
-
-  const readShort = (entry: NonNullable<ReturnType<typeof readEntryValue>>) => {
-    if (entry.type !== 3 || entry.byteCount < 2) return null;
-    return view.getUint16(entry.valuePtr, littleEndian);
-  };
-
-  const makeEntry = findEntry(ifd0Entries, 0x010f);
-  if (makeEntry) exif.make = readAscii(makeEntry);
-  const modelEntry = findEntry(ifd0Entries, 0x0110);
-  if (modelEntry) exif.model = readAscii(modelEntry);
-  const orientationEntry = findEntry(ifd0Entries, 0x0112);
-  if (orientationEntry) {
-    const value = readShort(orientationEntry);
-    if (value != null) exif.orientation = value;
-  }
-
-  const exifIfdPtrEntry = findEntry(ifd0Entries, 0x8769);
-  const gpsIfdPtrEntry = findEntry(ifd0Entries, 0x8825);
-
-  if (exifIfdPtrEntry && exifIfdPtrEntry.type === 4) {
-    const rel = view.getUint32(exifIfdPtrEntry.valuePtr, littleEndian);
-    const exifIfd = tiffOffset + rel;
-    const exifEntries = readIfd(exifIfd);
-    const dtoEntry = findEntry(exifEntries, 0x9003);
-    if (dtoEntry) exif.datetimeOriginal = readAscii(dtoEntry);
-  }
-
-  if (gpsIfdPtrEntry && gpsIfdPtrEntry.type === 4) {
-    const rel = view.getUint32(gpsIfdPtrEntry.valuePtr, littleEndian);
-    const gpsIfd = tiffOffset + rel;
-    const gpsEntries = readIfd(gpsIfd);
-    const latRefEntry = findEntry(gpsEntries, 0x0001);
-    const latEntry = findEntry(gpsEntries, 0x0002);
-    const lonRefEntry = findEntry(gpsEntries, 0x0003);
-    const lonEntry = findEntry(gpsEntries, 0x0004);
-
-    if (latRefEntry && latEntry && lonRefEntry && lonEntry) {
-      const latRef = readAscii(latRefEntry).toUpperCase();
-      const lonRef = readAscii(lonRefEntry).toUpperCase();
-
-      const readDms = (
-        entry: NonNullable<ReturnType<typeof readEntryValue>>
-      ): [number, number, number] | null => {
-        if (entry.type !== 5 || entry.count < 3) return null;
-        const values: number[] = [];
-        for (let i = 0; i < 3; i += 1) {
-          const r = readRational(view, entry.valuePtr + i * 8, littleEndian);
-          if (r == null) return null;
-          values.push(r);
-        }
-        return [values[0], values[1], values[2]];
-      };
-
-      const latDms = readDms(latEntry);
-      const lonDms = readDms(lonEntry);
-      if (latDms && lonDms) {
-        const lat = gpsToDecimal(latDms, latRef);
-        const lon = gpsToDecimal(lonDms, lonRef);
-        if (lat != null && lon != null) exif.gps = { lat, lon };
-      }
-    }
-  }
-
-  return Object.keys(exif).length ? exif : undefined;
-}
-
-async function extractJpegExif(file: File): Promise<FileMetadata["exif"]> {
-  const maxScanBytes = Math.min(file.size, 1024 * 1024);
-  const scanBuf = await file.slice(0, maxScanBytes).arrayBuffer();
-  const scanView = new DataView(scanBuf);
-
-  if (scanView.byteLength < 4) return undefined;
-  if (scanView.getUint16(0, false) !== 0xffd8) return undefined;
-
-  let offset = 2;
-  while (offset + 4 <= scanView.byteLength) {
-    if (scanView.getUint8(offset) !== 0xff) {
-      offset += 1;
-      continue;
-    }
-
-    const marker = scanView.getUint8(offset + 1);
-    offset += 2;
-
-    if (marker === 0xd9 || marker === 0xda) break;
-    if (offset + 2 > scanView.byteLength) break;
-
-    const segmentLen = scanView.getUint16(offset, false);
-    if (segmentLen < 2) break;
-    const segmentStart = offset + 2;
-    const segmentEnd = segmentStart + (segmentLen - 2);
-    offset = segmentEnd;
-
-    if (marker !== 0xe1) continue;
-
-    const needsFullRead = segmentEnd > scanView.byteLength;
-    const app1Buf = needsFullRead
-      ? await file.slice(segmentStart, segmentEnd).arrayBuffer()
-      : scanBuf.slice(segmentStart, segmentEnd);
-
-    const exif = extractJpegExifFromApp1(app1Buf);
-    if (exif) return exif;
-  }
-
-  return undefined;
 }
 
 async function getImageDimensions(
@@ -1271,6 +1050,21 @@ async function getImageDimensions(
 
 async function cleanImageMetadata(file: File): Promise<File> {
   const outputMime = outputMimeForCleanImage(file);
+
+  // Remove only the metadata when possible: the pixels stay exactly the same.
+  const source = new Uint8Array(await file.arrayBuffer());
+  if (`image/${detectImageFormat(source)}` === outputMime) {
+    const clean = stripImageMetadata(source);
+    if (clean) {
+      return new File([clean], cleanedImageFilename(file.name, outputMime), {
+        type: outputMime,
+        lastModified: Date.now(),
+      });
+    }
+  }
+  // Re-encoding a GIF would keep only its first frame.
+  if (outputMime === "image/gif") throw new Error("GIF could not be cleaned");
+
   const quality = outputMime === "image/jpeg" || outputMime === "image/webp" ? 0.95 : undefined;
 
   let width = 0;
@@ -1450,7 +1244,15 @@ async function extractFileMetadata(
     } else {
       metadata.image = await getImageDimensions(file);
     }
-    if (isJpeg(file)) metadata.exif = await extractJpegExif(file);
+    if (["image/jpeg", "image/png", "image/webp"].includes(effectiveType)) {
+      const exif = findExif(new Uint8Array(await file.arrayBuffer()));
+      if (exif) metadata.exif = parseExif(exif);
+      mergeCommon({
+        author: metadata.exif?.artist,
+        software: metadata.exif?.software,
+        description: metadata.exif?.description,
+      });
+    }
     if (effectiveType === "image/png" || ext === "png") {
       try {
         mergeCommon(await extractPngCommon(file));
@@ -1636,7 +1438,7 @@ function replacePathFilename(path: string, filename: string) {
 
 function cleanedImageFilename(name: string, mimeType: string) {
   const ext =
-    mimeType === "image/jpeg" ? "jpg" : mimeType === "image/webp" ? "webp" : "png";
+    mimeType === "image/jpeg" ? "jpg" : mimeType === "image/webp" ? "webp" : mimeType === "image/gif" ? "gif" : "png";
   const base = name.replace(/\.[^.]+$/, "");
   return `${base || "imagen"}-clean.${ext}`;
 }
@@ -1645,6 +1447,7 @@ function outputMimeForCleanImage(file: File) {
   const ext = getExtension(file.name);
   if (file.type === "image/jpeg" || ext === "jpg" || ext === "jpeg") return "image/jpeg";
   if (file.type === "image/webp" || ext === "webp") return "image/webp";
+  if (file.type === "image/gif" || ext === "gif") return "image/gif";
   return "image/png";
 }
 
@@ -1668,6 +1471,7 @@ function isAbortError(error: unknown) {
 function cleanImageAcceptType(mimeType: string) {
   if (mimeType === "image/jpeg") return { [mimeType]: [".jpg", ".jpeg"] };
   if (mimeType === "image/webp") return { [mimeType]: [".webp"] };
+  if (mimeType === "image/gif") return { [mimeType]: [".gif"] };
   return { "image/png": [".png"] };
 }
 
@@ -3291,6 +3095,14 @@ export default function MetadataApp({ lang = "en" }: { lang?: string }) {
                           <InfoRow
                             label="Model"
                             value={selectedMetadata.exif.model || "—"}
+                          />
+                          <InfoRow
+                            label="Artist"
+                            value={selectedMetadata.exif.artist || "—"}
+                          />
+                          <InfoRow
+                            label="Copyright"
+                            value={selectedMetadata.exif.copyright || "—"}
                           />
                           <InfoRow
                             label="DateTimeOriginal"

@@ -79,8 +79,8 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .preview-meta b { color: var(--image-ink); }
 
 .settings-panel { display: flex; flex-direction: column; }
-.mode-tabs { display: grid; flex: 0 0 auto; grid-template-columns: repeat(5,1fr); gap: .25rem; padding: .25rem; border-radius: .78rem; background: color-mix(in srgb,var(--image-ink) 5%,transparent); }
-.mode-tabs button { min-width: 0; border: 0; border-radius: .58rem; background: transparent; color: var(--image-muted); padding: .62rem .2rem; font-size: .65rem; font-weight: 800; cursor: pointer; }
+.mode-tabs { display: flex; flex-wrap: wrap; flex: 0 0 auto; gap: .25rem; padding: .25rem; border-radius: .78rem; background: color-mix(in srgb,var(--image-ink) 5%,transparent); }
+.mode-tabs button { flex: 1 1 auto; min-width: max-content; border: 0; border-radius: .58rem; background: transparent; color: var(--image-muted); padding: .62rem .2rem; font-size: .65rem; font-weight: 800; cursor: pointer; }
 .mode-tabs button[aria-selected="true"] { background: var(--image-panel-strong); color: var(--image-accent); box-shadow: 0 2px 8px rgba(0,0,0,.06); }
 .setting-pane { min-height: 6.7rem; padding: .85rem .15rem; }
 .setting-pane[hidden] { display: none; }
@@ -91,6 +91,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
 .dimension-grid input, .setting-pane select { width: 100%; margin-top: .4rem; border: 1px solid var(--image-line); border-radius: .65rem; background: var(--image-panel-strong); color: var(--image-ink); padding: .7rem; }
 .check-row { display: flex; align-items: center; gap: .5rem; margin-top: .85rem; }
 .check-row span { margin: 0 !important; }
+#resize-all { margin-top: .75rem; }
 .clean-pane { display: flex; gap: .8rem; align-items: flex-start; }
 .clean-pane > span { color: var(--image-accent); font-size: 1.4rem; }
 .clean-pane p { margin: 0; color: var(--image-muted); font-size: .8rem; line-height: 1.55; }
@@ -130,6 +131,6 @@ button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible
   .file-queue { border-inline-end: 0; border-block-end: 1px solid var(--image-line); max-height: 10rem; overflow: auto; }
   .settings-panel { grid-column: auto; min-height: 23rem; }
   .compare-stage { min-height: 18rem; }
-  .mode-tabs { overflow-x: auto; grid-template-columns: repeat(5,minmax(4.8rem,1fr)); }
+  .mode-tabs { flex-wrap: nowrap; overflow-x: auto; }
 }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; } }

@@ -43,7 +43,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
 
   const isHTML = event.request.headers.get('Accept')?.includes('text/html');
-  const isAsset = url.pathname.match(/\.(js|css|png|jpg|jpeg|gif|svg|webp|woff|woff2|json|wasm)$/i);
+  const isAsset = url.pathname.match(/\.(js|css|png|jpg|jpeg|gif|svg|webp|woff|woff2|otf|ttf|json|wasm)$/i);
 
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) => {

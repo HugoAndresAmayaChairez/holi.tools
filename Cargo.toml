@@ -9,6 +9,7 @@ members = [
   "crates/wasm/wasm-crypto",
   "crates/wasm/wasm-p2p",
   "crates/wasm/wasm-qr",
+  "crates/wasm/wasm-qr-reader",
   "crates/wasm/wasm-qr-svg",
 ]
 

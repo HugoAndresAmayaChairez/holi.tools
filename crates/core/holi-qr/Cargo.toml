@@ -13,7 +13,19 @@ categories = ["encoding", "graphics"]
 
 [features]
 default = []
-verify = ["rxing", "resvg", "tiny-skia", "image"]
+# Path-only SVG rasterizer for shape masks: no fonts, no embedded images.
+raster = ["dep:resvg", "dep:tiny-skia"]
+# QR decoding from PNG/JPEG bytes.
+decode = ["dep:rxing", "dep:image"]
+# Everything: decoding plus full SVG rendering (text and embedded logos).
+verify = [
+    "raster",
+    "decode",
+    "resvg/text",
+    "resvg/system-fonts",
+    "resvg/memmap-fonts",
+    "resvg/raster-images",
+]
 
 [dependencies]
 fast_qr = { version = "0.12", features = ["svg"] }
@@ -21,8 +33,8 @@ thiserror = "1.0"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 # Optional: QR verification/scanning (rxing = ZXing port)
-rxing = { version = "0.6", optional = true }
-resvg = { version = "0.44", optional = true }
+rxing = { version = "0.6", optional = true, default-features = false }
+resvg = { version = "0.44", optional = true, default-features = false }
 tiny-skia = { version = "0.11", optional = true }
 image = { version = "0.25", optional = true, default-features = false, features = ["png", "jpeg"] }
 

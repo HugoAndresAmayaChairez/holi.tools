@@ -11,10 +11,12 @@ use wasm_bindgen::prelude::*;
 
 // Import from holi-qr core
 use holi_qr::{
-    body_path_with_neighbors, decode_image, eye_ball_path, eye_frame_path, generate_qr,
-    rasterize_svg_alpha, render_svg_styled, verify_svg, BodyShape, ErrorCorrectionLevel,
+    body_path_with_neighbors, eye_ball_path, eye_frame_path, generate_qr,
+    rasterize_svg_alpha, render_svg_styled, BodyShape, ErrorCorrectionLevel,
     EyeBallShape, EyeFrameShape, Neighbors, StyledRenderOptions,
 };
+#[cfg(feature = "full")]
+use holi_qr::{decode_image, verify_svg};
 
 /// Options for styled QR generation (JSON-serializable for WASM)
 #[derive(Serialize, Deserialize, Default)]
@@ -235,6 +237,7 @@ pub fn qr_version() -> String {
 ///
 /// # Returns
 /// Result containing the decoded text or an error message.
+#[cfg(feature = "full")]
 #[wasm_bindgen]
 pub fn verify_qr_svg(svg: &str) -> Result<String, JsValue> {
     verify_svg(svg).map_err(|e| JsValue::from_str(&format!("Verification failed: {:?}", e)))
@@ -247,12 +250,14 @@ pub fn verify_qr_svg(svg: &str) -> Result<String, JsValue> {
 ///
 /// # Returns
 /// Result containing the decoded text or an error message.
+#[cfg(feature = "full")]
 #[wasm_bindgen]
 pub fn decode_qr_image(image_data: &[u8]) -> Result<String, JsValue> {
     decode_image(image_data).map_err(|e| JsValue::from_str(&format!("Decode failed: {:?}", e)))
 }
 
 /// The same styled SVG engine as the browser, rasterized locally to PNG bytes.
+#[cfg(feature = "full")]
 #[wasm_bindgen]
 pub fn render_official_png(text: &str, config_json: &str, size: u32) -> Result<Vec<u8>, JsValue> {
     let svg = render_official_svg(text, config_json)?;

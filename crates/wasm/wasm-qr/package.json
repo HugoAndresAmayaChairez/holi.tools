@@ -1,15 +1,15 @@
 {
   "name": "@holi/wasm-qr",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "Holi.tools QR code generator (WASM)",
   "main": "pkg/holi_wasm_qr.js",
   "types": "pkg/holi_wasm_qr.d.ts",
   "scripts": {
     "build": "pnpm build:web && pnpm build:node",
-    "build:dev": "wasm-pack build --target web --dev",
+    "build:dev": "wasm-pack build --target web --dev -- --no-default-features",
     "build:node": "wasm-pack build --target nodejs --release --out-dir pkg-node",
-    "build:web": "wasm-pack build --target web --release",
+    "build:web": "wasm-pack build --target web --release -- --no-default-features",
     "prepack": "node scripts/prepare-package.mjs"
   },
   "files": [

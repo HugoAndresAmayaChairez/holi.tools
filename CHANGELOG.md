@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.20.0 - 2026-12-30
+
+- [Metadata] 0.6.0 removes metadata from JPEG, PNG, WebP and GIF without
+  re-encoding the picture, and reads author, copyright, software and description
+  from EXIF.
+- [Image] 0.3.0 keeps a separate size per image, can apply one width to all, and
+  never exports a heavier file when format and size stay the same.
+- [QR] 1.0.4 loads the code reader on demand; the module downloaded on opening
+  drops from 4.2 MB to 0.9 MB before compression.
+- [Typst] 0.8.2 serves its default fonts from Holi instead of a public CDN and
+  discloses package downloads.
+- `@holi/engine-image` (lossless metadata removal) is shared by Metadata and Image.
+
 ## 0.19.0 - 2026-09-07
 
 - [Holi Local] 0.3.0 adds offline native installers for Windows and Ubuntu,

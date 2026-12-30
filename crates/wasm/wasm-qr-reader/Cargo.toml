@@ -1,0 +1,19 @@
+[package]
+name = "holi_wasm_qr_reader"
+version = "0.1.0"
+edition = "2021"
+description = "Holi.tools QR code reader, loaded on demand (WASM)"
+license = "AGPL-3.0"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+wasm-bindgen = "0.2"
+holi-qr = { path = "../../core/holi-qr", features = ["decode"] }
+# WASM compatibility: chrono needs wasmbind for browser time, getrandom needs js
+chrono = { version = "0.4", features = ["wasmbind"] }
+getrandom = { version = "0.2", features = ["js"] }
+
+[package.metadata.wasm-pack.profile.release]
+wasm-opt = false

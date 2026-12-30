@@ -64,6 +64,10 @@ jobs:
 
       - name: Build QR WASM
         working-directory: crates/wasm/wasm-qr
+        run: wasm-pack build --target web --release --out-dir pkg -- --no-default-features
+
+      - name: Build QR reader WASM
+        working-directory: crates/wasm/wasm-qr-reader
         run: wasm-pack build --target web --release --out-dir pkg
 
       - name: Build QR SVG WASM
@@ -97,6 +101,7 @@ jobs:
           path: |
             crates/wasm/wasm-qr/pkg
             crates/wasm/wasm-qr/pkg-node
+            crates/wasm/wasm-qr-reader/pkg
             crates/wasm/wasm-qr-svg/pkg
             crates/wasm/wasm-crypto/pkg
             crates/wasm/wasm-core/pkg
