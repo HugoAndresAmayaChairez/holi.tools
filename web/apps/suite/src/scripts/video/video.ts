@@ -13,6 +13,8 @@ import { startWith } from "../start";
 import { $, bindSeg, el, History, line, store, toast } from "../ui";
 import { Timeline } from "./timeline";
 
+/** `load`: the worker itself did not download. */
+type Fault = Trouble | "load";
 interface Item {
   id: string;
   file: File;
@@ -23,9 +25,9 @@ interface Item {
   /** Opened and drawn; nothing left to look at. */
   seen?: boolean;
   thumb?: string;
-  trouble?: Trouble;
+  trouble?: Fault;
   result?: Made & { sign: string; stems: Settings["stems"]; url: string; musicUrl?: string };
-  failed?: { sign: string; trouble: Trouble };
+  failed?: { sign: string; trouble: Fault };
 }
 interface State {
   settings: Settings;
@@ -106,16 +108,20 @@ const ready = (item: Item) => (item.result?.sign === signOf(item) ? item.result 
 const failed = (item: Item) => item.trouble ?? (item.failed?.sign === signOf(item) ? item.failed.trouble : undefined);
 const works = (item: Item) => !item.trouble && !(item.source && !item.source.audio && isAudio(formatOf(item.source, state.settings)));
 
-const TROUBLES: Record<Trouble, string> = {
+const TROUBLES: Record<Fault, string> = {
   open: t("No pudimos abrir este archivo. Puede estar dañado o ser de un tipo que todavía no leemos."),
   read: t("Este navegador no puede leer este tipo de video o audio en tu equipo. Prueba con otro navegador, o elige «Igual» para solo recortarlo."),
   codec: t("Este navegador no puede crear ese formato. Prueba con otro formato o con Chrome o Edge."),
   net: t("No se pudo descargar lo necesario para separar la voz. Revisa tu conexión y vuelve a intentar."),
+  load: t("No se pudo cargar una parte de Holi. Revisa tu conexión y vuelve a intentar, o recarga la página."),
   write: t("No se pudo terminar. Quizá no alcanzó la memoria: prueba con menos resolución o un trozo más corto."),
 };
 
 /* ---------- work in the background ---------- */
 const start = () => new Worker(new URL("../../lib/video/video.worker.ts", import.meta.url), { type: "module" });
+/** A worker that never arrived says nothing; one that broke says why. */
+const unloaded = (event: ErrorEvent) => !event.message;
+const AGAIN_IN = 1200;
 /** WebCodecs needs a recent browser; without it nothing here can work. */
 const able = typeof VideoDecoder !== "undefined" && typeof VideoEncoder !== "undefined";
 
@@ -131,15 +137,24 @@ function lookNext() {
     return;
   }
   looking = id;
+  look(item);
+}
+function look(item: Item, again = false) {
+  const { id } = item;
   if (!looker) {
     looker = start();
     looker.onmessage = ({ data }: MessageEvent<Reply>) => looked(data);
     looker.onerror = (event) => {
-      console.error(event.message);
+      console.error(event.message || "The worker did not load");
       looker?.terminate();
       looker = null;
+      if (unloaded(event) && !again) {
+        // Often a stumble of the network: once more before giving up.
+        setTimeout(() => { if (looking === id && !looker) look(item, true); }, AGAIN_IN);
+        return;
+      }
       const lost = items.get(looking);
-      if (lost && !lost.source) lost.trouble = "open";
+      if (lost && !lost.source) lost.trouble = unloaded(event) ? "load" : "open";
       looking = "";
       draw();
       lookNext();
@@ -194,7 +209,7 @@ function tidy() {
 
 /** What is being made now, or null. */
 let making: { worker: Worker; id: string; part: number; fetching: boolean; at: number; total: number; splits: boolean; stop(goOn?: boolean): void } | null = null;
-function make(item: Item, from: State, at: number, total: number): Promise<boolean> {
+function make(item: Item, from: State, at: number, total: number, again = false): Promise<boolean> {
   return new Promise((resolve) => {
     const worker = start();
     const sign = signOf(item, from);
@@ -206,7 +221,7 @@ function make(item: Item, from: State, at: number, total: number): Promise<boole
       making = null;
       resolve(kept);
     };
-    const fail = (trouble: Trouble) => {
+    const fail = (trouble: Fault) => {
       item.failed = { sign, trouble };
       end(true);
     };
@@ -225,8 +240,13 @@ function make(item: Item, from: State, at: number, total: number): Promise<boole
       }
     };
     worker.onerror = (event) => {
-      console.error(event.message);
-      fail("write");
+      console.error(event.message || "The worker did not load");
+      if (!unloaded(event)) return fail("write");
+      if (again) return fail("load");
+      setTimeout(() => {
+        // Cancelled or removed meanwhile: nothing to repeat.
+        if (making?.worker === worker) resolve(make(item, from, at, total, true));
+      }, AGAIN_IN);
     };
     worker.postMessage({ id: item.id, kind: "make", file: item.file, source: item.source!, clip: from.edits[item.id] ?? WHOLE_CLIP, settings } satisfies Ask);
     draw();
@@ -373,7 +393,7 @@ function drawNote(item: Item) {
   else if (made) {
     const part = Math.round((heavy(made) / item.file.size - 1) * 100);
     note.replaceChildren(`${bytes(item.file.size)} → ${bytes(heavy(made))} `, el("em", { class: part > 0 ? "up" : "" }, t("{0} %", `${part > 0 ? "+" : part < 0 ? "−" : ""}${Math.min(999, Math.abs(part))}`)));
-  } else if (bad) note.textContent = bad === "open" ? t("No se pudo abrir") : t("No se pudo convertir");
+  } else if (bad) note.textContent = bad === "open" || (bad === "load" && !item.source) ? t("No se pudo abrir") : t("No se pudo convertir");
   else if (!item.source) note.textContent = t("{0} · abriendo…", bytes(item.file.size));
   else if (!works(item)) note.textContent = t("No tiene sonido");
   else note.textContent = `${bytes(item.file.size)} · ${clock(item.source.duration, false)}`;

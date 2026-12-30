@@ -811,6 +811,7 @@ export const en = {
   música: "music",
   "La primera vez descarga 40 MB; después ya no. Funciona mejor con canciones de estudio.": "The first time it downloads 40 MB, then no more. Works best with studio songs.",
   "No se pudo descargar lo necesario para separar la voz. Revisa tu conexión y vuelve a intentar.": "What we need to split the voice did not download. Check your connection and try again.",
+  "No se pudo cargar una parte de Holi. Revisa tu conexión y vuelve a intentar, o recarga la página.": "A part of Holi did not load. Check your connection and try again, or reload the page.",
   "Preparando, {0}": "Getting ready, {0}",
   "Guardando…": "Saving…",
   "Separando, {0}": "Splitting, {0}",
