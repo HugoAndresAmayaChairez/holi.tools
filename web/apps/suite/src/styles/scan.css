@@ -38,6 +38,8 @@ dialog.text, .scan { --ac: #0f7a3d; --soft: #dcf2e3; }
 .scan .ph img, .scan .ph canvas { width: 48px; height: 48px; border-radius: 9px; object-fit: contain; background: #e2e0ea; }
 .scan .ph.drag { opacity: 0.4; }
 .scan .ph.aim { box-shadow: 0 -3px 0 var(--ac); }
+.scan .ph.aim.below { box-shadow: 0 3px 0 var(--ac); }
+.scan .note.bad { color: #a5310b; font-weight: 600; }
 .looks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .looks .tile { padding: 6px 4px; gap: 6px; font-size: 14px; font-weight: 600; align-content: start; }
 .looks canvas { width: 100%; height: 76px; border-radius: 7px; object-fit: cover; object-position: top; background: #e2e0ea; }

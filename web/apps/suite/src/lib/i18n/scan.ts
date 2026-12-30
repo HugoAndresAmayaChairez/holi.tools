@@ -25,6 +25,8 @@ export const scan = {
   "Lado {0}: arrástralo o usa las flechas": "Side {0}: drag it or use the arrow keys",
   "No encontramos la orilla de la hoja. Usa «Esquinas» para marcarla.": "We could not find the edge of the page. Use “Corners” to mark it.",
   "Arrastra las esquinas hasta la orilla de la hoja.": "Drag the corners to the edge of the page.",
+  "{0} foto no se pudo abrir y no saldrá en el archivo.": "{0} photo could not be opened and will not be in the file.",
+  "{0} fotos no se pudieron abrir y no saldrán en el archivo.": "{0} photos could not be opened and will not be in the file.",
   "Limpiando la hoja…": "Cleaning the page…",
   "Este navegador no puede abrir esta foto. Prueba con JPG o PNG.": "This browser cannot open this photo. Try a JPG or PNG.",
   "No alcanzó la memoria para esta hoja. Cierra otras pestañas e intenta de nuevo.": "There was not enough memory for this page. Close other tabs and try again.",
