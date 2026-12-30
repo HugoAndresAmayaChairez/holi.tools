@@ -11,6 +11,7 @@ const TEXTS = {
     blocked: ["Bloqueamos este código", "Llevaba a un sitio que puede ser peligroso."],
     broken: ["No pudimos abrir este código", "Es un problema nuestro. Intenta de nuevo en un momento."],
     thanks: ["Gracias por avisar", "Lo vamos a revisar."],
+    unsent: ["No recibimos tu reporte", "Espera un minuto y vuelve a enviarlo."],
     about: "A dónde lleva este código",
     page: "Es una página creada con Holi por una persona, no por Holi.",
     open: "Abrir",
@@ -27,6 +28,7 @@ const TEXTS = {
     blocked: ["We blocked this code", "It led to a site that may be dangerous."],
     broken: ["We could not open this code", "This one is on us. Try again in a moment."],
     thanks: ["Thanks for letting us know", "We will look into it."],
+    unsent: ["We did not get your report", "Wait a minute and send it again."],
     about: "Where this code goes",
     page: "It is a page someone made with Holi. It is not Holi’s own.",
     open: "Open",
@@ -35,8 +37,8 @@ const TEXTS = {
     home: "Make your own QR code",
   },
 } as const;
-type Notice = "missing" | "sample" | "paused" | "ended" | "gone" | "blocked" | "broken" | "thanks";
-const STATUS: Record<Notice, number> = { missing: 404, sample: 404, paused: 503, ended: 410, gone: 410, blocked: 410, broken: 500, thanks: 200 };
+type Notice = "missing" | "sample" | "paused" | "ended" | "gone" | "blocked" | "broken" | "thanks" | "unsent";
+const STATUS: Record<Notice, number> = { missing: 404, sample: 404, paused: 503, ended: 410, gone: 410, blocked: 410, broken: 500, thanks: 200, unsent: 429 };
 
 const langOf = (request: Request): Lang => (/^es/i.test(request.headers.get("Accept-Language") ?? "es") ? "es" : "en");
 const homeOf = (env: Env) => env.ORIGINS.split(",")[0];
@@ -156,9 +158,10 @@ function about(row: LinkRow, request: Request): Response {
 async function report(request: Request, env: Env, id: string): Promise<Response> {
   const who = request.headers.get("CF-Connecting-IP") ?? "local";
   const small = Number(request.headers.get("Content-Length") ?? Infinity) < 8000;
-  if (small && (await env.CREATES.limit({ key: `report ${who}` })).success) {
-    const why = String((await request.formData()).get("why") ?? "").trim().slice(0, 500);
-    if (why) await env.DB.prepare("INSERT INTO reports (link, why, created) VALUES (?, ?, ?)").bind(id, why, Date.now()).run();
-  }
+  if (!small || !(await env.CREATES.limit({ key: `report ${who}` })).success) return notice("unsent", request, env);
+  const form = await request.formData().catch(() => null);
+  const why = String(form?.get("why") ?? "").trim().slice(0, 500);
+  if (!why) return notice("unsent", request, env);
+  await env.DB.prepare("INSERT INTO reports (link, why, created) VALUES (?, ?, ?)").bind(id, why, Date.now()).run();
   return notice("thanks", request, env);
 }

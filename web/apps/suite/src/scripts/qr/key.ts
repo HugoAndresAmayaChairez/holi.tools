@@ -83,7 +83,7 @@ export function openKey(first: boolean, changed: () => void = () => {}): void {
         } }, t("Cambiar la clave")),
         el("button", { type: "button", class: "quiet danger", onclick: async () => {
           box.close();
-          if (!(await confirmDialog(t("¿Quitar la clave de este navegador?"), t("Tus códigos editables se quitan de esta lista y siguen funcionando. Para volver a editarlos necesitarás la clave."), t("Quitar")))) return;
+          if (!(await confirmDialog(t("¿Quitar la clave de este navegador?"), t("Tus códigos editables y sus borradores se quitan de este navegador. Los códigos siguen funcionando, y para volver a editarlos necesitarás la clave."), t("Quitar")))) return;
           forgetKey();
           changed();
         } }, t("Quitar de aquí")),

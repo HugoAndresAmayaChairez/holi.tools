@@ -2,7 +2,7 @@ import { readId, readPage, readRules, type Page, type Rules } from "@holi/qr-liv
 import { t } from "../i18n";
 import { KINDS, kindOf, type Data } from "./content";
 import { readDesign, type Design } from "./design";
-import { linkOf, type LiveLink } from "./live";
+import { getLink, linkOf, type LiveLink } from "./live";
 
 /** What we last knew of an editable code. The server has the final word. */
 export interface Live {
@@ -120,8 +120,27 @@ function readSaved(raw: unknown): Saved | null {
 export const textOf = (code: Pick<Saved, "kind" | "data" | "live">): string =>
   code.live ? linkOf(code.live.id) : kindOf(code.kind).build(code.data);
 
-/** The part of a code the server keeps so another device can draw it. */
-export const lookOf = ({ name, folder, kind, data, design }: Omit<Saved, "id" | "created" | "updated">) => ({ name, folder, kind, data, design });
+/** Only what this kind of content uses. A form also remembers what was written for the other kinds. */
+export const usedData = (kind: string, data: Data): Data =>
+  Object.fromEntries(kindOf(kind).fields.flatMap(({ id }) => (data[id] ? [[id, data[id]]] : [])));
+
+/** The part of a code the server keeps so another device can draw it, and nothing else. */
+export const lookOf = ({ name, folder, kind, data, design }: Omit<Saved, "id" | "created" | "updated">) => ({
+  name,
+  folder,
+  kind,
+  data: usedData(kind, data),
+  design: design.logo === "file" ? design : { ...design, logoFile: "" },
+});
+
+/** The same content always gives the same text, to know whether someone changed it. */
+export const contentKey = ({ kind, data }: Pick<Saved, "kind" | "data">): string => JSON.stringify([kind, usedData(kind, data)]);
+
+/** The code as it is now: another tab or another device may have changed it. */
+export async function latest(code: Saved): Promise<Saved> {
+  const known = (await get(code.id)) ?? code;
+  return known.live ? fromLink(await getLink(known.live.id), known) : known;
+}
 
 /** The same code after the server answered. */
 export function fromLink(link: LiveLink, known?: Saved): Saved {

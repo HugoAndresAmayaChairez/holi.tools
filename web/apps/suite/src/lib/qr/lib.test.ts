@@ -138,6 +138,11 @@ describe("editable codes", () => {
     expect(textOf(code)).toBe("https://ejemplo.com");
     expect([live.id, live.name, live.folder, live.live?.total]).toEqual([code.id, "Menú", "Local", 7]);
   });
+  it("sends the server only what the kind and the design use", () => {
+    const look = lookOf({ ...code, data: { url: "ejemplo.com", ssid: "Casa", pass: "secreta" }, design: { ...DEFAULT_DESIGN, logo: "heart", logoFile: "data:image/png;base64,AAAA" } });
+    expect(look.data).toEqual({ url: "ejemplo.com" });
+    expect(look.design.logoFile).toBe("");
+  });
   it("rebuilds a code on another device even without its design", () => {
     const live = fromLink({ ...answer, look: { kind: "nada" } });
     expect([live.kind, live.data.url, live.id]).toEqual(["url", "https://ejemplo.com/", "live-BCDFGHJ"]);
