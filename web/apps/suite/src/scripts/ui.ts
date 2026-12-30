@@ -123,6 +123,15 @@ export const store = {
   },
 };
 
+/** Kinds of input where the browser has nothing of its own to undo. */
+const NOT_TEXT = new Set(["button", "checkbox", "color", "file", "image", "radio", "range", "reset", "submit"]);
+
+/** True where someone is writing, so the browser's own undo must win. */
+export function typing(target: EventTarget | null): boolean {
+  if (target instanceof HTMLInputElement) return !NOT_TEXT.has(target.type);
+  return target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable);
+}
+
 /** Undo and redo over whole snapshots; quick edits of one field count as one. */
 export class History<T> {
   private past: T[] = [];
@@ -139,6 +148,7 @@ export class History<T> {
       if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
       const key = event.key.toLowerCase();
       if (key !== "z" && key !== "y") return;
+      if (typing(event.target)) return;
       event.preventDefault();
       if (key === "y" || event.shiftKey) this.redo();
       else this.undo();
