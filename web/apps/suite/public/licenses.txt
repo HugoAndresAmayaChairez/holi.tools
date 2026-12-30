@@ -11,6 +11,10 @@ Mediabunny and its AAC and MP3 encoders (MPL-2.0): records, cuts and converts vi
   https://github.com/Vanilagy/mediabunny
   The AAC encoder is a build of FFmpeg's libavcodec and the MP3 encoder is a build of LAME,
   both LGPL-2.1-or-later: https://ffmpeg.org and https://lame.sourceforge.io
+Tesseract (Apache-2.0), through tesseract.js: reads the text in Scan, with the
+  Spanish and English data of the Tesseract project (Apache-2.0).
+  https://github.com/tesseract-ocr/tesseract
+  https://github.com/naptha/tesseract.js
 pdf-lib (MIT): https://github.com/Hopding/pdf-lib
 fflate (MIT): https://github.com/101arrowz/fflate
 Unbounded and Onest fonts (SIL Open Font License 1.1)

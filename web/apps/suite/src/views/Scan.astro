@@ -1,0 +1,130 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import "../styles/work.css";
+import "../styles/files.css";
+import "../styles/scan.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+const lens = "M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z";
+---
+
+<Base lang={lang} page="scan">
+  <div class="app files scan">
+    <ToolBar lang={lang} tool="scan" page="scan" history />
+    <aside class="panel left" aria-label={t("Tus hojas")}>
+      <div class="sec queue">
+        <h2>{t("Tus hojas")} <span class="v" id="count"></span></h2>
+        <div id="list"></div>
+        <button type="button" class="quiet lens" data-camera><Icon d={lens} />{t("Usar cámara")}</button>
+        <div class="two">
+          <label class="quiet">{t("Agregar")}<input type="file" accept="image/*,.heic,.heif" multiple data-add aria-label={t("Agregar fotos de hojas")} /></label>
+          <button type="button" class="quiet" id="empty">{t("Vaciar")}</button>
+        </div>
+      </div>
+    </aside>
+    <main class="stage" aria-label={t("Vista previa")}>
+      <h1 class="sr">{t("Escanear documentos con la cámara o desde fotos")}</h1>
+      <div class="view" id="view">
+        <div class="begin" id="start">
+          <label class="drop">
+            <Icon d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4M8 10h8M8 14h5" size={44} />
+            <b>{t("Escanea tus hojas")}</b>
+            <span>{t("Suelta aquí las fotos o tócame para elegirlas. Encuentro la hoja, la enderezo y le quito las sombras.")}</span>
+            <input type="file" accept="image/*,.heic,.heif" multiple data-add aria-label={t("Elegir fotos de hojas")} />
+          </label>
+          <button type="button" class="go press lens" data-camera><span><Icon d={lens} size={22} />{t("Usar cámara")}</span></button>
+        </div>
+        <canvas class="sheet" id="sheet" role="img" aria-label={t("Hoja escaneada")} hidden></canvas>
+        <div class="corners" id="corners" hidden>
+          <img id="photo" alt="" draggable="false" />
+          <svg id="outline" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true"><path class="dim" fill-rule="evenodd"></path><polygon></polygon></svg>
+          {[1, 2, 3, 4].map((at) => <button type="button" class="side" data-side={at - 1} aria-label={t("Lado {0}: arrástralo o usa las flechas", at)}></button>)}
+          {[1, 2, 3, 4].map((at) => <button type="button" class="corner" data-corner={at - 1} aria-label={t("Esquina {0}: arrástrala o usa las flechas", at)}></button>)}
+          <canvas id="loupe" width="264" height="264" aria-hidden="true" hidden></canvas>
+        </div>
+        <p class="wait" id="wait" role="status" hidden></p>
+      </div>
+      <div class="dock" id="dock" hidden>
+        <div class="group" id="dock-page">
+          <Seg id="zoom" label={t("Zoom")} options={[["fit", t("Ajustar")], ["full", t("Al 100 %")]]} value="fit" />
+          <button type="button" class="icon" id="earlier" aria-label={t("Mover antes")} title={t("Mover antes")}><Icon d="M12 19V5M6 11l6-6 6 6" /></button>
+          <button type="button" class="icon" id="later" aria-label={t("Mover después")} title={t("Mover después")}><Icon d="M12 5v14M6 13l6 6 6-6" /></button>
+          <button type="button" class="icon" id="turn" aria-label={t("Girar a la derecha")} title={t("Girar a la derecha")}><Icon d="M20 5v5h-5M19.5 10A8 8 0 1 0 20 14" /></button>
+        </div>
+        <div class="group" id="dock-corners" hidden>
+          <button type="button" class="pill" id="detect"><Icon d="M4 9V5h4M16 5h4v4M20 15v4h-4M8 19H4v-4" />{t("Detectar")}</button>
+          <button type="button" class="pill" id="whole">{t("Toda la foto")}</button>
+        </div>
+        <button type="button" class="pill" id="cropper" aria-pressed="false"><Icon d="M6 7l11-2 2 12-12 2z" /><span>{t("Esquinas")}</span></button>
+      </div>
+    </main>
+    <aside class="panel right" aria-label={t("Ajustes")}>
+      <div class="sec">
+        <h2>{t("Aspecto")}</h2>
+        <div class="looks" id="looks"></div>
+        <p class="note" id="look-note"></p>
+        <div id="force-box">
+          <h2><label for="force">{t("Fuerza del trazo")}</label> <span class="v" id="force-value"></span></h2>
+          <input type="range" id="force" min="0" max="100" />
+        </div>
+        <button type="button" class="quiet" id="look-all" hidden>{t("Usar en todas las hojas")}</button>
+      </div>
+      <div class="sec">
+        <h2>{t("Tamaño de hoja")}</h2>
+        <Seg id="paper" label={t("Tamaño de hoja")} options={[["auto", "Auto"], ["letter", t("Carta")], ["legal", t("Oficio")], ["a4", "A4"]]} value="auto" />
+      </div>
+      <div class="sec">
+        <h2>{t("Texto")}</h2>
+        <Seg id="tongue" label={t("Idioma de la hoja")} options={[["spa", t("Español")], ["eng", t("Inglés")], ["both", t("Ambos")]]} value={lang === "en" ? "eng" : "spa"} />
+        <button type="button" class="quiet" id="read" disabled>{t("Sacar el texto")}</button>
+        <p class="note" id="read-note"></p>
+      </div>
+      <div class="sec">
+        <h2>{t("Guardar como")}</h2>
+        <Seg id="format" label={t("Guardar como")} options={[["pdf", "PDF"], ["jpg", t("Imágenes")]]} value="pdf" />
+        <Seg id="weight" label={t("Archivo")} options={[["light", t("Ligero")], ["normal", t("Normal")], ["most", t("Máxima")]]} value="normal" />
+        <div class="toggle-row" id="search-row">
+          <span id="search-name" title={t("Permite buscar y copiar texto dentro del PDF.")}>{t("Texto que se puede buscar")}</span>
+          <button type="button" class="toggle" id="search" role="switch" aria-checked="false" aria-labelledby="search-name"></button>
+        </div>
+        <label class="field">{t("Nombre")}<input id="name" type="text" maxlength="60" autocomplete="off" /></label>
+      </div>
+      <div class="sec foot">
+        <button type="button" class="go press" id="export" disabled><b></b><span>{t("Descargar PDF")}</span></button>
+      </div>
+    </aside>
+  </div>
+  <dialog class="text" id="text" aria-labelledby="text-title">
+    <h2 id="text-title">{t("Texto de tus hojas")}</h2>
+    <p class="note">{t("Puedes corregirlo antes de copiarlo.")}</p>
+    <textarea id="text-box" aria-labelledby="text-title" spellcheck="false"></textarea>
+    <div class="row-end">
+      <button type="button" class="quiet" id="text-close">{t("Cerrar")}</button>
+      <button type="button" class="quiet" id="text-save">{t("Descargar TXT")}</button>
+      <button type="button" class="go press" id="text-copy"><span>{t("Copiar")}</span></button>
+    </div>
+  </dialog>
+  <dialog class="camera" id="camera" aria-label={t("Escanear con la cámara")}>
+    <video id="video" muted playsinline></video>
+    <svg id="aim" aria-hidden="true"><polygon></polygon></svg>
+    <p class="hint" id="hint" role="status"></p>
+    <div class="flash" id="flash"></div>
+    <div class="shoot">
+      <button type="button" class="glass" id="auto" aria-pressed="true">{t("Captura sola")}</button>
+      <button type="button" class="shutter" id="shutter" aria-label={t("Tomar la hoja")}></button>
+      <button type="button" class="glass" id="torch" aria-pressed="false" hidden>{t("Luz")}</button>
+      <button type="button" class="glass done" id="camera-done">{t("Cerrar")}</button>
+    </div>
+  </dialog>
+</Base>
+<script>
+  import "../scripts/scan/scan";
+</script>

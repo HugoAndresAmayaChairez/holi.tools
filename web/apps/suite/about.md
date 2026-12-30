@@ -21,6 +21,15 @@ La web nueva de holi.tools, en un solo origen: portada y Holi QR (crear, mis có
 - `src/lib/record/edit.ts` decide cortes, silencios, posición de la cámara y tamaños, sin tocar el navegador. La vista previa y la exportación usan las mismas cuentas.
 - Exportar usa Mediabunny y WebCodecs en un worker. Si nada cambia la imagen, se copia sin volver a comprimir. Los codificadores AAC y MP3 solo se descargan si el navegador no trae el suyo.
 - `_headers` debe permitir `microphone=(self)`.
+## Scan
+
+- `/scan/` convierte fotos de hojas en PDF o JPG. Flujo: foto o cámara → memoria → descarga. Nada se guarda ni se envía; solo los ajustes quedan en `localStorage` (`holi.scan`).
+- `src/lib/scan/detect.ts` busca la hoja en una copia de 360 px: bordes, líneas y el mejor cuadrilátero, ajustado al final a menos de un píxel. Si no está seguro devuelve `null` y la pantalla pide revisar las esquinas.
+- `geometry.ts` deduce la proporción real de la hoja por la perspectiva; cerca de carta o A4 usa la medida exacta. `warp.ts` endereza y `clean.ts` quita sombras.
+- `scan.worker.ts` hace todo el trabajo con píxeles, una hoja a la vez. La cámara usa otro worker para el contorno en vivo.
+- `pdf.ts` guarda JPEG o un bit por píxel (Tinta) y, si se pide, el texto invisible encima.
+- `read.ts` usa Tesseract. El lector y los idiomas salen de este mismo sitio (`/ocr/` se copia de npm al compilar) y se descargan solo al pedir texto: unos 4 MB.
+- Los textos están en `src/lib/i18n/scan.ts`.
 
 ## Idiomas y páginas
 

@@ -42,6 +42,9 @@ export const PAGES = {
   record: {
     en: { path: "/record/", title: "Record your screen, camera and voice, free | Holi", description: "Record your screen with your camera and voice, cut out mistakes and silences, and download MP4 or MP3. No time limit, no watermark, no sign-up." },
     es: { path: "/es/grabar/", title: "Grabar pantalla, cámara y voz gratis | Holi", description: "Graba tu pantalla con tu cámara y tu voz, quita errores y silencios y descárgala en MP4 o MP3. Sin límite de tiempo, marca de agua ni registro." },
+  scan: {
+    en: { path: "/scan/", title: "Scan documents to PDF with your phone or PC | Holi", description: "Turn photos of paper into a clean PDF: finds the sheet, straightens it, removes shadows and reads the text. No sign-up, no watermark." },
+    es: { path: "/es/scan/", title: "Escanear documentos a PDF gratis, sin app | Holi", description: "Convierte fotos de hojas en un PDF limpio: encuentra la hoja, la endereza, quita sombras y saca el texto. Sin registro ni marca de agua." },
   },
   privacy: {
     en: { path: "/privacy/", title: "Privacy | Holi", description: "What Holi does with your files, what stays in your browser and what the server can see." },

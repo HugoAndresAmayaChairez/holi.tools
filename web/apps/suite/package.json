@@ -24,6 +24,8 @@
     "@mediabunny/mp3-encoder": "1.66.8",
     "@mediabunny/aac-encoder": "^1.66.8",
     "@mediabunny/mp3-encoder": "^1.66.8",
+    "@tesseract.js-data/eng": "1.0.0",
+    "@tesseract.js-data/spa": "1.0.0",
     "astro": "catalog:",
     "fflate": "^0.8.2",
     "gifenc": "1.0.3",
@@ -31,6 +33,9 @@
     "mediabunny": "1.66.8",
     "mediabunny": "^1.66.8",
     "pdf-lib": "^1.17.1"
+    "pdf-lib": "^1.17.1",
+    "tesseract.js": "7.0.0",
+    "tesseract.js-core": "7.0.0"
   },
   "devDependencies": {
     "vitest": "catalog:"
