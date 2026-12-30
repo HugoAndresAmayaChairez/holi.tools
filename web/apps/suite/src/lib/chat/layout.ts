@@ -1,5 +1,5 @@
 import type { Message } from "./parse";
-import { isLarge, type Line, type Typesetter } from "./type";
+import { BOLD, isLarge, type Line, type Typesetter } from "./type";
 
 export interface Shape {
   /** Upright size in pixels. */
@@ -29,6 +29,8 @@ export interface Setup {
   time(at: number): string;
   label(message: Message): string;
   edited: string;
+  /** For a picture that does not open. */
+  broken: string;
   words: Words;
 }
 /** Something that takes room on the page, from top to bottom. */
@@ -101,9 +103,9 @@ function blocks(messages: Message[], type: Typesetter, setup: Setup): Block[] {
     out.push(made);
     return made;
   };
-  block("title", 0, type.lines(setup.words.title, room / (size * 2)), { size: size * 2, gap: 0 });
-  block("title", 0, type.lines(setup.words.totals, room / size), { gap: size * 0.1 });
-  if (setup.words.people) block("title", 0, type.lines(setup.words.people, room / size), { gap: 0 });
+  block("title", 0, type.lines(setup.words.title, room / (size * 2), BOLD), { size: size * 2, gap: 0 });
+  block("title", 0, type.lines(setup.words.totals, room / size, 0), { gap: size * 0.1 });
+  if (setup.words.people) block("title", 0, type.lines(setup.words.people, room / size, 0), { gap: 0 });
 
   let day = "";
   let before = "";
@@ -113,11 +115,11 @@ function blocks(messages: Message[], type: Typesetter, setup: Setup): Block[] {
     if (date !== day) {
       day = date;
       before = "";
-      block("day", at, type.lines(date, room / (size * 0.85)), { size: size * 0.85, gap: size * 1.5 });
+      block("day", at, type.lines(date, room / (size * 0.85), 0), { size: size * 0.85, gap: size * 1.5 });
     }
     if (!message.who) {
       before = "";
-      block("notice", at, type.lines(message.text, wide / (size * 0.85)), { size: size * 0.85, gap: size * 0.7 });
+      block("notice", at, type.lines(message.text, wide / (size * 0.85), 0), { size: size * 0.85, gap: size * 0.7 });
       continue;
     }
     const mine = message.who === setup.me;
@@ -126,7 +128,7 @@ function blocks(messages: Message[], type: Typesetter, setup: Setup): Block[] {
     const name = setup.names && !mine && !same ? message.who : "";
     const made = block("bubble", at, [], { mine, name, who: setup.names && !mine ? message.who : "", gap: size * (same ? 0.25 : 0.8), time: message.edited ? `${setup.edited} ${setup.time(message.at)}` : setup.time(message.at) });
     const head = size * PAD.y + (name ? size * NAME * 1.5 : 0);
-    let inner = name ? Math.min(wide, type.width(name, 1) * size * NAME) : 0;
+    let inner = name ? Math.min(wide, type.full(name, BOLD) * size * NAME) : 0;
 
     if (isPicture(message)) {
       const row = [at];
@@ -155,7 +157,7 @@ function blocks(messages: Message[], type: Typesetter, setup: Setup): Block[] {
       inner = Math.max(inner, x - space);
     } else if (message.kind !== "text") {
       made.card = setup.label(message);
-      inner = Math.max(inner, Math.min(wide, size * (CARD * 0.95) + Math.max(type.width(made.card, 1), message.missing ? 0 : message.kind === "contact" ? 14 : 6) * size));
+      inner = Math.max(inner, Math.min(wide, size * (CARD * 0.95) + Math.max(type.full(made.card), message.missing ? 0 : message.kind === "contact" ? 14 : 6) * size));
     }
 
     const timeWidth = type.width(made.time) * size * TIME;
@@ -212,7 +214,7 @@ function paginate(all: Block[], type: Typesetter, { paper }: Setup): Page[] {
       if (block.who && !block.name) {
         const room = block.size * NAME * 1.5;
         block.name = block.who;
-        block.width = Math.max(block.width, Math.min(paper.width * 0.6, (type.width(block.who, 1) * NAME + PAD.x * 2 + 0.2) * block.size));
+        block.width = Math.max(block.width, Math.min(paper.width * 0.6, (type.full(block.who, BOLD) * NAME + PAD.x * 2 + 0.2) * block.size));
         for (const media of block.media) media.y += room;
         top += room;
       }

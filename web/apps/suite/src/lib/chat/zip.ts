@@ -72,23 +72,29 @@ export async function openZip(file: Blob): Promise<Entry[]> {
       const begin = offset + 30 + local.getUint16(26, true) + local.getUint16(28, true);
       return file.slice(begin, begin + packed);
     };
-    const read = async (limit: number): Promise<Uint8Array> => {
-      const blob = await body();
-      if (method === 0) return new Uint8Array(await blob.slice(0, limit).arrayBuffer());
-      const reader = blob.stream().pipeThrough(new DecompressionStream("deflate-raw")).getReader();
-      const out = new Uint8Array(Math.min(limit, size));
+    const open = async () => (await body()).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+    const head = async (limit: number): Promise<Uint8Array> => {
+      if (method === 0) return new Uint8Array(await (await body()).slice(0, limit).arrayBuffer());
+      const reader = (await open()).getReader();
+      const out = new Uint8Array(limit);
       let filled = 0;
-      while (filled < out.length) {
+      while (filled < limit) {
         const { done, value } = await reader.read();
         if (done) break;
-        const part = value.subarray(0, out.length - filled);
+        const part = value.subarray(0, limit - filled);
         out.set(part, filled);
         filled += part.length;
       }
       await reader.cancel().catch(() => {});
       return out.subarray(0, filled);
     };
-    found.push({ name: base(path), size, mark: `${crc} ${size}`, head: read, bytes: () => read(size) });
+    const bytes = async (): Promise<Uint8Array> => {
+      const whole = new Uint8Array(await (method === 0 ? await body() : new Response(await open())).arrayBuffer());
+      // The directory may lie about the size: more is kept, less means that something is missing.
+      if (whole.length < size) throw new Error("Cut ZIP entry");
+      return whole;
+    };
+    found.push({ name: base(path), size, mark: `${crc} ${size}`, head, bytes });
   }
   return found;
 }

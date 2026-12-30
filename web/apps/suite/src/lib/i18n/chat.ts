@@ -85,6 +85,8 @@ export const chat = {
   "Archivo no incluido": "File not included",
   "Mensaje eliminado": "Deleted message",
   Editado: "Edited",
+  "No se pudo abrir": "Could not be opened",
+  "Abre un chat a la vez: cada uno va en su propio PDF.": "Open one chat at a time: each one gets its own PDF.",
   "y {0} más": "and {0} more",
   "{0} y {1}": "{0} and {1}",
   "Chat con {0}": "Chat with {0}",

@@ -3,7 +3,7 @@ import type { Text } from "../i18n";
 import { openPhoto } from "../image/open";
 import { isPicture, layout, type Page, type Setup } from "./layout";
 import { files, paint, THEMES, type Pen, type Scene } from "./paint";
-import { guessMe, parseChat, type Chat, type Kind, type Message, type Order } from "./parse";
+import { guessMe, parseChat, titleOf, type Chat, type Kind, type Message, type Order } from "./parse";
 import { Pdf, type Pixels } from "./pdf";
 import { readPhoto, voiceLength, type Photo } from "./photo";
 import { BOLD, ITALIC, readFace, Typesetter, type Face } from "./type";
@@ -108,47 +108,56 @@ async function loadFlags(text: string): Promise<void> {
 }
 
 /* ---------- the chat ---------- */
-let entries = new Map<string, Entry>();
-let text = "";
-let source = "";
-let chat: Chat;
-const shapes = new Map<string, Photo>();
-const details = new Map<string, string>();
-const stills = new Map<string, Blob>();
-const learning = new Map<string, Promise<void>>();
+/** All we know of one export. Each chat has its own, so nothing of one can show up in another. */
+class Archive {
+  shapes = new Map<string, Photo>();
+  details = new Map<string, string>();
+  stills = new Map<string, Blob>();
+  learning = new Map<string, Promise<void>>();
+  /** Pictures already opened for the preview. */
+  recent = new Map<string, ImageBitmap>();
+  constructor(public entries: Map<string, Entry>, public text: string, public source: string, public chat: Chat) {}
+}
+let archive: Archive;
+/** Changes when a PDF starts, stops or is left behind. */
+let building = 0;
 
 async function open(list: File[]): Promise<Summary> {
   await loadFonts();
-  const all: Entry[] = [];
-  let zip = "";
+  const zips: File[] = [];
+  const others: File[] = [];
   for (const file of list) {
     const magic = new DataView(await file.slice(0, 4).arrayBuffer());
-    if (magic.byteLength === 4 && magic.getUint32(0) === 0x504b0304 && /\.zip$|^[^.]*$/i.test(file.name)) {
-      zip = file.name;
-      all.push(...(await openZip(file)));
-    } else all.push(loose(file));
+    const isZip = magic.byteLength === 4 && magic.getUint32(0) === 0x504b0304 && /\.zip$|^[^.]*$/i.test(file.name);
+    (isZip ? zips : others).push(file);
   }
+  const isChat = (name: string) => /^_chat.*\.txt$|whatsapp.*\.txt$/i.test(name);
+  // Two chats in one PDF would mix the messages of different people.
+  if (zips.length > 1 || (!zips.length && others.filter(({ name }) => isChat(name)).length > 1)) throw new Error("many-chats");
+  const all = zips.length ? await openZip(zips[0]) : others.map(loose);
+  const zip = zips[0]?.name ?? "";
   const names = new Map(all.map((entry) => [entry.name, entry]));
-  const texts = all
-    .filter(({ name }) => /\.txt$/i.test(name))
-    .sort((a, b) => Number(/^_chat\.txt$|whatsapp/i.test(b.name)) - Number(/^_chat\.txt$|whatsapp/i.test(a.name)) || b.size - a.size);
+  // A chat may carry other text files, even other exports: the one named like the ZIP is the good one.
+  const rank = ({ name }: Entry) => (/^_chat\.txt$/i.test(name) || (zip && titleOf(name) && titleOf(name) === titleOf(zip)) ? 2 : isChat(name) ? 1 : 0);
+  const texts = all.filter(({ name }) => /\.txt$/i.test(name)).sort((a, b) => rank(b) - rank(a) || b.size - a.size);
   for (const entry of texts) {
     const words = new TextDecoder().decode(await entry.bytes());
     const from = /^_chat\.txt$/i.test(entry.name) ? zip : entry.name;
     const found = parseChat(words, from, new Set(names.keys()));
     if (!found) continue;
-    text = words;
-    source = from;
-    chat = found;
-    entries = names;
-    for (const kept of [shapes, details, stills, learning]) kept.clear();
-    await Promise.all([loadFlags(words), readShapes()]);
+    const next = new Archive(names, words, from, found);
+    await Promise.all([loadFlags(words), readShapes(next)]);
+    archive?.recent.forEach((image) => image.close());
+    archive?.recent.clear();
+    archive = next;
+    book = null;
+    building++;
     return summary();
   }
   throw new Error(texts.length ? "no-messages" : "no-text");
 }
 
-async function readShapes(): Promise<void> {
+async function readShapes({ chat, entries, shapes }: Archive): Promise<void> {
   const waiting = [...new Set(chat.messages.filter((message) => isPicture(message) && message.kind !== "video").map(({ file }) => file!))];
   const one = async () => {
     for (let name = waiting.pop(); name; name = waiting.pop()) {
@@ -172,6 +181,7 @@ async function readShapes(): Promise<void> {
 }
 
 function summary(): Summary {
+  const { chat } = archive;
   const { title, group, people, messages, order, unsure } = chat;
   const counts: Summary["counts"] = {};
   let first = Infinity;
@@ -188,12 +198,14 @@ function summary(): Summary {
 
 /* ---------- pages ---------- */
 interface Book {
+  archive: Archive;
   pages: Page[];
   scene: Scene;
   name: string;
   months: Map<number, string>;
 }
-let book: Book;
+/** The pages of the chat that is open; nothing while they are being laid out. */
+let book: Book | null = null;
 const NAMES: Record<Exclude<Kind, "text">, [here: Text, missing: Text]> = {
   photo: ["Foto", "Foto no incluida"],
   sticker: ["Sticker", "Sticker no incluido"],
@@ -211,6 +223,8 @@ function label(message: Message): string {
 }
 
 function plan(options: Options): Plan {
+  book = null;
+  const { chat, shapes, details } = archive;
   const dates = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", weekday: "long", day: "numeric", month: "long", year: "numeric" });
   const short = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" });
   const monthly = new Intl.DateTimeFormat(LOCALE, { timeZone: "UTC", month: "long", year: "numeric" });
@@ -255,6 +269,7 @@ function plan(options: Options): Plan {
     time,
     label,
     edited: t("Editado"),
+    broken: t("No se pudo abrir"),
     words: { title: name, totals, people: shown.join("   ") },
   };
   const pages = layout(messages, type, setup);
@@ -269,6 +284,7 @@ function plan(options: Options): Plan {
     }),
   );
   book = {
+    archive,
     pages,
     name,
     months,
@@ -280,7 +296,7 @@ function plan(options: Options): Plan {
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.round(seconds) % 60).padStart(2, "0")}`;
 const waiting = new Map<number, (still: Still | null) => void>();
 let stillId = 0;
-async function takeStill(name: string): Promise<void> {
+async function takeStill({ entries, details, stills }: Archive, name: string): Promise<void> {
   const bytes = await entries.get(name)!.bytes();
   const id = ++stillId;
   const still = await new Promise<Still | null>((resolve) => {
@@ -292,11 +308,12 @@ async function takeStill(name: string): Promise<void> {
   stills.set(name, await jpeg(still.image, still.image.width, still.image.height, 0.8));
   still.image.close();
 }
-async function study(name: string, kind: Kind): Promise<void> {
+async function study(from: Archive, name: string, kind: Kind): Promise<void> {
+  const { entries, details } = from;
   const entry = entries.get(name);
   if (!entry) return;
   try {
-    if (kind === "video") await takeStill(name);
+    if (kind === "video") await takeStill(from, name);
     else if (kind === "voice" || (kind === "audio" && /\.ogg$/i.test(name))) {
       const seconds = voiceLength(await entry.bytes());
       if (seconds) details.set(name, clock(seconds));
@@ -312,12 +329,12 @@ async function study(name: string, kind: Kind): Promise<void> {
   }
 }
 /** Learn what a page shows about its files before drawing it. */
-async function learn(page: Page, messages: Message[]): Promise<void> {
+async function learn(from: Archive, page: Page, messages: Message[]): Promise<void> {
   await Promise.all(
     files(page, messages).map(({ file, kind }) => {
       const name = file!;
-      if (!learning.has(name)) learning.set(name, study(name, kind));
-      return learning.get(name);
+      if (!from.learning.has(name)) from.learning.set(name, study(from, name, kind));
+      return from.learning.get(name);
     }),
   );
 }
@@ -333,8 +350,7 @@ async function jpeg(image: ImageBitmap, width: number, height: number, quality: 
 }
 
 /* ---------- preview ---------- */
-const recent = new Map<string, ImageBitmap>();
-async function picture(name: string): Promise<ImageBitmap | null> {
+async function picture({ entries, shapes, stills, recent }: Archive, name: string): Promise<ImageBitmap | null> {
   const kept = recent.get(name);
   if (kept) {
     recent.delete(name);
@@ -354,7 +370,7 @@ async function picture(name: string): Promise<ImageBitmap | null> {
     return null;
   }
 }
-function trim() {
+function trim({ recent }: Archive) {
   for (const [name, image] of recent) {
     if (recent.size <= 80) return;
     image.close();
@@ -416,13 +432,14 @@ function canvasPen(pen: OffscreenCanvasRenderingContext2D, pictures: Map<string,
 }
 
 async function preview(number: number, width: number): Promise<ImageBitmap | null> {
-  const { pages, scene } = book;
+  if (!book) return null;
+  const { archive: from, pages, scene } = book;
   const page = pages[number - 1];
   if (!page) return null;
-  await learn(page, scene.messages);
+  await learn(from, page, scene.messages);
   const names = files(page, scene.messages);
   const pictures = new Map<string, ImageBitmap | null>();
-  for (const { file } of names) pictures.set(file!, await picture(file!));
+  for (const { file } of names) pictures.set(file!, await picture(from, file!));
   const { paper } = scene.setup;
   const scale = width / paper.width;
   const canvas = new OffscreenCanvas(Math.round(width), Math.round(paper.height * scale));
@@ -431,7 +448,7 @@ async function preview(number: number, width: number): Promise<ImageBitmap | nul
   pen.fillRect(0, 0, canvas.width, canvas.height);
   pen.scale(scale, scale);
   paint(page, number, pages.length, scene, type, canvasPen(pen, pictures));
-  trim();
+  trim(from);
   return canvas.transferToImageBitmap();
 }
 
@@ -459,7 +476,7 @@ function stamp(words: string, size: number, style: number, width: number) {
 }
 
 const DENSITY: Record<Exclude<Quality, "full">, { dots: number; quality: number }> = { light: { dots: 150, quality: 0.6 }, good: { dots: 300, quality: 0.8 } };
-async function pixels(name: string, width: number, quality: Quality): Promise<Pixels | null> {
+async function pixels({ entries, shapes, stills }: Archive, name: string, width: number, quality: Quality): Promise<Pixels | null> {
   const still = stills.get(name);
   const photo = shapes.get(name);
   if (still) {
@@ -471,8 +488,11 @@ async function pixels(name: string, width: number, quality: Quality): Promise<Pi
   if (!photo) return null;
   const bytes = await entries.get(name)!.bytes();
   const target = quality === "full" ? Infinity : Math.round((width / 72) * DENSITY[quality].dots);
-  // A photo that is already small enough goes in untouched.
-  if (photo.jpeg && (quality === "full" || (quality === "good" && photo.width <= target * 1.3))) return { jpeg: bytes, width: photo.width, height: photo.height, gray: photo.jpeg === 1 };
+  // A photo that is already small enough goes in untouched, once we know that it opens.
+  if (photo.jpeg && (quality === "full" || (quality === "good" && photo.width <= target * 1.3))) {
+    (await createImageBitmap(new Blob([bytes as BlobPart]), { resizeWidth: 16, resizeHeight: 16 })).close();
+    return { jpeg: bytes, width: photo.width, height: photo.height, gray: photo.jpeg === 1 };
+  }
   const image = await openPhoto(new Blob([bytes as BlobPart]));
   try {
     const scale = Math.min(1, target / image.width);
@@ -492,25 +512,25 @@ async function pixels(name: string, width: number, quality: Quality): Promise<Pi
   }
 }
 
-let building = 0;
 async function build(quality: Quality): Promise<Blob | null> {
+  if (!book) return null;
   const mine = ++building;
-  const { pages, scene, name, months } = book;
+  const { archive: from, pages, scene, name, months } = book;
   const pdf = new Pdf(faces, stamp);
   let told = 0;
   for (const [at, page] of pages.entries()) {
-    await learn(page, scene.messages);
+    await learn(from, page, scene.messages);
     // The same sticker sent a hundred times is stored once.
     const marks = new Map<string, string>();
-    for (const { block, from } of page.parts) {
-      if (from) continue;
+    for (const { block, from: line } of page.parts) {
+      if (line) continue;
       for (const media of block.media) {
         const file = scene.messages[media.at].file!;
-        const mark = `${entries.get(file)?.mark} ${Math.round(media.width)}`;
+        const mark = `${from.entries.get(file)?.mark} ${Math.round(media.width)}`;
         marks.set(file, mark);
         if (pdf.has(mark)) continue;
         try {
-          const found = await pixels(file, media.width, quality);
+          const found = await pixels(from, file, media.width, quality);
           if (found) pdf.image(mark, found);
         } catch (error) {
           console.warn("Unreadable picture", error);
@@ -540,12 +560,13 @@ async function answer(ask: Ask): Promise<unknown> {
     case "open":
       return open(ask.files);
     case "order": {
+      const { text, source, entries, shapes, chat } = archive;
       const next = parseChat(text, source, new Set(entries.keys()), ask.order);
       if (next) {
-        const unsure = chat.unsure;
-        chat = next;
-        chat.unsure = unsure;
-        for (const message of chat.messages) if (isPicture(message) && message.kind !== "video" && !shapes.has(message.file!)) message.kind = "doc";
+        book = null;
+        next.unsure = chat.unsure;
+        archive.chat = next;
+        for (const message of next.messages) if (isPicture(message) && message.kind !== "video" && !shapes.has(message.file!)) message.kind = "doc";
       }
       return summary();
     }

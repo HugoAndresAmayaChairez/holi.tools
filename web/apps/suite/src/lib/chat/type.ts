@@ -84,35 +84,72 @@ const RTL = /[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]/;
 /** Scripts written without spaces: a line may end after any character. */
 const LOOSE = /[\u0e00-\u0eff\u1000-\u109f\u1780-\u17ff\u2e80-\u9fff\ua960-\ua97f\uac00-\ud7ff\uf900-\ufaff\uff00-\uffef]|[\ud840-\ud888]/;
 const PICTURE = /\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20e3/u;
-const STYLES: [mark: string, style: number][] = [["```", MONO], ["*", BOLD], ["_", ITALIC], ["~", STRIKE], ["`", MONO]];
-
 interface Piece {
   text: string;
   style: number;
   url?: string;
 }
-/** WhatsApp's own marks: *bold*, _italic_, ~struck~ and ```code```. */
-function styled(text: string, style: number): Piece[] {
-  for (const [mark, add] of STYLES) {
-    if (style & add) continue;
-    const m = mark.replace(/\*/g, "\\*");
-    const found = new RegExp(`(?<![\\p{L}\\p{N}])${m}(?=\\S)([^\\n]*?[^\\s])${m}(?![\\p{L}\\p{N}])`, "u").exec(text);
-    if (!found || found[1].startsWith(mark)) continue;
-    const inside = add === MONO ? [{ text: found[1], style: style | MONO }] : styled(found[1], style | add);
-    return [...styled(text.slice(0, found.index), style), ...inside, ...styled(text.slice(found.index + found[0].length), style)];
+const MARKS: Record<string, number> = { "*": BOLD, _: ITALIC, "~": STRIKE, "`": MONO, "```": MONO };
+const WORD = /[\p{L}\p{N}]/u;
+/**
+ * WhatsApp's own marks: *bold*, _italic_, ~struck~ and ```code```. It reads the
+ * text once and keeps its own list of open marks, so no message is too long for it.
+ */
+function styled(text: string): Piece[] {
+  if (!/[*_~`]/.test(text)) return text ? [{ text, style: 0 }] : [];
+  const signs = [...text.matchAll(/```|[*_~`]/g)].map((found) => {
+    const [mark] = found;
+    const [before, after] = [text[found.index - 1] ?? "", text[found.index + mark.length] ?? ""];
+    return { mark, at: found.index, opens: !WORD.test(before) && /\S/.test(after), closes: /\S/.test(before) && !WORD.test(after) };
+  });
+  // Inside code nothing else counts, so each code mark needs to know where the next one closes.
+  const closer: number[] = [];
+  const next: Record<string, number> = {};
+  for (let n = signs.length - 1; n >= 0; n--) {
+    closer[n] = next[signs[n].mark] ?? -1;
+    if (signs[n].closes) next[signs[n].mark] = n;
   }
-  return text ? [{ text, style }] : [];
+  const spans: { mark: string; from: number; to: number }[] = [];
+  let open: { mark: string; at: number }[] = [];
+  for (let n = 0; n < signs.length; n++) {
+    const { mark, at, opens, closes } = signs[n];
+    if (MARKS[mark] === MONO) {
+      if (!opens || closer[n] < 0) continue;
+      spans.push({ mark, from: at, to: signs[closer[n]].at });
+      n = closer[n];
+      continue;
+    }
+    const start = open.findIndex((one) => one.mark === mark);
+    if (start >= 0 && closes && at > open[start].at + 1) {
+      spans.push({ mark, from: open[start].at, to: at });
+      // What opened inside and did not close is only a sign.
+      open = open.slice(0, start);
+    } else if (start < 0 && opens) open.push({ mark, at });
+  }
+  const edges = spans
+    .flatMap(({ mark, from, to }) => [{ at: from, mark, on: true }, { at: to, mark, on: false }])
+    .sort((a, b) => a.at - b.at);
+  const out: Piece[] = [];
+  let style = 0;
+  let from = 0;
+  for (const { at, mark, on } of edges) {
+    if (at > from) out.push({ text: text.slice(from, at), style });
+    style = on ? style | MARKS[mark] : style & ~MARKS[mark];
+    from = at + mark.length;
+  }
+  if (from < text.length) out.push({ text: text.slice(from), style });
+  return out;
 }
 function pieces(text: string): Piece[] {
   const out: Piece[] = [];
   let from = 0;
   for (const found of text.matchAll(URL_)) {
     const link = found[0].replace(/[.,;:!?)\]}'*_~]+$/, "");
-    out.push(...styled(text.slice(from, found.index), 0));
+    out.push(...styled(text.slice(from, found.index)));
     out.push({ text: link, style: 0, url: /^www/i.test(link) ? `https://${link}` : link });
     from = found.index + link.length;
   }
-  return [...out, ...styled(text.slice(from), 0)];
+  return out.concat(styled(text.slice(from)));
 }
 
 interface Token {
@@ -138,14 +175,16 @@ export class Typesetter {
     for (const letter of text) sum += face.widths[face.glyphs.get(letter.codePointAt(0)!) ?? 0];
     return sum / 1000;
   }
+  /** Width of a name or label with everything it may have, emojis too. */
+  full = (text: string, style = 0): number => Math.max(0, ...this.lines(text, Infinity, style).map((line) => line.width));
   private knows(cluster: string): boolean {
     for (const letter of cluster) if (!this.faces[0].glyphs.has(letter.codePointAt(0)!)) return false;
     return true;
   }
 
-  private tokens(text: string): Token[] {
+  private tokens(text: string, base?: number): Token[] {
     const out: Token[] = [];
-    for (const piece of pieces(text)) {
+    for (const piece of base === undefined ? pieces(text) : [{ text, style: base } as Piece]) {
       const { style, url } = piece;
       const plain = (part: string) => {
         for (const bit of part.split(/( +)/)) {
@@ -189,22 +228,25 @@ export class Typesetter {
     return out;
   }
 
-  /** Break text into lines no wider than `room`, for a size of 1. */
-  lines(text: string, room: number): Line[] {
-    return text.split("\n").flatMap((part) => (RTL.test(part) ? this.back(part, room) : this.forward(part, room)));
+  /**
+   * Break text into lines no wider than `room`, for a size of 1. With `base` it is
+   * one of our labels or a name: all in that style, and its signs are only signs.
+   */
+  lines(text: string, room: number, base?: number): Line[] {
+    return text.split("\n").flatMap((part) => (RTL.test(part) ? this.back(part, room, base) : this.forward(part, room, base)));
   }
 
-  private back(text: string, room: number): Line[] {
+  private back(text: string, room: number, style = 0): Line[] {
     const lines: Line[] = [];
     const first = /\p{L}/u.exec(text)?.[0] ?? "";
     const put = (words: string) => {
-      const width = Math.min(room, this.measure(words, 0));
-      lines.push({ runs: [{ kind: "drawn", text: words, x: 0, width, style: 0 }], width, back: RTL.test(first) });
+      const width = Math.min(room, this.measure(words, style));
+      lines.push({ runs: [{ kind: "drawn", text: words, x: 0, width, style }], width, back: RTL.test(first) });
     };
     let line = "";
     for (const word of text.trim().split(/\s+/)) {
       const next = line ? `${line} ${word}` : word;
-      if (line && this.measure(next, 0) > room) {
+      if (line && this.measure(next, style) > room) {
         put(line);
         line = word;
       } else line = next;
@@ -213,7 +255,7 @@ export class Typesetter {
     return lines;
   }
 
-  private forward(text: string, room: number): Line[] {
+  private forward(text: string, room: number, base?: number): Line[] {
     const lines: Line[] = [];
     let line: Token[] = [];
     let used = 0;
@@ -233,7 +275,7 @@ export class Typesetter {
       line = [];
       used = 0;
     };
-    const tokens = this.tokens(text);
+    const tokens = this.tokens(text, base);
     for (let from = 0; from < tokens.length; ) {
       let to = from + 1;
       let width = tokens[from].width;

@@ -113,6 +113,8 @@ async function open(files: File[]) {
   $("#invite").textContent = t("Abriendo el chat…");
   try {
     const found = await ask({ kind: "open", files });
+    // From here on nothing of the previous chat can be seen or downloaded.
+    clearPages();
     chat = found;
     options.me = found.me;
     order.set(found.order);
@@ -121,8 +123,8 @@ async function open(files: File[]) {
     await replan(true);
   } catch (error) {
     console.error(error);
-    const none = error instanceof Error && /^no-/.test(error.message);
-    toast(none ? t("Ese archivo no trae un chat de WhatsApp. Busca el ZIP o el TXT que se llama como la persona o el grupo.") : t("No pudimos abrir el ZIP. Puede estar incompleto: expórtalo de nuevo desde WhatsApp."));
+    const why = error instanceof Error ? error.message : "";
+    toast(why === "many-chats" ? t("Abre un chat a la vez: cada uno va en su propio PDF.") : /^no-/.test(why) ? t("Ese archivo no trae un chat de WhatsApp. Busca el ZIP o el TXT que se llama como la persona o el grupo.") : t("No pudimos abrir el ZIP. Puede estar incompleto: expórtalo de nuevo desde WhatsApp."));
   } finally {
     opening = false;
     $("#app").classList.remove("busy");
@@ -184,6 +186,9 @@ function setPeriod(value: string) {
 const period = bindSeg("period", (value) => { setPeriod(value); void replan(); });
 for (const input of [from, to]) input.addEventListener("change", () => { period.set(""); void replan(); });
 const order = bindSeg("order", async (value) => {
+  round++;
+  book = null;
+  rest();
   chat = await ask({ kind: "order", order: value as Order });
   drawChat();
   setPeriod("all");
@@ -218,14 +223,14 @@ const watcher = new IntersectionObserver((entries) => {
 let drawing = false;
 /** One page at a time, and only those still close: a quick scroll does not leave a queue behind. */
 async function drawNear() {
-  if (drawing) return;
+  if (drawing || !book) return;
   drawing = true;
   try {
     for (;;) {
       const middle = box.scrollTop + box.clientHeight / 2;
       const far = (sheet: Element) => Math.abs((sheet as HTMLElement).offsetTop + (sheet as HTMLElement).offsetHeight / 2 - middle);
       const [next] = [...near].filter((sheet) => (sheet as HTMLElement).dataset.round !== String(round)).sort((a, b) => far(a) - far(b));
-      if (!next) return;
+      if (!next || !book) return;
       await drawSheet(next);
     }
   } finally {
@@ -249,9 +254,17 @@ async function drawSheet(sheet: Element) {
   }
 }
 
+function clearPages() {
+  round++;
+  book = null;
+  drawPages(true);
+}
 async function replan(fresh = false) {
   if (!chat) return;
   const mine = ++round;
+  // Until the new pages are ready there is nothing to download.
+  book = null;
+  rest();
   const start = Date.parse(from.value || iso(chat.first));
   const end = Date.parse(to.value || iso(chat.last));
   options.from = Math.min(start, end);
@@ -263,30 +276,30 @@ async function replan(fresh = false) {
     drawPages(fresh);
   } catch (error) {
     console.error(error);
+    if (mine !== round) return;
+    clearPages();
     toast(t("No se pudo, intenta de nuevo"));
   }
 }
 function drawPages(fresh: boolean) {
-  if (!book) return;
-  const empty = !book.messages;
-  const { width, height } = book;
+  const pages = book?.messages ? book.pages : 0;
   const now = box.children.length;
-  for (let at = now; at < (empty ? 0 : book.pages); at++) {
+  for (let at = now; at < pages; at++) {
     const sheet = el("div", { class: "sheet", role: "img", "aria-label": t("Página {0}", at + 1) });
     sheets.set(sheet, at + 1);
     box.append(sheet);
     watcher.observe(sheet);
   }
-  while (box.children.length > (empty ? 0 : book.pages)) {
+  while (box.children.length > pages) {
     const sheet = box.lastElementChild!;
     watcher.unobserve(sheet);
     near.delete(sheet);
     sheets.delete(sheet);
     sheet.remove();
   }
-  for (const sheet of box.children) (sheet as HTMLElement).style.aspectRatio = `${width} / ${height}`;
-  box.hidden = empty;
-  $("#none").hidden = !empty;
+  for (const sheet of box.children) (sheet as HTMLElement).style.aspectRatio = `${book!.width} / ${book!.height}`;
+  box.hidden = !pages;
+  $("#none").hidden = !book || pages > 0;
   if (fresh) box.scrollTop = 0;
   void drawNear();
   where();
