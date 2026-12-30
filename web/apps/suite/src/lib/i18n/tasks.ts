@@ -18,6 +18,7 @@ export const tasks = {
   "Foto a la medida de Instagram, Facebook o YouTube": "Photo sized for Instagram, Facebook or YouTube",
   "Tapar caras o datos en una foto": "Cover faces or data in a photo",
   "Poner marca de agua a tus fotos": "Add a watermark to your photos",
+  "Pasar un estado de cuenta a Excel": "Turn a bank statement into Excel",
   "Comprimir un video para WhatsApp": "Compress a video for WhatsApp",
   "Convertir un video a MP4 más ligero": "Convert a video to a lighter MP4",
   "Comprimir un video para enviarlo por correo": "Compress a video to send by email",

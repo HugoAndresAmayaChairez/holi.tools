@@ -10,13 +10,18 @@ export interface Drawn {
   text?: string;
   /** Lines of a text, to keep the letters the same size while it is edited. */
   lines: number;
+  born: number;
 }
 export const arts = new Map<string, Drawn>();
 
 export function keep(canvas: HTMLCanvasElement, kind: Drawn["kind"], text?: string): Drawn {
-  const made: Drawn = { id: crypto.randomUUID(), kind, canvas, url: canvas.toDataURL("image/png"), text, lines: text?.split("\n").length ?? 1 };
+  const made: Drawn = { id: crypto.randomUUID(), kind, canvas, url: canvas.toDataURL("image/png"), text, lines: text?.split("\n").length ?? 1, born: Date.now() };
   arts.set(made.id, made);
   return made;
+}
+/** Let go of pictures that nothing uses: writing a text makes one per letter. */
+export function dropArts(inUse: Set<string>): void {
+  for (const [id, { born }] of arts) if (!inUse.has(id) && !signs.includes(id) && Date.now() - born > 5000) arts.delete(id);
 }
 export function pixelsOf(id: string): Art | null {
   const canvas = arts.get(id)?.canvas;

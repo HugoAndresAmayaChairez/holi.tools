@@ -91,6 +91,10 @@ export const PAGES = {
     en: { path: "/all/", title: "Everything you can do, free | Holi", description: "The full list of what Holi does with your PDFs, photos, videos, recordings and QR codes. Free, with no sign-up and no watermark." },
     es: { path: "/es/todo/", title: "Todo lo que puedes hacer gratis | Holi", description: "La lista completa de lo que Holi hace con tus PDF, fotos, videos, grabaciones y códigos QR. Gratis, sin registro y sin marca de agua." },
   },
+  pdfBank: {
+    en: { path: "/pdf/bank-statement/", title: "Mexican bank statement PDF to Excel or CSV, free | Holi", description: "Turn BBVA, Banorte, Santander, Banamex and HSBC Mexico statements into a spreadsheet and check that the balance adds up. Nothing is uploaded." },
+    es: { path: "/es/pdf/estado-de-cuenta/", title: "Estado de cuenta en PDF a Excel o CSV, gratis | Holi", description: "Pasa a Excel tus estados de cuenta de BBVA, Banorte, Santander, Banamex y HSBC, y comprueba que el saldo cuadre. Sin registro y sin subirlos." },
+  },
   privacy: {
     en: { path: "/privacy/", title: "Privacy | Holi", description: "What Holi does with your files, what stays in your browser and what the server can see." },
     es: { path: "/es/privacidad/", title: "Privacidad | Holi", description: "Qué hace Holi con tus archivos, qué se queda en tu navegador y qué puede ver el servidor." },
@@ -130,11 +134,12 @@ export const IMAGE_TABS: [page: PageId, name: Text][] = [
 ];
 export const QR_TABS = TABS.filter(([page]) => PAGE_IDS.includes(page));
 /** Sections of one workspace: they switch without leaving the page, so open files stay. */
-export const PDF_TABS: [page: PageId, name: Text, mode: "organize" | "photos" | "split" | "compress" | "sign" | "lock"][] = [
+export const PDF_TABS: [page: PageId, name: Text, mode: "organize" | "photos" | "split" | "compress" | "sign" | "lock" | "bank"][] = [
   ["pdf", "Organizar", "organize"],
   ["pdfPhotos", "Fotos a PDF", "photos"],
   ["pdfSplit", "Dividir", "split"],
   ["pdfCompress", "Comprimir", "compress"],
   ["pdfSign", "Firmar", "sign"],
   ["pdfLock", "Contraseña", "lock"],
+  ["pdfBank", "Banco a Excel", "bank"],
 ];

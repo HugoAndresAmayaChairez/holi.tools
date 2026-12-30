@@ -35,6 +35,8 @@ describe("search", () => {
     ["wifi", "qr-wifi"],
     ["etiquetas", "qr-bulk"],
     ["mp3", "video-sound"],
+    ["estado de cuenta bbva a excel", "pdf-bank"],
+    ["bank statement to csv", "pdf-bank"],
     ["hacer karaoke", "audio-stems"],
     ["quitar la voz de una cancion", "audio-stems"],
     ["remove vocals", "audio-stems"],

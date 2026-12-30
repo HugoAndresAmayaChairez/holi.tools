@@ -8,7 +8,7 @@ export const NEWS: { version: string; date: string; items: Record<Lang, string[]
     items: {
       en: [
         "Home: type what you need to do, or drop a file, and Holi takes you to the right tool with your file already open.",
-        "PDF: merge, split, reorder, compress, sign and lock PDFs, and turn photos into a PDF.",
+        "PDF: merge, split, reorder, compress, sign and lock PDFs, turn photos into a PDF, and turn Mexican bank statements into Excel.",
         "Scan: photograph paper, straighten it, remove shadows and save it as a PDF, or copy its text.",
         "Video: compress for WhatsApp or email, trim, make a GIF save the sound as MP3, or split a song into vocals and music.",
         "Chat: turn an exported WhatsApp chat into a PDF, with its photos and emoji.",
@@ -18,7 +18,7 @@ export const NEWS: { version: string; date: string; items: Record<Lang, string[]
       ],
       es: [
         "Portada: escribe lo que necesitas hacer, o suelta un archivo, y Holi te lleva a la herramienta correcta con tu archivo ya abierto.",
-        "PDF: une, divide, ordena, comprime, firma y protege tus PDF, y convierte fotos en PDF.",
+        "PDF: une, divide, ordena, comprime, firma y protege tus PDF, convierte fotos en PDF y pasa estados de cuenta a Excel.",
         "Scan: toma foto a tus hojas, enderézalas, quítales las sombras y guárdalas en PDF, o saca su texto.",
         "Video: comprime para WhatsApp o correo, recorta, crea un GIF, guarda el sonido en MP3 o separa la voz y la música de una canción.",
         "Chat: pasa un chat exportado de WhatsApp a PDF, con sus fotos y emojis.",

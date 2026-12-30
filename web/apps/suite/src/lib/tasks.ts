@@ -35,6 +35,7 @@ const ALL: Task[] = [
   { id: "pdf-split", tool: "pdf", name: "Dividir un PDF o sacar páginas", words: "separar cortar extraer hojas split extract separate pages", page: "pdfSplit", files: ["pdf"] },
   { id: "pdf-lock", tool: "pdf", name: "Poner contraseña a un PDF", words: "proteger clave cifrar bloquear password protect lock encrypt", page: "pdfLock", files: ["pdf"] },
   { id: "pdf-unlock", tool: "pdf", name: "Quitar la contraseña de un PDF", words: "desbloquear desproteger clave abrir unlock remove password", page: "pdfLock", files: ["pdf"] },
+  { id: "pdf-bank", tool: "pdf", name: "Pasar un estado de cuenta a Excel", words: "banco bbva banorte santander banamex hsbc csv movimientos gastos hoja calculo contabilidad convertir pdf bank statement spreadsheet convert", page: "pdfBank", files: ["pdf"] },
 
   { id: "image-back", tool: "image", name: "Quitar el fondo de una foto", words: "borrar eliminar transparente recortar silueta producto imagen png background remove transparent cutout", page: "image", start: "back", files: ["image"], top: true },
   { id: "image-light", tool: "image", name: "Comprimir fotos", words: "bajar reducir peso tamano ligero imagen imagenes kb mb reduce size smaller compress image", page: "image", start: "light", files: ["image"] },

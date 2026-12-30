@@ -1,4 +1,5 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy } from "pdfjs-dist";
+import type { Word } from "./bank";
 
 /** Pages as pixels, drawn by PDF.js. It loads the first time a file is opened. */
 type Library = typeof import("pdfjs-dist");
@@ -135,4 +136,44 @@ export function forget(id: string): void {
     thumbs.delete(key);
     made.then(URL.revokeObjectURL, () => undefined);
   }
+}
+
+/** Every word with its place, page by page, as the page is seen. */
+export async function wordsOf(file: Viewable, pages: number, progress: (share: number) => void): Promise<Word[][]> {
+  const all: Word[][] = [];
+  for (let index = 0; index < pages; index++) {
+    all.push(await withPage(file, index, async (page) => {
+      const { transform: base } = page.getViewport({ scale: 1 });
+      const { items } = await page.getTextContent();
+      const words: Word[] = [];
+      let last: Word | null = null;
+      for (const item of items) {
+        if (!("str" in item) || !item.str.trim()) {
+          if ("str" in item && item.str) last = null;
+          continue;
+        }
+        const [a, b, c, d, e, f] = item.transform as number[];
+        const across = base[0] * a + base[2] * b;
+        const down = base[1] * a + base[3] * b;
+        // Text on its side is never part of the table.
+        if (Math.abs(down) > Math.abs(across)) continue;
+        const size = Math.hypot(base[0] * c + base[2] * d, base[1] * c + base[3] * d) || item.height || 8;
+        const x = base[0] * e + base[2] * f + base[4];
+        const y = base[1] * e + base[3] * f + base[5];
+        const step = item.width / item.str.length;
+        for (const found of item.str.matchAll(/\S+/g)) {
+          const word: Word = { text: found[0], x0: x + found.index * step, x1: x + (found.index + found[0].length) * step, y, size };
+          // Some files place their letters one by one.
+          if (last && !found.index && Math.abs(last.y - y) < 1 && word.x0 - last.x1 < size * 0.12 && word.x0 - last.x1 > size * -0.3) {
+            last.text += word.text;
+            last.x1 = word.x1;
+          } else words.push((last = word));
+        }
+        if (/\s$/.test(item.str)) last = null;
+      }
+      return words;
+    }));
+    progress((index + 1) / pages);
+  }
+  return all;
 }
