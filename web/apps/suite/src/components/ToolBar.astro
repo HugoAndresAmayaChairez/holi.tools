@@ -2,7 +2,7 @@
 import Glyph from "./Glyph.astro";
 import Icon from "./Icon.astro";
 import { say, type Lang } from "../lib/i18n";
-import { DONATE, LANGS, pathOf, QR_TABS, REPORT, type PageId } from "../lib/site";
+import { ACCOUNT_PREVIEW, DONATE, LANGS, pathOf, QR_TABS, REPORT, type PageId } from "../lib/site";
 import { TOOLS } from "../lib/tools";
 interface Props {
   lang: Lang;
@@ -68,6 +68,7 @@ const tabs = tool === "qr" ? QR_TABS : [];
         </>
       )
     }
+    {ACCOUNT_PREVIEW && tool === "qr" && <button type="button" class="account" id="account" aria-haspopup="dialog">{t("Entrar")}</button>}
   </div>
 </header>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>

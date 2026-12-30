@@ -89,3 +89,14 @@
   .sheet-view { padding: 16px 16px 84px; }
   .drop { min-height: 340px; padding: 20px; }
 }
+
+/* Room for what the script draws, so nothing jumps when it arrives. */
+#art:empty { aspect-ratio: 500 / 578; max-height: calc(100dvh - 210px); }
+#kinds:empty { min-height: 130px; }
+#fields:empty { min-height: 104px; }
+#checks:empty { min-height: 115px; }
+#more-kinds:empty { min-height: 40px; }
+#presets:empty::before { content: ""; aspect-ratio: 1; min-height: 44px; }
+#bodies:empty { min-height: 237px; }
+#frames:empty { min-height: 115px; }
+#balls:empty { min-height: 96px; }

@@ -27,9 +27,9 @@ import type { Saved } from "../../lib/qr/library";
 import { changeLink, createLink, explain, isKept, linkOf } from "../../lib/qr/live";
 import { readScene } from "../../lib/qr/reader";
 import { toSvg, type Scene } from "../../lib/qr/scene";
-import { DRAFT_KEY, FONT_URL, OPEN_KEY } from "../../lib/qr/tabs";
+import { DRAFT_KEY, FONT_URL, LIVE_KEY, OPEN_KEY } from "../../lib/qr/tabs";
 import { fileName, saveFile } from "../../lib/files";
-import { LIVE } from "../../lib/site";
+import { ACCOUNT_PREVIEW, LIVE } from "../../lib/site";
 import { $, bindSeg, drawing, el, History, line, store, toast, work } from "../ui";
 import { openKey } from "./key";
 
@@ -59,6 +59,8 @@ const look: Look = { view: "code", format: "png", pixels: 1024, ...store.read<Pa
 if (!FORMATS.includes(look.format)) look.format = "png";
 let allKinds = KINDS.findIndex((kind) => kind.id === draft.kind) >= SHOWN;
 let zoom = 1;
+/** True once the engine can draw. Before that only the controls respond. */
+let drawable = false;
 
 const history = new History(draft, (value) => {
   draft = value;
@@ -216,6 +218,7 @@ function verify(expected: string) {
 /* ---------- Render ---------- */
 
 function render(beat = false) {
+  if (!drawable) return;
   const { design } = draft;
   const kind = kindOf(draft.kind);
   const live = isLive();
@@ -445,6 +448,7 @@ const segs = {
 };
 
 async function start() {
+  build();
   await loadEngine(FONT_URL);
   const wanted = sessionStorage.getItem(OPEN_KEY);
   const fetchCode = (id: string) => library.get(id).catch(() => undefined);
@@ -454,6 +458,8 @@ async function start() {
     if (opened) {
       draft = { ...draft, kind: opened.kind, data: opened.data, design: readDesign(opened.design), live: !!opened.live };
     } else draft = { ...draft, data: { sec: "WPA" } };
+    if (!opened && LIVE && sessionStorage.getItem(LIVE_KEY)) draft = { ...draft, kind: "url", live: true };
+    sessionStorage.removeItem(LIVE_KEY);
   } else if (stored?.id) opened = await fetchCode(stored.id);
   history.reset(draft);
   allKinds ||= KINDS.findIndex((kind) => kind.id === draft.kind) >= SHOWN;
@@ -542,6 +548,7 @@ async function start() {
   button.addEventListener("settled", () => exportLabel(!button.disabled));
   segs.view.set(look.view);
   segs.format.set(look.format);
+  drawable = true;
   build();
   render(true);
 }
@@ -552,3 +559,4 @@ start().catch((error) => {
     el("div", { class: "void" }, el("b", {}, t("No se pudo cargar el creador")), el("span", {}, t("Revisa tu conexión y vuelve a abrir la página."))),
   );
 });
+if (ACCOUNT_PREVIEW) void import("./account");

@@ -1,6 +1,7 @@
 import { t } from "../../lib/i18n";
 import { readFile, readImage, ReaderError } from "../../lib/qr/reader";
 import { toBlob } from "../../lib/qr/export";
+import { ACCOUNT_PREVIEW } from "../../lib/site";
 import { $, el, toast } from "../ui";
 
 const drop = $("#drop");
@@ -156,3 +157,4 @@ addEventListener("drop", (event) => {
   void open(event.dataTransfer?.files[0]);
 });
 addEventListener("pagehide", reset);
+if (ACCOUNT_PREVIEW) void import("./account");

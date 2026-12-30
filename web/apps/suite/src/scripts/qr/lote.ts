@@ -7,6 +7,7 @@ import type { Sheet } from "../../lib/qr/pdf";
 import { toSvg, type Scene, type Shape } from "../../lib/qr/scene";
 import { DRAFT_KEY, FONT_URL } from "../../lib/qr/tabs";
 import { fileName, saveFile } from "../../lib/files";
+import { ACCOUNT_PREVIEW } from "../../lib/site";
 import { $, bindSeg, bindToggle, el, History, store, work } from "../ui";
 
 interface State {
@@ -235,3 +236,4 @@ loadEngine(FONT_URL)
     console.error(error);
     $("#sheet").replaceChildren(el("div", { class: "void" }, el("b", {}, t("No se pudo cargar")), el("span", {}, t("Vuelve a abrir la página."))));
   });
+if (ACCOUNT_PREVIEW) void import("./account");

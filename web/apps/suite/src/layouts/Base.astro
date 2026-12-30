@@ -3,6 +3,8 @@ import "@fontsource-variable/onest/wght.css";
 import "@fontsource-variable/unbounded/wght.css";
 import type { Lang } from "../lib/i18n";
 import { LANGS, PAGES, pathOf, type PageId } from "../lib/site";
+import text from "@fontsource-variable/onest/files/onest-latin-wght-normal.woff2?url";
+import display from "@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2?url";
 import "../styles/base.css";
 
 interface Props {
@@ -48,6 +50,8 @@ const facts = {
         </script>
       )
     }
+    {[text, display].map((href) => <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />)}
+    <slot name="head" />
     <meta name="description" content={description} />
     <meta name="theme-color" content={ground} />
     <link rel="canonical" href={full(path)} />

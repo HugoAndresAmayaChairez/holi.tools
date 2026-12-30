@@ -60,3 +60,8 @@
   .pill { padding: 0 11px; }
 }
 @media (max-width: 400px) { .pill span { display: none; } }
+
+/* Room for what the script writes, so nothing jumps when it arrives. */
+#goals:empty { min-height: 104px; }
+#goal-note:empty { min-height: 40px; }
+#format-note:empty { min-height: 20px; }
