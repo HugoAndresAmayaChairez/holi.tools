@@ -56,6 +56,9 @@ describe("weight", () => {
     expect((await underWeight(5_000, weigh)).scale).toBeLessThan(1);
     expect((await underWeight(10, async () => ({ size: 5000 }))).fits).toBe(false);
   });
+  it("keeps the size when it is a promise", async () => {
+    expect(await underWeight(5_000, weigh, false)).toMatchObject({ scale: 1, quality: 30, fits: false });
+  });
 });
 
 describe("words and names", () => {

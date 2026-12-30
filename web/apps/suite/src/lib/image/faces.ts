@@ -70,6 +70,14 @@ export function readFaces(raw: Float32Array, width: number, height: number, leas
 }
 
 /** The part to cover so that nobody can be recognised: forehead, chin and ears included. */
+/** Whether a cover still hides the whole face: people move them and make them smaller. */
+export function hides(cover: Crop, { box }: Face): boolean {
+  const slack = box.width * 0.03;
+  return (
+    cover.x <= Math.max(0, box.x) + slack && cover.y <= Math.max(0, box.y) + slack &&
+    cover.x + cover.width >= Math.min(1, box.x + box.width) - slack && cover.y + cover.height >= Math.min(1, box.y + box.height) - slack
+  );
+}
 export function coverOf({ box }: Face): Crop {
   const x = Math.max(0, box.x - box.width * 0.12);
   const y = Math.max(0, box.y - box.height * 0.12);

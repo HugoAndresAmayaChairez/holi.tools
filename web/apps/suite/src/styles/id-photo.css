@@ -49,3 +49,4 @@
   .print { width: min(100cqw - 64px, (100cqh - 30px) * var(--r)); }
 }
 @media (max-width: 430px) { .idphoto #again span { display: none; } }
+#own-box input[aria-invalid="true"] { box-shadow: inset 0 0 0 2px #b3380a; }

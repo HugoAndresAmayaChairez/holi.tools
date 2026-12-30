@@ -204,6 +204,8 @@ export const colorsOf = (quality: number): number =>
 export async function underWeight<T extends { size: number }>(
   limit: number,
   encode: (quality: number, scale: number) => Promise<T>,
+  /** Off when the size in pixels is a promise: then only the quality goes down. */
+  shrink = true,
 ): Promise<{ made: T; quality: number; scale: number; fits: boolean }> {
   let scale = 1;
   for (let round = 0; ; round++) {
@@ -221,7 +223,7 @@ export async function underWeight<T extends { size: number }>(
       }
       return { ...best, scale, fits: true };
     }
-    if (round === 5) return { ...best, scale, fits: false };
+    if (!shrink || round === 5) return { ...best, scale, fits: false };
     scale *= Math.max(0.35, Math.min(0.9, Math.sqrt(limit / best.made.size)));
   }
 }

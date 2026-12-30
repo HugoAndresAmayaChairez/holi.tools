@@ -46,6 +46,8 @@ export function drawCovers(pen: Pen, covers: Crop[], style: CoverStyle, whole: S
       small.drawImage(pen.canvas, left, top, width, height, 0, 0, tiny.width, tiny.height);
       pen.imageSmoothingEnabled = style === "blur";
       pen.imageSmoothingQuality = "high";
+      // Over a see-through background the tiny copy is see-through too: what it hides has to go first.
+      pen.clearRect(left, top, width, height);
       pen.drawImage(tiny, left, top, width, height);
     }
     pen.restore();
