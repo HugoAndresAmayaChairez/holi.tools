@@ -72,6 +72,10 @@ const ALL: Task[] = [
   { id: "qr-bulk", tool: "qr", name: "Muchos códigos QR y hojas de etiquetas", words: "lote masivo csv excel inventario imprimir bulk many labels print inventory", page: "bulk" },
   { id: "qr-read", tool: "qr", name: "Leer un código QR desde una imagen", words: "escanear abrir captura decodificar scan decode screenshot", page: "read", files: ["image"] },
 
+  { id: "voice-text", tool: "voice", name: "Pasar un audio a texto", words: "transcribir transcripcion nota voz whatsapp entrevista clase junta reunion grabacion escribir dictado transcribe transcript speech interview meeting lecture voice note", page: "voice", start: "text", files: ["audio", "video"], top: true },
+  { id: "voice-video", tool: "voice", name: "Poner subtítulos a un video", words: "subtitular subtitulado pegar quemar letras captions subtitle reels tiktok capcut automaticos add burn", page: "voice", start: "video", files: ["video"] },
+  { id: "voice-srt", tool: "voice", name: "Crear un archivo SRT o VTT de subtítulos", words: "youtube subtitular captions subtitles file generar", page: "voice", start: "srt", files: ["video", "audio"] },
+
   { id: "drop-files", tool: "drop", name: "Pasar archivos del celular a la computadora", words: "enviar mandar transferir compartir telefono compu laptop airdrop fotos videos wetransfer send share transfer phone computer files", page: "drop", files: ANY, top: true },
   { id: "drop-screen", tool: "drop", name: "Mostrar tu pantalla a alguien", words: "compartir ver remoto share screen show", page: "drop" },
   { id: "drop-chat", tool: "drop", name: "Abrir una sala para chatear", words: "mensajes temporal privado texto grupo chat room private messages notes notas", page: "drop" },

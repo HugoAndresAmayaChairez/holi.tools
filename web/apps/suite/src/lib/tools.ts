@@ -79,6 +79,16 @@ export const TOOLS: Tool[] = [
       '<path fill-rule="evenodd" d="M12 3.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17zm0 2.4a6.1 6.1 0 1 0 0 12.2 6.1 6.1 0 0 0 0-12.2z" fill="currentColor"/><circle cx="12" cy="12" r="3.7" fill="currentColor"/>',
   },
   {
+    id: "voice",
+    name: "Transcribe",
+    es: "Transcribir",
+    summary: "Pasa audio y video a texto y ponle subtítulos.",
+    page: "voice",
+    color: "#ff9d4d",
+    ink: "#17151f",
+    glyph: '<path d="M4.500 10.500v3M8.250 7v10M12 9.500v5M15.750 5v14M19.500 10.500v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
+  },
+  {
     id: "drop",
     name: "Drop",
     summary: "Abre una sala, chatea y pasa archivos de un equipo a otro.",

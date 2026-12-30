@@ -63,4 +63,7 @@ export const tasks = {
   "«{0}» está listo para compartir cuando abras la sala.": "“{0}” is ready to share when you open the room.",
   "{0} archivos listos para compartir cuando abras la sala.": "{0} files ready to share when you open the room.",
   "Buscar una tarea": "Search for a task",
+  "Pasar un audio a texto": "Turn a recording into text",
+  "Poner subtítulos a un video": "Add subtitles to a video",
+  "Crear un archivo SRT o VTT de subtítulos": "Create an SRT or VTT subtitle file",
 } as const;

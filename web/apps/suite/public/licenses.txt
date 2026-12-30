@@ -39,3 +39,8 @@ LAME (LGPL-2.0-or-later), through @mediabunny/mp3-encoder: MP3 sound. https://la
   Both are separate files, served unmodified. Their source and build steps are in the
   Mediabunny repository.
 gifenc (MIT): https://github.com/mattdesl/gifenc
+Whisper base and small (Apache-2.0), by OpenAI: turn speech into text. ONNX versions in 8 bits by
+  Xenova, split in parts and otherwise unmodified. https://github.com/openai/whisper
+  https://huggingface.co/Xenova/whisper-base and https://huggingface.co/Xenova/whisper-small
+Transformers.js (Apache-2.0): https://github.com/huggingface/transformers.js
+ONNX Runtime Web (MIT): https://github.com/microsoft/onnxruntime

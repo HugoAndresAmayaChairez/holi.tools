@@ -1,0 +1,119 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import { SPOKEN } from "../lib/voice/engine";
+import "../styles/work.css";
+import "../styles/files.css";
+import "../styles/voice.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+const accept = "video/*,audio/*,.mkv,.mov,.m4a,.opus,.flac,.ts";
+const names = new Intl.DisplayNames([lang], { type: "language" });
+const big = (text: string) => text[0].toUpperCase() + text.slice(1);
+const colors = ["#ffffff", "#ffd23f", "#5ce08a", "#6cc7ff", "#ff9ac4"];
+---
+
+<Base lang={lang} page="voice">
+  <div class="app files voice" data-step="start">
+    <ToolBar lang={lang} tool="voice" page="voice" history />
+    <main class="stage" aria-label={t("Transcripción")}>
+      <h1 class="sr">{t("Transcribir audio y video, y poner subtítulos")}</h1>
+      <label class="drop" id="start">
+        <Icon d="M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4" size={40} />
+        <b>{t("Suelta tu audio o video")}</b>
+        <span>{t("o tócame para elegirlo. Entrevistas, clases, juntas, notas de voz y videos, sin límite de minutos.")}</span>
+        <input type="file" accept={accept} data-add aria-label={t("Elegir audio o video")} />
+      </label>
+      <section class="watch" id="watch" aria-label={t("Vista previa")} hidden>
+        <div class="fit"><div class="picture" id="picture">
+          <video id="player" playsinline preload="auto"></video>
+          <canvas id="caption" aria-hidden="true"></canvas>
+          <b class="only" id="only"></b>
+        </div></div>
+        <div class="drive">
+          <button type="button" class="play press" id="play" aria-label={t("Reproducir")}>
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path class="go-on" d="M7 4.5v15l12-7.5z"></path><path class="hold" d="M6 5h4.5v14H6zM13.5 5H18v14h-4.5z"></path></svg>
+          </button>
+          <input type="range" id="seek" min="0" max="1" step="any" value="0" aria-label={t("Posición")} />
+          <output id="now"></output>
+        </div>
+      </section>
+      <section class="script" id="script" aria-label={t("Texto")} hidden>
+        <header>
+          <b id="file-name"></b>
+          <button type="button" class="icon" id="find" aria-expanded="false" aria-controls="replace" aria-label={t("Buscar y cambiar")} title={t("Buscar y cambiar")}><Icon d="M10.500 17a6.500 6.500 0 1 0 0-13 6.500 6.500 0 0 0 0 13zM15.500 15.500 20 20" /></button>
+          <label class="icon" title={t("Abrir otro archivo")}><Icon d="M12 5v14M5 12h14" /><input type="file" accept={accept} data-add aria-label={t("Abrir otro archivo")} /></label>
+        </header>
+        <form class="replace" id="replace" hidden>
+          <input id="find-text" autocomplete="off" placeholder={t("Buscar")} aria-label={t("Buscar")} />
+          <input id="new-text" autocomplete="off" placeholder={t("Cambiar por")} aria-label={t("Cambiar por")} />
+          <button class="quiet" id="swap" disabled>{t("Cambiar")}</button>
+        </form>
+        <div class="empty" id="empty"><p id="empty-text"></p></div>
+        <ol id="cues"></ol>
+      </section>
+    </main>
+    <aside class="panel right" aria-label={t("Ajustes")}>
+      <div class="sec" id="ask">
+        <label class="field">{t("Idioma en que hablan")}
+          <select id="lang">
+            <option value="auto">{t("Detectarlo")}</option>
+            {[lang, ...SPOKEN.filter((id) => id !== lang)].map((id) => <option value={id}>{big(names.of(id)!)}</option>)}
+          </select>
+        </label>
+        <h2>{t("Transcripción")}</h2>
+        <Seg id="engine" label={t("Transcripción")} options={[["fast", t("Rápida")], ["fine", t("Precisa")]]} value="fast" />
+        <p class="note" id="engine-note"></p>
+      </div>
+      <div class="sec ready" id="shape-box">
+        <h2>{t("Subtítulos")}</h2>
+        <Seg id="length" label={t("Largo de cada subtítulo")} options={[["normal", t("Normales")], ["short", t("Cortos")], ["word", t("Mínimos")]]} value="normal" />
+      </div>
+      <div class="sec ready picture-only">
+        <h2>{t("Estilo en el video")}</h2>
+        <div class="looks" id="looks">
+          <button type="button" class="tile" value="outline" aria-pressed="true"><span>{t("Contorno")}</span></button>
+          <button type="button" class="tile" value="box" aria-pressed="false"><span>{t("Caja")}</span></button>
+          <button type="button" class="tile" value="pop" aria-pressed="false"><span>{t("Palabra")}</span></button>
+        </div>
+        <div class="g6" id="colors">
+          {colors.map((color, at) => <button type="button" class="sw" value={color} style={`background:${color}`} aria-label={t("Color {0}", at + 1)} aria-pressed="false"></button>)}
+          <label class="sw own" id="own"><input type="color" value="#ff5a36" aria-label={t("Otro color")} /></label>
+        </div>
+        <h2><label for="size">{t("Tamaño")}</label></h2>
+        <input type="range" id="size" min="3" max="14" step="0.25" />
+        <h2><label for="place">{t("Altura")}</label></h2>
+        <input type="range" id="place" min="0.05" max="0.95" step="0.01" />
+      </div>
+      <div class="sec ready">
+        <h2>{t("Descargar como")}</h2>
+        <div class="outs" id="outs">
+          <button type="button" class="tile picture-only" value="video"><b>{t("Video")}</b><small>{t("Con subtítulos")}</small></button>
+          <button type="button" class="tile" value="txt"><b>TXT</b><small>{t("Texto corrido")}</small></button>
+          <button type="button" class="tile" value="srt"><b>SRT</b><small>YouTube, CapCut</small></button>
+          <button type="button" class="tile" value="vtt"><b>VTT</b><small>{t("Páginas web")}</small></button>
+        </div>
+        <div class="toggle-row" id="times-row">{t("Incluir la hora de cada párrafo")}<button type="button" class="toggle" id="times" role="switch" aria-checked="false" aria-label={t("Incluir la hora de cada párrafo")}></button></div>
+        <button type="button" class="link" id="again">{t("Volver a transcribir")}</button>
+      </div>
+      <div class="sec foot">
+        <p class="sum" id="sum" role="status"></p>
+        <div class="save">
+          <button type="button" class="quiet" id="stop" hidden>{t("Cancelar")}</button>
+          <button type="button" class="go press" id="main" disabled><b></b><span>{t("Transcribir")}</span></button>
+        </div>
+        <p class="note">{t("Se hace en tu equipo: tu archivo no se sube a ningún lado.")}</p>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/voice/voice";
+</script>

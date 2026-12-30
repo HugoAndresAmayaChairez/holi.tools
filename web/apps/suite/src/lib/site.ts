@@ -55,6 +55,10 @@ export const PAGES = {
     en: { path: "/scan/", title: "Scan documents to PDF with your phone or PC | Holi", description: "Turn photos of paper into a clean PDF: finds the sheet, straightens it, removes shadows and reads the text. No sign-up, no watermark." },
     es: { path: "/es/scan/", title: "Escanear documentos a PDF gratis, sin app | Holi", description: "Convierte fotos de hojas en un PDF limpio: encuentra la hoja, la endereza, quita sombras y saca el texto. Sin registro ni marca de agua." },
   },
+  voice: {
+    en: { path: "/transcribe/", title: "Transcribe audio and add subtitles to video, free | Holi", description: "Turn interviews, classes, voice notes and videos into text. Save TXT, SRT or VTT, or put the subtitles on your video. No watermark, no upload." },
+    es: { path: "/es/transcribir/", title: "Transcribir audio a texto y poner subtítulos gratis | Holi", description: "Pasa a texto entrevistas, clases, notas de voz y videos. Descarga TXT, SRT o VTT, o pega los subtítulos a tu video. Sin marca de agua y sin subirlo." },
+  },
   drop: {
     en: { path: "/drop/", title: "Share files and chat between devices, free | Holi", description: "Open a room with a code and a password to chat and pass photos, videos and files straight from one device to another. No sign-up." },
     es: { path: "/es/drop/", title: "Pasar archivos y chatear entre equipos, gratis | Holi", description: "Abre una sala con código y contraseña para chatear y pasar fotos, videos y archivos directo de un equipo a otro. Sin registro." },
