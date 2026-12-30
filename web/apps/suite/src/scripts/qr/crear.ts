@@ -51,6 +51,8 @@ const look: Look = { view: "code", format: "png", pixels: 1024, ...store.read<Pa
 if (!FORMATS.includes(look.format)) look.format = "png";
 let allKinds = KINDS.findIndex((kind) => kind.id === draft.kind) >= SHOWN;
 let zoom = 1;
+/** True once the engine can draw. Before that only the controls respond. */
+let live = false;
 
 const history = new History(draft, (value) => {
   draft = value;
@@ -200,6 +202,7 @@ function verify(expected: string) {
 /* ---------- Render ---------- */
 
 function render(beat = false) {
+  if (!live) return;
   const { design } = draft;
   const kind = kindOf(draft.kind);
   const content = text();
@@ -378,6 +381,7 @@ const segs = {
 };
 
 async function start() {
+  build();
   await loadEngine(FONT_URL);
   const wanted = sessionStorage.getItem(OPEN_KEY);
   if (wanted !== null) {
@@ -465,6 +469,7 @@ async function start() {
   button.addEventListener("settled", () => exportLabel(!button.disabled));
   segs.view.set(look.view);
   segs.format.set(look.format);
+  live = true;
   build();
   render(true);
 }

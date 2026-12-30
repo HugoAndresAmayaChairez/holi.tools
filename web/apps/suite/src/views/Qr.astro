@@ -4,6 +4,8 @@ import Base from "../layouts/Base.astro";
 import Icon from "../components/Icon.astro";
 import Seg from "../components/Seg.astro";
 import ToolBar from "../components/ToolBar.astro";
+import engine from "@holi/wasm-qr-paths/engine.wasm?url";
+import { FONT_URL } from "../lib/qr/tabs";
 import "../styles/work.css";
 import "../styles/qr.css";
 
@@ -15,6 +17,7 @@ const t = say(lang);
 ---
 
 <Base lang={lang} page="qr">
+  {[engine, FONT_URL].map((href) => <link slot="head" rel="preload" as="fetch" href={href} crossorigin />)}
   <div class="app">
     <ToolBar lang={lang} tool="qr" page="qr" history />
     <aside class="panel left" aria-label={t("Contenido")}>

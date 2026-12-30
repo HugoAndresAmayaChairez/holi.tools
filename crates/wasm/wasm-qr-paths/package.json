@@ -11,7 +11,8 @@
     ".": {
       "types": "./pkg/holi_wasm_qr_paths.d.ts",
       "default": "./pkg/holi_wasm_qr_paths.js"
-    }
+    },
+    "./engine.wasm": "./pkg/holi_wasm_qr_paths_bg.wasm"
   },
   "files": [
     "pkg"

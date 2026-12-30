@@ -23,3 +23,4 @@ La web nueva de holi.tools, en un solo origen: portada y Holi QR (crear, mis có
 - `src/lib/news.ts` es el registro de versiones; la primera debe coincidir con `package.json`.
 - `public/_headers` y `_redirects` son para Cloudflare. `public/sw.js` retira el service worker de la web anterior.
 - HEIC: `src/lib/image/open.ts` usa el lector del navegador y, si no puede, libheif (1.5 MB, solo al abrir una).
+- `modulepreload.mjs` añade a cada página la lista de archivos que importa su script, para que se pidan a la vez. Lo que dibuja un script necesita su espacio reservado en CSS (reglas `:empty`), o la página salta al cargar.
