@@ -1,0 +1,59 @@
+---
+import Base from "../../layouts/Base.astro";
+import Seg from "../../components/Seg.astro";
+import Icon from "../../components/Icon.astro";
+import ToolBar from "../../components/ToolBar.astro";
+import { QR_TABS } from "../../lib/qr/tabs";
+import "../../styles/work.css";
+import "../../styles/qr.css";
+---
+
+<Base title="Códigos QR en lote y etiquetas, gratis | Holi" description="Pega una lista o abre un CSV y obtén una hoja de etiquetas QR en PDF o un ZIP con cada código. Hasta 1,000 a la vez." path="/qr/lote/">
+  <div class="app">
+    <ToolBar tool="qr" tab="Lote" tabs={QR_TABS} history />
+    <aside class="panel left" aria-label="Datos">
+      <div class="sec grow" style="border:0">
+        <h2>Lista <span class="v" id="count"></span></h2>
+        <p class="note">Un código por línea: nombre, coma y contenido. También puedes pegar desde Excel.</p>
+        <label class="field grow">Datos<textarea id="list" spellcheck="false"></textarea></label>
+        <p class="note danger" id="problem" role="status" hidden></p>
+        <label class="quiet">Abrir archivo CSV<input type="file" id="file" accept=".csv,.txt,.tsv,text/csv,text/plain" aria-label="Abrir archivo CSV" /></label>
+      </div>
+    </aside>
+    <main class="stage" aria-label="Hoja de etiquetas">
+      <h1 class="sr">Crear códigos QR en lote</h1>
+      <div class="view sheet-view" style="place-items:start center"><div class="sheet" id="sheet"></div></div>
+      <div class="dock" id="pager">
+        <button type="button" class="icon" id="prev" aria-label="Hoja anterior"><Icon d="M14 6l-6 6 6 6" /></button>
+        <span id="page"></span>
+        <button type="button" class="icon" id="next" aria-label="Hoja siguiente"><Icon d="M10 6l6 6-6 6" /></button>
+      </div>
+    </main>
+    <aside class="panel right" aria-label="Hoja">
+      <div class="sec">
+        <h2>Estilo</h2>
+        <div class="g6" id="styles"></div>
+        <p class="note" id="style-name"></p>
+      </div>
+      <div class="sec">
+        <h2>Papel</h2>
+        <Seg id="paper" label="Papel" options={[["carta", "Carta"], ["a4", "A4"]]} value="carta" />
+      </div>
+      <div class="sec">
+        <h2>Columnas</h2>
+        <Seg id="columns" label="Columnas" options={[["2", "2"], ["3", "3"], ["4", "4"], ["5", "5"], ["6", "6"]]} value="3" />
+      </div>
+      <div class="sec" style="border:0">
+        <div class="toggle-row">Mostrar el nombre<button type="button" class="toggle" id="names" role="switch" aria-checked="true" aria-label="Mostrar el nombre"></button></div>
+        <div class="toggle-row">Líneas para recortar<button type="button" class="toggle" id="cuts" role="switch" aria-checked="true" aria-label="Líneas para recortar"></button></div>
+      </div>
+      <div class="sec foot">
+        <Seg id="out" label="Formato" options={[["pdf", "Hoja PDF"], ["svg", "ZIP con SVG"], ["png", "ZIP con PNG"]]} value="pdf" />
+        <button type="button" class="go press" id="export"><b></b><span></span></button>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../../scripts/qr/lote";
+</script>

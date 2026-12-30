@@ -1946,6 +1946,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "holi_wasm_qr_paths"
+version = "0.1.0"
+dependencies = [
+ "holi-qr",
+ "ttf-parser 0.25.1",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "holi_wasm_qr_reader"
 version = "0.1.0"
 dependencies = [

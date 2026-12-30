@@ -1,0 +1,25 @@
+{
+  "name": "holi-suite",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "start": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource-variable/onest": "^5.2.8",
+    "@fontsource-variable/unbounded": "^5.2.8",
+    "@holi/wasm-qr-paths": "workspace:*",
+    "@holi/wasm-qr-reader": "workspace:*",
+    "astro": "catalog:",
+    "fflate": "^0.8.2"
+  },
+  "devDependencies": {
+    "vitest": "catalog:"
+  }
+}

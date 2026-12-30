@@ -1,0 +1,123 @@
+---
+import Base from "../../layouts/Base.astro";
+import Icon from "../../components/Icon.astro";
+import Seg from "../../components/Seg.astro";
+import ToolBar from "../../components/ToolBar.astro";
+import { QR_TABS } from "../../lib/qr/tabs";
+import "../../styles/work.css";
+import "../../styles/qr.css";
+---
+
+<Base title="Holi QR: crea códigos con tu estilo, gratis" description="Crea códigos QR con 16 formas, logo, degradados y marco. Expórtalos en PNG, SVG o PDF sin registro ni límite." path="/qr/">
+  <div class="app">
+    <ToolBar tool="qr" tab="Crear" tabs={QR_TABS} history />
+    <aside class="panel left" aria-label="Contenido">
+      <div class="sec">
+        <h2>Contenido <span class="v" id="kind-name"></span></h2>
+        <div class="g4" id="kinds"></div>
+        <button type="button" class="link" id="more-kinds" aria-expanded="false" aria-controls="kinds"></button>
+      </div>
+      <div class="sec" id="fields" style="border:0"></div>
+      <div class="sec checks" aria-live="polite">
+        <h2>Revisión</h2>
+        <div id="checks"></div>
+      </div>
+    </aside>
+    <main class="stage dots" aria-label="Vista previa">
+      <h1 class="sr">Crear un código QR</h1>
+      <div class="view"><div class="art" id="art"></div></div>
+      <div class="dock">
+        <Seg id="view" label="Vista" options={[["code", "Código"], ["sign", "Cartel"]]} value="code" />
+        <button type="button" class="icon" id="less" aria-label="Alejar"><Icon d="M5 12h14" /></button>
+        <button type="button" class="zoom" id="zoom" aria-label="Volver al 100 %">100 %</button>
+        <button type="button" class="icon" id="more" aria-label="Acercar"><Icon d="M5 12h14M12 5v14" /></button>
+      </div>
+    </main>
+    <aside class="panel right" aria-label="Diseño">
+      <div class="sec">
+        <h2>Plantillas</h2>
+        <div class="g6" id="presets"></div>
+      </div>
+      <div class="sec" style="padding-bottom:14px">
+        <Seg id="tabs" label="Apartado de diseño" options={[["shape", "Forma"], ["color", "Color"], ["logo", "Logo"], ["label", "Marco"]]} value="shape" />
+      </div>
+      <div data-tab="shape">
+        <div class="sec">
+          <h2>Módulos <span class="v" id="body-name"></span></h2>
+          <div class="g4 small" id="bodies"></div>
+        </div>
+        <div class="sec">
+          <h2>Marco de las esquinas <span class="v" id="frame-name"></span></h2>
+          <div class="g4 small" id="frames"></div>
+        </div>
+        <div class="sec">
+          <h2>Centro de las esquinas <span class="v" id="ball-name"></span></h2>
+          <div class="g6" id="balls"></div>
+        </div>
+        <div class="sec tight">
+          <label class="h" for="margin">Margen <span class="v" id="margin-name"></span></label>
+          <input id="margin" type="range" min="0" max="8" />
+        </div>
+      </div>
+      <div data-tab="color" hidden>
+        <div class="sec">
+          <h2>Relleno</h2>
+          <Seg id="fill" label="Relleno" options={[["solid", "Liso"], ["linear", "Lineal"], ["radial", "Radial"]]} value="solid" />
+        </div>
+        <div class="sec">
+          <h2>Color <span class="v" id="ink-name"></span></h2>
+          <div class="g6" id="inks"></div>
+          <div id="second" class="stack" hidden>
+            <h2>Segundo color <span class="v" id="ink2-name"></span></h2>
+            <div class="g6" id="inks2"></div>
+          </div>
+        </div>
+        <div class="sec">
+          <h2>Fondo <span class="v" id="paper-name"></span></h2>
+          <div class="g6" id="papers"></div>
+        </div>
+      </div>
+      <div data-tab="logo" hidden>
+        <div class="sec">
+          <h2>Logo al centro <span class="v" id="logo-name"></span></h2>
+          <div class="g4" id="logos"></div>
+        </div>
+        <div class="sec tight">
+          <label class="h" for="logo-size">Tamaño <span class="v" id="logo-size-name"></span></label>
+          <input id="logo-size" type="range" min="14" max="28" />
+          <p class="note">Con logo, la resistencia sube a Máxima para que el código se siga leyendo.</p>
+        </div>
+      </div>
+      <div data-tab="label" hidden>
+        <div class="sec">
+          <h2>Marco</h2>
+          <Seg id="label" label="Marco" options={[["none", "Ninguno"], ["bottom", "Abajo"], ["top", "Arriba"], ["border", "Borde"]]} value="bottom" />
+          <label class="field">Texto del marco<input id="label-text" maxlength="24" autocomplete="off" /></label>
+        </div>
+        <div class="sec">
+          <label class="field">Título del cartel<input id="sign-title" maxlength="48" autocomplete="off" /></label>
+        </div>
+      </div>
+      <div class="sec" style="border:0">
+        <h2>Resistencia a daños</h2>
+        <Seg id="level" label="Resistencia a daños" options={[["L", "Baja"], ["M", "Media"], ["Q", "Alta"], ["H", "Máxima"]]} value="M" />
+      </div>
+      <div class="sec foot">
+        <Seg id="format" label="Formato" options={[["png", "PNG"], ["svg", "SVG"], ["pdf", "PDF"], ["jpg", "JPG"], ["webp", "WebP"]]} value="png" />
+        <label class="pixels" id="pixels-row">Ancho
+          <select id="pixels">
+            <option value="512">512 px</option><option value="1024">1024 px</option>
+            <option value="2048">2048 px</option><option value="4096">4096 px</option>
+          </select>
+        </label>
+        <div class="pair">
+          <button type="button" class="quiet" id="save">Guardar</button>
+          <button type="button" class="go press" id="export"><b></b><span>Exportar PNG</span></button>
+        </div>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../../scripts/qr/crear";
+</script>

@@ -1,0 +1,16 @@
+---
+/** A row of choices with a sliding marker. `bindSeg` gives it behaviour. */
+interface Props {
+  id: string;
+  label: string;
+  options: [value: string, text: string][];
+  value: string;
+}
+const { id, label, options, value } = Astro.props;
+const at = Math.max(0, options.findIndex(([key]) => key === value));
+---
+
+<div class="seg" id={id} role="group" aria-label={label} style={`--n:${options.length};--i:${at}`}>
+  <i></i>
+  {options.map(([key, text]) => <button type="button" value={key} aria-pressed={key === value ? "true" : "false"}>{text}</button>)}
+</div>

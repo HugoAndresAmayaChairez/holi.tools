@@ -1,0 +1,66 @@
+---
+import Glyph from "./Glyph.astro";
+import Icon from "./Icon.astro";
+import { TOOLS } from "../lib/tools";
+interface Props {
+  tool: string;
+  tab?: string;
+  tabs?: [href: string, name: string][];
+  history?: boolean;
+}
+const { tool, tab, tabs = [], history = false } = Astro.props;
+const current = TOOLS.find((item) => item.id === tool)!;
+---
+
+<header class="bar">
+  <a href="/" class="press logo" aria-label="Volver al inicio de Holi">holi</a>
+  <div class="switch">
+    <button type="button" class="sw-app press" id="tools" aria-expanded="false" aria-controls="tools-menu">
+      <Glyph tool={current} size={28} /><span>{current.name}</span>
+      <span class="turn"><Icon d="M7 10l5 5 5-5" size={18} /></span>
+    </button>
+    <div class="menu" id="tools-menu" hidden>
+      <input id="tools-find" type="search" aria-label="Buscar herramienta" placeholder="Buscar herramienta" autocomplete="off" />
+      {
+        TOOLS.map((item) => {
+          const Tag = item.href ? "a" : "div";
+          return (
+            <Tag class:list={["mi", { soon: !item.href }]} href={item.href} data-tool={item.id}>
+              <Glyph tool={item} size={40} />
+              <span>
+                <b>
+                  {item.name}
+                  {!item.href && <em>En camino</em>}
+                </b>
+                <span>{item.summary}</span>
+              </span>
+            </Tag>
+          );
+        })
+      }
+      <p class="note" id="tools-none" hidden>Todavía no hay una herramienta para eso.</p>
+    </div>
+  </div>
+  <nav class="tabs" aria-label={`Secciones de ${current.name}`}>
+    {tabs.map(([href, name]) => <a href={href} class:list={{ on: name === tab }} aria-current={name === tab ? "page" : undefined}>{name}</a>)}
+  </nav>
+  <div class="acts">
+    {
+      history && (
+        <>
+          <button type="button" class="icon" id="undo" aria-label="Deshacer" title="Deshacer (Ctrl+Z)" disabled>
+            <Icon d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3" />
+          </button>
+          <button type="button" class="icon" id="redo" aria-label="Rehacer" title="Rehacer (Ctrl+Mayús+Z)" disabled>
+            <Icon d="M16 5l4 4-4 4M20 9H10a6 6 0 0 0 0 12h3" />
+          </button>
+        </>
+      )
+    }
+  </div>
+</header>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+  import "../scripts/toolbar";
+</script>

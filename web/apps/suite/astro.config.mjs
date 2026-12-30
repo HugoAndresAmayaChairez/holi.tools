@@ -1,0 +1,15 @@
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { defineConfig } from "astro/config";
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+
+export default defineConfig({
+  site: "https://holi.tools",
+  devToolbar: { enabled: false },
+  vite: {
+    server: { fs: { allow: [repoRoot] } },
+    worker: { format: "es" },
+    optimizeDeps: { exclude: ["@holi/wasm-qr-paths", "@holi/wasm-qr-reader"] },
+  },
+});

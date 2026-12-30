@@ -1,0 +1,33 @@
+---
+import Base from "../../layouts/Base.astro";
+import ToolBar from "../../components/ToolBar.astro";
+import { QR_TABS } from "../../lib/qr/tabs";
+import "../../styles/work.css";
+import "../../styles/qr.css";
+---
+
+<Base title="Mis códigos QR en Holi" description="Tus códigos QR guardados en este navegador: búscalos, ordénalos en carpetas y descarga un respaldo." path="/qr/codigos/">
+  <div class="app plain-app" style="grid-template-columns:236px minmax(0,1fr) 340px" id="shell">
+    <ToolBar tool="qr" tab="Mis códigos" tabs={QR_TABS} />
+    <aside class="panel left fold" aria-label="Carpetas">
+      <div id="folders" style="display:contents"></div>
+      <div class="aside">
+        <p class="note">Se guardan en este navegador. Descarga un respaldo para llevarlos a otro equipo.</p>
+        <button type="button" class="quiet" id="backup">Descargar respaldo</button>
+        <label class="quiet">Abrir respaldo<input type="file" id="restore" accept=".json,application/json" aria-label="Abrir respaldo" /></label>
+      </div>
+    </aside>
+    <main class="codes">
+      <div class="top">
+        <h1 id="heading">Mis códigos</h1>
+        <input class="hex" id="find" type="search" aria-label="Buscar un código" placeholder="Buscar" autocomplete="off" />
+        <a href="/qr/" class="new press" data-new>Código nuevo</a>
+      </div>
+      <div id="rows" style="display:contents"></div>
+    </main>
+    <aside class="panel right" id="detail" aria-label="Detalle"></aside>
+  </div>
+</Base>
+<script>
+  import "../../scripts/qr/codigos";
+</script>

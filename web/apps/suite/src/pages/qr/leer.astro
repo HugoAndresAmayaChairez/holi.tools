@@ -1,0 +1,29 @@
+---
+import Base from "../../layouts/Base.astro";
+import ToolBar from "../../components/ToolBar.astro";
+import { QR_TABS } from "../../lib/qr/tabs";
+import "../../styles/work.css";
+import "../../styles/qr.css";
+---
+
+<Base title="Leer un código QR desde una imagen o la cámara | Holi" description="Suelta una captura, pega una imagen o usa la cámara para saber qué dice un código QR antes de abrirlo." path="/qr/leer/">
+  <div class="app" style="grid-template-columns:minmax(0,1fr)">
+    <ToolBar tool="qr" tab="Leer" tabs={QR_TABS} />
+    <main class="stage dots reader" style="order:1">
+      <div class="drop" id="drop">
+        <h1 id="title">¿Qué dice este código?</h1>
+        <div id="show" style="display:contents"></div>
+        <p class="note" id="help" style="font-size:16px">Suelta una imagen, pégala o elige un archivo.</p>
+        <div class="found" id="found" hidden></div>
+        <div class="pair" id="actions"></div>
+        <div class="pair">
+          <label class="quiet">Elegir imagen<input type="file" id="file" accept="image/*" aria-label="Elegir imagen" /></label>
+          <button type="button" class="quiet" id="camera">Usar la cámara</button>
+        </div>
+      </div>
+    </main>
+  </div>
+</Base>
+<script>
+  import "../../scripts/qr/leer";
+</script>

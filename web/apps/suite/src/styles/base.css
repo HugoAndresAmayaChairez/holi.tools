@@ -1,0 +1,18 @@
+:root {
+  --display: "Unbounded Variable", Unbounded, system-ui, sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  margin: 0;
+  font-family: "Onest Variable", Onest, system-ui, sans-serif;
+  color: #17151f;
+  -webkit-font-smoothing: antialiased;
+}
+a, a:hover { color: inherit; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

@@ -1,0 +1,30 @@
+---
+import "@fontsource-variable/onest/wght.css";
+import "@fontsource-variable/unbounded/wght.css";
+import "../styles/base.css";
+
+interface Props {
+  title: string;
+  description: string;
+  path: string;
+  /** Colour behind the page and in the browser's own bar. */
+  ground?: string;
+}
+const { title, description, path, ground = "#eeedf3" } = Astro.props;
+const url = new URL(path, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="es" style={`background:${ground}`}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content={ground} />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={url} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  </head>
+  <body><slot /></body>
+</html>

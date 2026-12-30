@@ -1,0 +1,14 @@
+---
+import type { Tool } from "../lib/tools";
+interface Props {
+  tool: Tool;
+  size?: number;
+}
+const { tool, size = 32 } = Astro.props;
+const edge = tool.color === "#ffffff";
+---
+
+<svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" class="glyph" style={`color:${edge ? "#fff" : tool.ink}`}>
+  <rect width="24" height="24" rx="7" fill={edge ? "#17151f" : tool.color}></rect>
+  <Fragment set:html={tool.glyph} />
+</svg>
