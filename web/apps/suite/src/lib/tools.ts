@@ -42,7 +42,7 @@ export const TOOLS: Tool[] = [
     id: "pdf",
     name: "PDF",
     summary: "Une, divide, comprime, firma y protege tus PDF.",
-    keywords: "pdf unir juntar combinar dividir separar cortar ordenar girar paginas comprimir peso firmar firma contrasena proteger desbloquear fotos jpg convertir documento merge join split reorder rotate pages compress sign signature password lock unlock photos document",
+    keywords: "pdf unir juntar combinar dividir separar cortar ordenar girar paginas comprimir peso firmar firma contrasena proteger desbloquear fotos jpg convertir documento merge join split reorder rotate pages compress sign signature password lock unlock photos document estado cuenta banco excel csv bbva banorte santander banamex hsbc bank statement spreadsheet",
     page: "pdf",
     color: "#0f7a3d",
     ink: "#ffffff",

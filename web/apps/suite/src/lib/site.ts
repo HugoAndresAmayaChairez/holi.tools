@@ -59,6 +59,10 @@ export const PAGES = {
     en: { path: "/pdf/password/", title: "Add or remove a PDF password, free | Holi", description: "Lock a PDF with a password and AES-256, or save a copy without the password you already know. It all happens on your device." },
     es: { path: "/es/pdf/contrasena/", title: "Poner o quitar contraseña a un PDF, gratis | Holi", description: "Protege un PDF con contraseña y cifrado AES-256, o guarda una copia sin la contraseña que ya conoces. Todo ocurre en tu equipo." },
   },
+  pdfBank: {
+    en: { path: "/pdf/bank-statement/", title: "Mexican bank statement PDF to Excel or CSV, free | Holi", description: "Turn BBVA, Banorte, Santander, Banamex and HSBC Mexico statements into a spreadsheet and check that the balance adds up. Nothing is uploaded." },
+    es: { path: "/es/pdf/estado-de-cuenta/", title: "Estado de cuenta en PDF a Excel o CSV, gratis | Holi", description: "Pasa a Excel tus estados de cuenta de BBVA, Banorte, Santander, Banamex y HSBC, y comprueba que el saldo cuadre. Sin registro y sin subirlos." },
+  },
   privacy: {
     en: { path: "/privacy/", title: "Privacy | Holi", description: "What Holi does with your files, what stays in your browser and what the server can see." },
     es: { path: "/es/privacidad/", title: "Privacidad | Holi", description: "Qué hace Holi con tus archivos, qué se queda en tu navegador y qué puede ver el servidor." },
@@ -87,11 +91,12 @@ export const QR_TABS: [page: PageId, name: Text][] = [
 ];
 
 /** Sections of one workspace: they switch without leaving the page, so open files stay. */
-export const PDF_TABS: [page: PageId, name: Text, mode: "organize" | "photos" | "split" | "compress" | "sign" | "lock"][] = [
+export const PDF_TABS: [page: PageId, name: Text, mode: "organize" | "photos" | "split" | "compress" | "sign" | "lock" | "bank"][] = [
   ["pdf", "Organizar", "organize"],
   ["pdfPhotos", "Fotos a PDF", "photos"],
   ["pdfSplit", "Dividir", "split"],
   ["pdfCompress", "Comprimir", "compress"],
   ["pdfSign", "Firmar", "sign"],
   ["pdfLock", "Contraseña", "lock"],
+  ["pdfBank", "Banco a Excel", "bank"],
 ];

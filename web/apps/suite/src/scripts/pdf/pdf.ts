@@ -7,9 +7,10 @@ import { $, bindSeg, el, line, toast, work } from "../ui";
 import { saveAll, takeFiles } from "../files";
 import { pixelsOf } from "./arts";
 import { chooseAll, chooseDoc, chooseNone, chooseText, doublePicked, drawGrid, openAlone, pickedText, removePicked, reverse, turnPicked, weave } from "./grid";
+import { bankDoc, drawBank, forgetReadings, showDoc } from "./bank";
 import { drawSheet, setZoom, showInstead, step } from "./sheet";
 import { drawSigner } from "./signer";
-import { add, app, changed, docs, onChange, picked, removeDoc, set, setPaper, unlock, used, viewOf, type Doc, type Mode } from "./state";
+import { add, app, busy, changed, docs, onChange, picked, removeDoc, set, setPaper, unlock, used, viewOf, type Doc, type Mode } from "./state";
 
 /* ---------- sections ---------- */
 const root = $(".app");
@@ -102,7 +103,7 @@ let saving = 0;
 function ahead() {
   const { items, settings } = app.state;
   const groups = allGroups();
-  const sign = items.length && settings.level !== "none" ? signOf(groups) : "";
+  const sign = items.length && !busy() && settings.level !== "none" ? signOf(groups) : "";
   if (sign === queued) return;
   queued = sign;
   clearTimeout(resting);
@@ -140,14 +141,14 @@ async function save(groups: Item[][], base: string) {
   await saveAll(made.map(({ blob }, at) => ({ name: names[at], blob })), `${base}.zip`);
 }
 const main = $<HTMLButtonElement>("#export");
-main.addEventListener("click", () => void work(main, t("Listo"), async () => {
+main.addEventListener("click", () => !busy() && void work(main, t("Listo"), async () => {
   await save(allGroups(), cleanName(nameBox.value.trim(), defaultName()));
   app.saved = true;
 }));
 main.addEventListener("settled", changed);
 $("#only").addEventListener("click", async () => {
   const chosen = app.state.items.filter((item) => picked.has(item.id));
-  if (!chosen.length) return;
+  if (!chosen.length || busy()) return;
   toast(t("Preparando…"));
   try {
     await save([chosen], `${cleanName(nameBox.value.trim(), defaultName())}-${t("páginas")}`);
@@ -191,7 +192,7 @@ function rowOf(doc: Doc): HTMLElement {
   const row = el(
     "div",
     { class: "ph" },
-    el("button", { type: "button", onclick: () => { if (app.mode === "sign") { app.at = app.state.items.find((item) => item.source === doc.id)?.id ?? app.at; changed(); } else chooseDoc(doc.id); } }, el("span", { class: "blank" }), el("span", {}, el("b", {}, doc.name), el("small", {}))),
+    el("button", { type: "button", onclick: () => { if (app.mode === "bank") showDoc(doc.id); else if (app.mode === "sign") { app.at = app.state.items.find((item) => item.source === doc.id)?.id ?? app.at; changed(); } else chooseDoc(doc.id); } }, el("span", { class: "blank" }), el("span", {}, el("b", {}, doc.name), el("small", {}))),
     remove,
   );
   rows.set(doc.id, row);
@@ -202,12 +203,13 @@ function drawList() {
   const shown = [...docs.values()].filter((doc) => doc.state !== "ready" || inUse.has(doc.id));
   const wanted = shown.map(rowOf);
   if (wanted.length !== list.children.length || wanted.some((row, at) => list.children[at] !== row)) list.replaceChildren(...wanted);
+  for (const id of rows.keys()) if (!docs.has(id)) rows.delete(id);
   $("#count").textContent = shown.length ? String(shown.length) : "";
   for (const doc of shown) {
     const row = rows.get(doc.id)!;
     row.style.setProperty("--own", doc.color);
     const mine = app.state.items.filter((item) => item.source === doc.id);
-    row.classList.toggle("on", app.mode !== "sign" && mine.length > 0 && mine.length < app.state.items.length && mine.every((item) => picked.has(item.id)));
+    row.classList.toggle("on", app.mode === "bank" ? shown.length > 1 && doc.id === bankDoc() : app.mode !== "sign" && mine.length > 0 && mine.length < app.state.items.length && mine.every((item) => picked.has(item.id)));
     $("small", row).textContent = {
       opening: t("Abriendo…"),
       locked: t("Pide contraseña"),
@@ -269,8 +271,6 @@ function drawPanel() {
   $("#weave").hidden = items.length < 4;
   $("#picked").textContent = pickedText();
   $("#pick-all").textContent = picked.size && picked.size === items.length ? t("Ninguna") : t("Todas");
-  const opened = used().filter((doc) => doc.wasLocked);
-  $("#was-locked").hidden = !opened.length || !!app.password;
   const word = $<HTMLInputElement>("#password");
   if (word.value !== app.password) word.value = app.password;
   $("#weak").hidden = !app.password || app.password.length >= 8;
@@ -308,6 +308,7 @@ function drawFoot() {
     if (!note.textContent && from.some((doc) => doc.signed)) note.textContent = t("Trae una firma electrónica certificada. Al cambiar el PDF deja de ser válida: guarda también el original.");
   }
   note.hidden = !note.textContent;
+  $("#was-locked").hidden = !!app.password || !from.some((doc) => doc.wasLocked);
 
   const key = JSON.stringify([settings.level, app.password !== "", groups.length, settings.split]);
   if (key !== chips) {
@@ -323,26 +324,30 @@ function drawFoot() {
   $("#name-box").hidden = !items.length;
   nameBox.placeholder = defaultName();
   if (!main.dataset.state) {
-    main.disabled = !items.length;
-    $("span", main).textContent = groups.length > 1 ? t("Descargar {0} archivos", groups.length) : t("Descargar PDF");
+    main.disabled = !items.length || busy();
+    $("span", main).textContent = items.length && busy() ? t("Abriendo…") : groups.length > 1 ? t("Descargar {0} archivos", groups.length) : t("Descargar PDF");
   }
   const only = $<HTMLButtonElement>("#only");
+  only.disabled = busy();
   only.hidden = app.mode === "sign" || !picked.size || picked.size === items.length;
 }
 
 const lockBox = $("#unlock");
 function drawStage() {
   const { items } = app.state;
-  const alone = items.length > 0 && app.alone;
+  const bank = app.mode === "bank" && items.length > 0;
+  const alone = items.length > 0 && app.alone && !bank;
   const locked = [...docs.values()].find((doc) => doc.state === "locked");
   const opening = [...docs.values()].some((doc) => doc.state === "opening");
   $("#start").hidden = items.length > 0 || !!locked || opening;
   $("#wait").hidden = items.length > 0 || !!locked || !opening;
-  $("#view").classList.toggle("table", !alone && items.length > 0);
+  $("#view").classList.toggle("table", !alone && !bank && items.length > 0);
   $("#view").classList.toggle("wide", alone);
-  $("#grid").hidden = !items.length || alone;
+  $("#grid").hidden = !items.length || alone || bank;
+  $("#ledger").hidden = !bank;
+  $("#view").classList.toggle("ledger", bank);
   $("#sheet").hidden = !alone;
-  $("#dock").hidden = !items.length || alone;
+  $("#dock").hidden = !items.length || alone || bank;
   $("#dock-alone").hidden = !alone;
   $("#back").hidden = app.mode === "sign";
   root.dataset.mode = app.mode;
@@ -370,7 +375,7 @@ function drawStage() {
     $("#side").hidden = !ready;
     segs.side.set(side);
     drawSheet();
-  } else if (items.length) drawGrid();
+  } else if (items.length && !bank) drawGrid();
 }
 onChange(() => {
   ahead();
@@ -379,6 +384,8 @@ onChange(() => {
   drawStage();
   drawFoot();
   drawSigner();
+  forgetReadings();
+  drawBank();
 });
 
 /* ---------- controls ---------- */
@@ -412,7 +419,7 @@ $("#back").addEventListener("click", () => { app.alone = false; changed(); });
 $("#prior").addEventListener("click", () => step(-1));
 $("#next").addEventListener("click", () => step(1));
 addEventListener("keydown", (event) => {
-  if (!app.alone || (event.target as Element).closest?.("input, textarea, .mark, [role=slider]")) return;
+  if (!app.alone || app.mode === "bank" || (event.target as Element).closest?.("input, textarea, .mark, [role=slider]")) return;
   if (event.key === "ArrowRight" || event.key === "PageDown") step(1);
   else if (event.key === "ArrowLeft" || event.key === "PageUp") step(-1);
   else if (event.key === "Escape" && app.mode !== "sign") $("#back").click();
@@ -424,6 +431,10 @@ word.addEventListener("input", () => {
   app.password = word.value;
   app.saved = false;
   changed();
+});
+$("#go-lock").addEventListener("click", () => {
+  tabs.find((tab) => tab.dataset.mode === "lock")?.click();
+  requestAnimationFrame(() => requestAnimationFrame(() => word.focus()));
 });
 $("#show-word").addEventListener("click", (event) => {
   const show = word.type === "password";

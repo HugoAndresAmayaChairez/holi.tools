@@ -9,6 +9,7 @@ mod images;
 mod outline;
 mod photo;
 mod save;
+mod slim;
 mod walk;
 
 pub use build::{build, Mark, PagePlan, Picture};

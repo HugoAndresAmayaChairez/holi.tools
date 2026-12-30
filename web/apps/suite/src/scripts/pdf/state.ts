@@ -4,8 +4,9 @@ import { forget, type Viewable } from "../../lib/pdf/view";
 import { isHeic } from "../../lib/image/heic";
 import { t } from "../../lib/i18n";
 import { History, store, toast } from "../ui";
+import { dropArts } from "./arts";
 
-export type Mode = "organize" | "photos" | "split" | "compress" | "sign" | "lock";
+export type Mode = "organize" | "photos" | "split" | "compress" | "sign" | "lock" | "bank";
 
 export interface Doc {
   id: number;
@@ -73,6 +74,34 @@ function settle() {
     app.alone = app.mode === "sign";
   }
   app.saved = !items.length;
+  clearTimeout(sweeping);
+  sweeping = window.setTimeout(sweep, 6000);
+}
+let sweeping = 0;
+/** Files without pages rest: only the original stays, in case Undo brings them back. */
+const resting = new Set<number>();
+function sweep() {
+  const states = history.all();
+  const reachable = new Set(states.flatMap(({ items }) => items.map((item) => item.source)));
+  const now = new Set(app.state.items.map((item) => item.source));
+  for (const doc of [...docs.values()]) {
+    if (doc.state !== "ready") continue;
+    if (now.has(doc.id)) resting.delete(doc.id);
+    else if (!reachable.has(doc.id)) discard(doc);
+    else if (!resting.has(doc.id)) {
+      resting.add(doc.id);
+      forget(viewOf(doc).id);
+      void closePdf(doc.id).catch(() => undefined);
+      doc.version++;
+    }
+  }
+  dropArts(new Set(states.flatMap(({ items }) => items.flatMap((item) => item.marks.map((mark) => mark.art)))));
+}
+function discard(doc: Doc) {
+  docs.delete(doc.id);
+  resting.delete(doc.id);
+  forget(viewOf(doc).id);
+  void closePdf(doc.id).catch(() => undefined);
 }
 const history = new History(app.state, (value) => {
   app.state = value;
@@ -105,10 +134,18 @@ const looksPdf = async (file: File) =>
   file.type === "application/pdf" || /\.pdf$/i.test(file.name) || (await file.slice(0, 1024).text()).includes("%PDF-");
 const looksPhoto = async (file: File) => (file.type.startsWith("image/") && file.type !== "image/svg+xml") || (await isHeic(file));
 
+/** Files on their way in or photos being laid out: what is on screen is not the whole document yet. */
+export const busy = (): boolean => arriving > 0 || laying > 0 || [...docs.values()].some((doc) => doc.state === "opening");
+let arriving = 0;
 let adding: Promise<void> = Promise.resolve();
 export function add(files: File[]): void {
   // In order, so pages arrive as the files were chosen.
-  adding = adding.then(() => take(files)).catch((error) => console.error(error));
+  arriving++;
+  changed();
+  adding = adding.then(() => take(files)).catch((error) => console.error(error)).finally(() => {
+    arriving--;
+    changed();
+  });
 }
 async function take(files: File[]) {
   const fresh: Doc[] = [];
@@ -134,7 +171,11 @@ async function take(files: File[]) {
 async function load(doc: Doc): Promise<void> {
   try {
     if (doc.kind === "photo") {
-      doc.pdf = await photoPage(doc.file, app.paper);
+      // The sheet may change while the photo is being laid out.
+      for (let paper: Paper | null = null; paper !== app.paper; ) {
+        paper = app.paper;
+        doc.pdf = await photoPage(doc.file, paper);
+      }
       doc.pages = 1;
     } else {
       const facts = await openPdf({ id: doc.id, blob: doc.pdf, password: doc.password });
@@ -145,8 +186,14 @@ async function load(doc: Doc): Promise<void> {
     // It may have been taken off the list meanwhile.
     if (!docs.has(doc.id)) return void closePdf(doc.id);
     doc.state = "ready";
-    const items = Array.from({ length: doc.pages }, (_, page): Item => ({ id: crypto.randomUUID(), source: doc.id, page, turn: 0, marks: [], cut: page === 0 && app.state.items.length > 0 }));
-    put({ items: [...app.state.items, ...items] });
+    const items = Array.from({ length: doc.pages }, (_, page): Item => ({ id: crypto.randomUUID(), source: doc.id, page, turn: 0, marks: [], cut: page === 0 }));
+    // A file that waited for its password goes back to its place among the others.
+    const order = [...docs.keys()];
+    const later = new Set(order.slice(order.indexOf(doc.id) + 1));
+    const before = app.state.items.findIndex((item) => later.has(item.source));
+    const at = before < 0 ? app.state.items.length : before;
+    const all = [...app.state.items.slice(0, at), ...items, ...app.state.items.slice(at).map((item, index) => (index ? item : { ...item, cut: true }))];
+    put({ items: all.map((item, index) => (index || !item.cut ? item : { ...item, cut: false })) });
   } catch (error) {
     const why = error instanceof PdfTrouble ? error.why : "broken";
     doc.state = why === "locked" || why === "password" ? "locked" : "bad";
@@ -173,24 +220,28 @@ export function removeDoc(doc: Doc): void {
     toast(t("Quitamos «{0}»", doc.name), { name: t("Deshacer"), run: () => history.undo() });
     return;
   }
-  docs.delete(doc.id);
-  forget(viewOf(doc).id);
-  void closePdf(doc.id);
+  discard(doc);
   changed();
 }
 
 /* ---------- photos ---------- */
 let laying = 0;
+let sheet = 0;
 export async function setPaper(change: Partial<Paper>): Promise<void> {
   app.paper = { ...app.paper, ...change };
   store.write(PAPER, app.paper);
-  const turn = ++laying;
+  const turn = ++sheet;
+  laying++;
   changed();
+  await layAgain(() => turn === sheet).finally(() => laying--);
+  changed();
+}
+async function layAgain(current: () => boolean): Promise<void> {
   for (const doc of docs.values()) {
     if (doc.kind !== "photo" || doc.state !== "ready") continue;
     try {
       const pdf = await photoPage(doc.file, app.paper);
-      if (turn !== laying) return;
+      if (!current()) return;
       forget(viewOf(doc).id);
       await closePdf(doc.id);
       doc.pdf = pdf;

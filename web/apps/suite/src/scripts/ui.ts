@@ -175,6 +175,8 @@ export class History<T> {
   }
   undo = () => this.move(this.past, this.next);
   redo = () => this.move(this.next, this.past);
+  /** Every value that Undo or Redo can still bring back, and the current one. */
+  all = (): T[] => [...this.past, this.now, ...this.next];
   private buttons(): void {
     const undo = document.querySelector<HTMLButtonElement>("#undo");
     const redo = document.querySelector<HTMLButtonElement>("#redo");
