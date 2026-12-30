@@ -1,4 +1,4 @@
-import { $typst } from "@myriaddreamin/typst.ts/dist/esm/index.mjs";
+import { $typst, initOptions } from "@myriaddreamin/typst.ts/dist/esm/index.mjs";
 
 // Provide the WASM module URLs explicitly.
 // The upstream `@myriaddreamin/typst.ts/dist/esm/contrib/all-in-one.mjs` assumes
@@ -37,6 +37,10 @@ async function ensureInitOptions() {
 
   $typst.setCompilerInitOptions({
     getModule: () => wasm(typstCompilerWasmUrl),
+    // The library would otherwise fetch its default fonts from a public CDN.
+    beforeBuild: [
+      initOptions.preloadFontAssets({ assets: ["text"], assetUrlPrefix: "/fonts/" }),
+    ],
   });
   $typst.setRendererInitOptions({
     getModule: () => wasm(typstRendererWasmUrl),

@@ -213,6 +213,15 @@ export const mainAppChangelog: LocalizedChangelog = {
 
 export const metadataAppChangelog: VersionEntry[] = [
     {
+        version: "0.6.0",
+        date: "2026-12-30",
+        changes: [
+            "Limpiar JPEG, PNG, WebP y GIF ya no vuelve a comprimir la imagen: los píxeles quedan idénticos y se conservan el perfil de color, la animación y la rotación",
+            "Se detectan el autor, el copyright, el software y la descripción guardados en EXIF, también en PNG y WebP",
+            "Si un archivo no se puede limpiar así, se codifica de nuevo como antes; los GIF dañados se rechazan para no perder su animación"
+        ]
+    },
+    {
         version: "0.5.1",
         date: "2026-09-02",
         changes: [
@@ -752,6 +761,19 @@ const qr103Changes: Record<string, string> = {
 };
 for (const [locale, changes] of Object.entries(qr103Changes)) {
     qrAppChangelog[locale].unshift({ version: "1.0.3", date: "2026-09-05", changes: [changes] });
+}
+
+const qr104Changes: Record<string, string> = {
+    en: "The app opens with a much smaller download: the code reader is now a separate module that loads only when a QR has to be read or checked",
+    es: "La aplicación abre con una descarga mucho menor: el lector es ahora un módulo aparte que se carga solo cuando hay que leer o comprobar un QR",
+    zh: "应用打开时的下载量大幅减小：读取器现为独立模块，仅在需要读取或检查二维码时加载",
+    hi: "ऐप अब बहुत छोटे डाउनलोड के साथ खुलता है: रीडर अलग मॉड्यूल है, जो QR पढ़ने या जाँचने पर ही लोड होता है",
+    ar: "يفتح التطبيق بتنزيل أصغر بكثير: أصبح القارئ وحدة منفصلة تُحمَّل فقط عند قراءة رمز QR أو التحقق منه",
+    bn: "অ্যাপ এখন অনেক ছোট ডাউনলোডে খোলে: রিডার আলাদা মডিউল, যা শুধু QR পড়া বা যাচাইয়ের সময় লোড হয়",
+    pt: "O app abre com um download bem menor: o leitor agora é um módulo separado, carregado só quando é preciso ler ou verificar um QR"
+};
+for (const [locale, changes] of Object.entries(qr104Changes)) {
+    qrAppChangelog[locale].unshift({ version: "1.0.4", date: "2026-12-30", changes: [changes] });
 }
 
 export const labsAppChangelog: LocalizedChangelog = {

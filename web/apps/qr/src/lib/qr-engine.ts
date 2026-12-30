@@ -104,6 +104,7 @@ interface QRHistoryItem {
 }
 
 import { getHoliWasmQr, isHoliWasmQrReady } from './wasm-qr-loader';
+import { getHoliQrReader } from './wasm-qr-reader-loader';
 import { getLuminance } from './utils/color';
 
 // Default config
@@ -220,12 +221,7 @@ export async function decodeQRImage(imageData: ImageData): Promise<string | null
  */
 export async function decodeQRImageViaWasm(imageData: ImageData): Promise<string | null> {
     try {
-        const wasm = await getHoliWasmQr();
-        const decodeFn = (wasm as any).decode_qr_image as undefined | ((bytes: Uint8Array) => string);
-        if (typeof decodeFn !== 'function') {
-            console.warn('wasm-qr: decode_qr_image() missing (pkg likely out of date). Run: pnpm build:wasm');
-            return null;
-        }
+        const reader = await getHoliQrReader();
 
         const canvas = document.createElement('canvas');
         canvas.width = imageData.width;
@@ -244,7 +240,7 @@ export async function decodeQRImageViaWasm(imageData: ImageData): Promise<string
         if (!blob) return null;
 
         const bytes = new Uint8Array(await blob.arrayBuffer());
-        return decodeFn(bytes);
+        return reader.decode_qr_image(bytes);
     } catch (error) {
         console.warn('WASM QR decode failed:', error);
         return null;

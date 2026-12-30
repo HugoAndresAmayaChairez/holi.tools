@@ -1,0 +1,23 @@
+{
+  "name": "@holi/wasm-qr-reader",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Holi.tools QR code reader (WASM)",
+  "license": "AGPL-3.0",
+  "main": "pkg/holi_wasm_qr_reader.js",
+  "types": "pkg/holi_wasm_qr_reader.d.ts",
+  "exports": {
+    ".": {
+      "types": "./pkg/holi_wasm_qr_reader.d.ts",
+      "default": "./pkg/holi_wasm_qr_reader.js"
+    }
+  },
+  "files": [
+    "pkg"
+  ],
+  "scripts": {
+    "build": "wasm-pack build --target web --release",
+    "build:dev": "wasm-pack build --target web --dev"
+  }
+}

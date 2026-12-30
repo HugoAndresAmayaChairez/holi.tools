@@ -1,7 +1,7 @@
 {
   "name": "holi-image",
   "type": "module",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
@@ -16,7 +16,8 @@
     "@holi/ui": "workspace:*",
     "astro": "catalog:",
     "fflate": "^0.8.2",
-    "tailwindcss": "catalog:"
+    "tailwindcss": "catalog:",
+    "@holi/engine-image": "workspace:*"
   },
   "devDependencies": {
     "vitest": "catalog:"

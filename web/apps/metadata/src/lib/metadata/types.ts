@@ -23,6 +23,10 @@ export type FileMetadata = {
   exif?: {
     make?: string;
     model?: string;
+    artist?: string;
+    copyright?: string;
+    software?: string;
+    description?: string;
     datetimeOriginal?: string;
     orientation?: number;
     gps?: { lat: number; lon: number };

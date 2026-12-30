@@ -1,7 +1,7 @@
 {
   "name": "holi-metadata",
   "type": "module",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "scripts": {
     "dev": "astro dev",
     "start": "astro dev",
@@ -18,7 +18,8 @@
     "@holi/configs": "workspace:*",
     "tailwindcss": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:"
+    "react-dom": "catalog:",
+    "@holi/engine-image": "workspace:*"
   },
   "devDependencies": {
     "vitest": "catalog:"

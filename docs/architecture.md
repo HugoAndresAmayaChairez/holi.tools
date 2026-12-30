@@ -6,7 +6,7 @@
 web/apps/                 Deployable Astro applications
 web/packages/ui/          Stable shared layouts and UI primitives
 web/packages/shared-configs/ Small catalogs and shared contracts
-packages/engines/          Runtime-independent TypeScript engines (QR and Typst)
+packages/engines/          Runtime-independent TypeScript engines (QR, Typst and image metadata)
 local/mcp/native/          Holi Local native Rust MCP executable
 local/installer/           Offline per-user Windows/Ubuntu setup executable
 local/mcp/                 Bundled fonts, skill packs and MCP test tooling
@@ -63,6 +63,7 @@ public Rust library or a standalone document-generation CLI.
 | Area                                | Decision                                                                    |
 | ----------------------------------- | --------------------------------------------------------------------------- |
 | `holi-qr`, `wasm-qr`, `wasm-qr-svg` | Keep for the shipping QR engine.                                            |
+| `wasm-qr-reader`                    | QR decoder that the browser loads on demand.                                |
 | `holi-p2p`                          | Keep narrow for tested protocol primitives.                                 |
 | `wasm-crypto`, `wasm-p2p`           | Keep on probation for Holi User; require browser and threat-model coverage. |
 | `wasm-core`                         | No production consumers; retain only while Test experiments need migration. |

@@ -31,6 +31,16 @@ export function fitSize(sourceWidth: number, sourceHeight: number, width: number
   return { width: safeWidth, height: Math.max(1, Math.round(safeWidth / ratio)) };
 }
 
+/** Each image keeps its own size; without one it exports at its cropped size. */
+export function outputSize(crop: Rect, resize?: Size): Size {
+  return resize ?? { width: crop.sw, height: crop.sh };
+}
+
+/** Applies a width proportionally, never enlarging a smaller image. */
+export function fitWidth(crop: Rect, width: number): Size {
+  return fitSize(crop.sw, crop.sh, Math.min(width || crop.sw, crop.sw), 0, true);
+}
+
 export function resolvedMime(format: OutputFormat, original: string): Exclude<OutputFormat, "original"> {
   if (format !== "original") return format;
   if (original === "image/jpeg" || original === "image/png" || original === "image/webp") return original;

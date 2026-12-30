@@ -6,7 +6,7 @@ import {
   EYE_BALL_SHAPES,
   EYE_FRAME_SHAPES,
 } from "./qr-styles-config";
-import { getHoliWasmQr } from "./wasm-qr-loader";
+import { getHoliQrReader } from "./wasm-qr-reader-loader";
 
 /**
  * ScanVerifier - Lightweight QR verification using jsQR
@@ -67,13 +67,8 @@ export class ScanVerifier {
       // Prefer Rust/WASM decoder (rxing / ZXing-like) on the captured PNG bytes.
       let decoded: string | null = null;
       try {
-        const wasm = await getHoliWasmQr();
-        const decodeFn = (wasm as any).decode_qr_image as
-          | undefined
-          | ((bytes: Uint8Array) => string);
-        if (typeof decodeFn === "function") {
-          decoded = decodeFn(new Uint8Array(await blob.arrayBuffer()));
-        }
+        const reader = await getHoliQrReader();
+        decoded = reader.decode_qr_image(new Uint8Array(await blob.arrayBuffer()));
       } catch (e) {
         console.warn("Verifier: WASM decode failed, falling back to jsQR", e);
       }
