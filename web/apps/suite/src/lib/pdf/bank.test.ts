@@ -164,6 +164,14 @@ ${HEAD}
     expect(made.accounts[0].texts).toEqual(["COMPRA", "OTRA COMPRA", "DEVOLUCION", "DEPOSITO"]);
   });
 
+  it("also when that movement is the first one of its column", () => {
+    const made = brief([`${OPEN}\n 02/05/2026  COMPRA                              100.00                      900.00`, `
+             DEVOLUCION                                         50.00        950.00
+ 03/05/2026  COMPRA                               50.00                      900.00`]);
+    expect(made.accounts[0].rows.map((row) => row.slice(0, 3))).toEqual([["2026-05-02", 10000, null], ["2026-05-02", null, 5000], ["2026-05-03", 5000, null]]);
+    expect(made.accounts[0].check).toBe("ok");
+  });
+
   it("does not take the closing balance of another account", () => {
     const table = (opening: string, amount: string) => `${HEAD}
              SALDO ANTERIOR                                                ${opening}
