@@ -61,7 +61,8 @@ const unpack = (text: unknown): Uint8Array => Uint8Array.from(atob(String(text))
 export async function isOpen(code: string): Promise<boolean | null> {
   if (!RELAY) return null;
   try {
-    const { status } = await fetch(`${HTTP}/room/${code}`, { signal: AbortSignal.timeout(8000) });
+    // POST because browsers leave the origin out of a GET to the same site, and the relay asks for it.
+    const { status } = await fetch(`${HTTP}/room/${code}`, { method: "POST", signal: AbortSignal.timeout(8000) });
     return status === 204 ? true : status === 404 ? false : null;
   } catch {
     return null;
