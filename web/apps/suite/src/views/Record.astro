@@ -1,0 +1,179 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import "../styles/work.css";
+import "../styles/files.css";
+import "../styles/record.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+const MODES = [
+  ["screen", t("Pantalla"), "M3 5h18v12H3zM9 21h6M12 17v4"],
+  ["both", t("Pantalla y cámara"), "M21 10V5H3v12h7M7 21h4M17.5 17a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5zM13 22a4.5 4.5 0 0 1 9 0"],
+  ["camera", t("Cámara"), "M3 7h12v10H3zM15 11l6-3.5v9L15 13"],
+  ["voice", t("Voz"), "M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"],
+];
+const CORNERS = [
+  ["0 0", t("Arriba a la izquierda"), "M8.5 8.5h.01"],
+  ["1 0", t("Arriba a la derecha"), "M15.5 8.5h.01"],
+  ["0 1", t("Abajo a la izquierda"), "M8.5 15.5h.01"],
+  ["1 1", t("Abajo a la derecha"), "M15.5 15.5h.01"],
+];
+---
+
+<Base lang={lang} page="record">
+  <div class="app rec" id="app" data-at="setup" data-mode="screen">
+    <ToolBar lang={lang} tool="record" page="record" history />
+    <aside class="panel left" aria-label={t("Grabaciones")}>
+      <div class="sec queue">
+        <h2>{t("Grabaciones")} <span class="v" id="count"></span></h2>
+        <button type="button" class="quiet" id="new" data-when="edit">{t("Nueva grabación")}</button>
+        <div id="list"></div>
+        <p class="note" id="none">{t("Aquí aparecerán tus grabaciones. Se guardan en este navegador hasta que las borres.")}</p>
+      </div>
+    </aside>
+    <main class="stage" aria-label={t("Vista previa")}>
+      <h1 class="sr">{t("Grabar pantalla, cámara y voz")}</h1>
+      <div class="room" data-when="setup live">
+        <div class="scene" id="scene">
+          <div class="desk" aria-hidden="true"><i></i><i></i><i></i></div>
+          <canvas class="wave" id="wave" aria-hidden="true"></canvas>
+          <div class="face" id="face">
+            <Icon d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0" size={44} />
+            <video id="mirror" muted playsinline autoplay aria-label={t("Tu cámara")}></video>
+          </div>
+          <p class="say" id="say"></p>
+          <div class="time" id="time" role="timer" hidden></div>
+          <div class="ready" id="ready" role="status" hidden></div>
+        </div>
+      </div>
+      <div class="dock" data-when="live">
+        <button type="button" class="pill" id="pause" aria-pressed="false"><Icon d="M8 5v14M16 5v14" /><span>{t("Pausar")}</span></button>
+        <button type="button" class="pill" id="mute" aria-pressed="false"><Icon d="M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" /><span>{t("Silenciar")}</span></button>
+        <button type="button" class="pill" id="float" hidden><Icon d="M3 5h18v14H3zM12 12h6v4h-6z" /><span>{t("Controles flotantes")}</span></button>
+        <button type="button" class="pill end" id="stop"><i></i><span>{t("Terminar")}</span></button>
+      </div>
+
+      <div class="room" data-when="edit">
+        <div class="film" id="film">
+          <video id="main" playsinline preload="auto"></video>
+          <canvas class="wave" id="bars" aria-hidden="true"></canvas>
+          <div class="over" id="over" tabindex="0" role="group" aria-label={t("Cámara: flechas para moverla")}><video id="second" playsinline preload="auto"></video></div>
+          <button type="button" class="big" id="big" tabindex="-1" aria-hidden="true"><Icon d="M8 5l11 7-11 7z" size={38} /></button>
+        </div>
+        <p class="wait" id="wait" role="status" hidden></p>
+      </div>
+      <section class="strip" data-when="edit" aria-label={t("Línea de tiempo")}>
+        <div class="tools-row">
+          <button type="button" class="icon" id="play" aria-label={t("Reproducir")} title={t("Reproducir (Espacio)")}><Icon d="M8 5l11 7-11 7z" /></button>
+          <output class="now" id="now"></output>
+          <span class="gap"></span>
+          <button type="button" class="pill" id="in" title={t("Marcar inicio (I)")}><Icon d="M9 4H5v16h4M10 12h9M15 8l4 4-4 4" /><span>{t("Desde aquí")}</span></button>
+          <button type="button" class="pill" id="out" title={t("Marcar fin (O)")}><Icon d="M15 4h4v16h-4M14 12H5M9 8l-4 4 4 4" /><span>{t("Hasta aquí")}</span></button>
+          <button type="button" class="pill cutter" id="cut" title={t("Quitar el tramo (Supr)")} disabled><Icon d="M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 4 8.5 16M8.5 8 20 20" /><span>{t("Quitar tramo")}</span></button>
+          <span class="gap"></span>
+          <button type="button" class="icon" id="less" aria-label={t("Alejar")} title={t("Alejar")}><Icon d="M5 12h14" /></button>
+          <button type="button" class="icon" id="more" aria-label={t("Acercar")} title={t("Acercar")}><Icon d="M5 12h14M12 5v14" /></button>
+        </div>
+        <div class="scroll" id="scroll">
+          <div class="line" id="line">
+            <canvas id="track" aria-hidden="true"></canvas>
+            <div id="gone"></div>
+            <div class="picked" id="picked" hidden></div>
+            <button type="button" class="grip" id="from" role="slider" aria-label={t("Inicio de la grabación")}></button>
+            <button type="button" class="grip end" id="to" role="slider" aria-label={t("Fin de la grabación")}></button>
+            <div class="needle" id="needle"></div>
+          </div>
+        </div>
+        <p class="note" id="tip">{t("Arrastra sobre la línea para elegir un tramo y quitarlo. Mueve los extremos para recortar.")}</p>
+      </section>
+    </main>
+
+    <aside class="panel right" aria-label={t("Ajustes")}>
+      <div class="sec" data-when="setup">
+        <h2>{t("¿Qué quieres grabar?")}</h2>
+        <div class="modes" id="modes">
+          {MODES.map(([id, name, d]) => <button type="button" class="tile" value={id} aria-pressed="false"><Icon d={d} size={28} /><span>{name}</span></button>)}
+        </div>
+        <p class="note" id="mode-note"></p>
+      </div>
+      <div class="sec" data-when="setup" id="mic-box">
+        <div class="toggle-row">{t("Micrófono")}<button type="button" class="toggle" id="mic" role="switch" aria-checked="true" aria-label={t("Micrófono")}></button></div>
+        <div id="mic-more">
+          <label class="field" id="mics-box" hidden><span class="sr">{t("Elegir micrófono")}</span><select id="mics"></select></label>
+          <div class="meter" id="meter" hidden><i></i></div>
+          <button type="button" class="quiet" id="try">{t("Probar micrófono")}</button>
+        </div>
+      </div>
+      <div class="sec" data-when="setup" id="cam-box">
+        <h2>{t("Cámara")}</h2>
+        <button type="button" class="quiet" id="see">{t("Encender cámara")}</button>
+        <label class="field" id="cams-box" hidden><span class="sr">{t("Elegir cámara")}</span><select id="cams"></select></label>
+      </div>
+      <div class="sec" data-when="setup" id="more-box">
+        <div class="toggle-row" id="sound-row">{t("Sonido de la pantalla")}<button type="button" class="toggle" id="sound" role="switch" aria-checked="true" aria-label={t("Sonido de la pantalla")}></button></div>
+        <div class="toggle-row">{t("Cuenta regresiva")}<button type="button" class="toggle" id="count-down" role="switch" aria-checked="true" aria-label={t("Cuenta regresiva")}></button></div>
+        <div id="fps-box">
+          <h2>{t("Movimiento")}</h2>
+          <Seg id="fps" label={t("Movimiento")} options={[["30", t("Normal")], ["60", t("Muy fluido")]]} value="30" />
+        </div>
+      </div>
+      <div class="sec foot" data-when="setup">
+        <button type="button" class="go press" id="start"><b></b><span>{t("Empezar a grabar")}</span></button>
+        <p class="note">{t("Se graba en tu equipo. Nada se sube.")}</p>
+      </div>
+
+      <div class="sec" data-when="live">
+        <h2>{t("Grabando")}</h2>
+        <p class="note" id="live-note"></p>
+        <p class="note">{t("Se va guardando mientras grabas. Si algo falla, la encontrarás en tus grabaciones.")}</p>
+      </div>
+
+      <div class="sec" data-when="edit">
+        <label class="field">{t("Nombre")}<input id="name" maxlength="80" autocomplete="off" /></label>
+      </div>
+      <div class="sec" data-when="edit" id="face-box">
+        <div class="toggle-row" id="cam-row">{t("Mostrar cámara")}<button type="button" class="toggle" id="cam-on" role="switch" aria-checked="true" aria-label={t("Mostrar cámara")}></button></div>
+        <div id="cam-more">
+          <Seg id="shape" label={t("Forma")} options={[["circle", t("Círculo")], ["square", t("Cuadro")], ["wide", t("Completa")]]} value="circle" />
+          <h2><label for="cam-size">{t("Tamaño")}</label></h2>
+          <input type="range" id="cam-size" min="15" max="70" />
+          <div class="g4" id="corners" role="group" aria-label={t("Posición")}>
+            {CORNERS.map(([id, name, d]) => <button type="button" class="tile" value={id} aria-label={name} title={name}><svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="3" stroke-width="1.6"></rect><path d={d} stroke-width="5.5"></path></svg></button>)}
+          </div>
+        </div>
+        <div class="toggle-row">{t("Efecto espejo")}<button type="button" class="toggle" id="flip" role="switch" aria-checked="true" aria-label={t("Efecto espejo")}></button></div>
+      </div>
+      <div class="sec" data-when="edit" id="volume-box">
+        <h2>{t("Volumen")}</h2>
+        <div id="voice-box"><h2 class="sub"><label for="voice">{t("Tu voz")}</label> <span class="v" id="voice-value"></span></h2><input type="range" id="voice" min="0" max="200" step="5" /></div>
+        <div id="sounds-box"><h2 class="sub"><label for="sounds">{t("La pantalla")}</label> <span class="v" id="sounds-value"></span></h2><input type="range" id="sounds" min="0" max="200" step="5" /></div>
+        <button type="button" class="quiet" id="quiet" disabled>{t("Quitar silencios")}</button>
+      </div>
+      <div class="sec" data-when="edit">
+        <h2>{t("Formato")}</h2>
+        <Seg id="video-format" label={t("Formato")} options={[["mp4", "MP4"], ["webm", "WebM"], ["mp3", t("Solo audio")]]} value="mp4" />
+        <Seg id="audio-format" label={t("Formato de audio")} options={[["mp3", "MP3"], ["m4a", "M4A"], ["wav", "WAV"]]} value="mp3" />
+        <div id="size-box"><Seg id="size" label={t("Tamaño")} options={[["0", t("Original")], ["1080", "1080p"], ["720", "720p"]]} value="0" /></div>
+        <div id="quality-box"><Seg id="quality" label={t("Calidad")} options={[["light", t("Ligera")], ["good", t("Buena")], ["best", t("Máxima")]]} value="good" /></div>
+      </div>
+      <div class="sec foot" data-when="edit">
+        <p class="sum" id="sum" aria-live="polite"></p>
+        <div class="save">
+          <button type="button" class="quiet" id="cancel" hidden>{t("Cancelar")}</button>
+          <button type="button" class="go press" id="export" disabled><b></b><span>{t("Descargar")}</span></button>
+        </div>
+        <button type="button" class="link" id="raw">{t("Descargar sin cambios")}</button>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/record/record";
+</script>

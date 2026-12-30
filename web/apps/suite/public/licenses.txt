@@ -7,6 +7,10 @@ libheif and libde265 (LGPL-3.0), through libheif-js: opens HEIC photos.
   Served unmodified as a separate WebAssembly file.
 MozJPEG (BSD-3-Clause), libwebp (BSD-3-Clause) and libaom/libavif (BSD-2-Clause),
   through jSquash (Apache-2.0): https://github.com/jamsinclair/jSquash
+Mediabunny and its AAC and MP3 encoders (MPL-2.0): records, cuts and converts video and sound.
+  https://github.com/Vanilagy/mediabunny
+  The AAC encoder is a build of FFmpeg's libavcodec and the MP3 encoder is a build of LAME,
+  both LGPL-2.1-or-later: https://ffmpeg.org and https://lame.sourceforge.io
 pdf-lib (MIT): https://github.com/Hopding/pdf-lib
 fflate (MIT): https://github.com/101arrowz/fflate
 Unbounded and Onest fonts (SIL Open Font License 1.1)
