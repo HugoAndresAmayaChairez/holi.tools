@@ -32,8 +32,8 @@ export const TOOLS: Tool[] = [
   {
     id: "image",
     name: "Image",
-    summary: "Comprime, recorta y convierte fotos.",
-    keywords: "image imagen foto fotos comprimir recortar convertir girar redimensionar jpg png webp avif heic peso tamano photo picture compress crop convert resize rotate",
+    summary: "Comprime fotos, quita el fondo y haz fotos para documentos.",
+    keywords: "image imagen foto fotos comprimir recortar convertir girar redimensionar jpg png webp avif heic peso tamano photo picture compress crop convert resize rotate quitar fondo marca agua tapar cara infantil pasaporte visa documento credencial background remove watermark blur face passport id",
     page: "image",
     color: "#e8442e",
     ink: "#17151f",

@@ -1,0 +1,102 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import "../styles/work.css";
+import "../styles/files.css";
+import "../styles/image.css";
+import "../styles/id-photo.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+---
+
+<Base lang={lang} page="idphoto">
+  <div class="app files photo idphoto">
+    <ToolBar lang={lang} tool="image" page="idphoto" />
+    <aside class="panel left" aria-label={t("Documento")}>
+      <div class="sec docs">
+        <h2>{t("Documento")}</h2>
+        <div id="docs"></div>
+      </div>
+      <div class="sec" id="own-box" hidden>
+        <div class="two">
+          <label class="field">{t("Ancho (mm)")}<input id="own-width" type="number" inputmode="decimal" min="10" max="200" /></label>
+          <label class="field">{t("Alto (mm)")}<input id="own-height" type="number" inputmode="decimal" min="10" max="200" /></label>
+        </div>
+      </div>
+      <div class="sec about"><p class="note" id="doc-note"></p></div>
+    </aside>
+    <main class="stage" aria-label={t("Vista previa")}>
+      <h1 class="sr">{t("Fotos para documentos: infantil, pasaporte y visa")}</h1>
+      <div class="view" id="view">
+        <div class="drop" id="start">
+          <svg aria-hidden="true" width="72" height="84" viewBox="0 0 72 84" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M4 18V8a4 4 0 0 1 4-4h10M54 4h10a4 4 0 0 1 4 4v10M68 66v10a4 4 0 0 1-4 4H54M18 80H8a4 4 0 0 1-4-4V66" /><circle cx="36" cy="33" r="13" /><path d="M14 68c2-11 11-16 22-16s20 5 22 16" /></svg>
+          <b>{t("Suelta tu foto aquí")}</b>
+          <span>{t("De frente, con luz pareja y los hombros a la vista. Nosotros la enderezamos y la medimos.")}</span>
+          <input type="file" accept="image/*,.heic,.heif" data-add aria-label={t("Elegir foto")} />
+          <label class="quiet selfie">{t("Tomar foto")}<input type="file" accept="image/*" capture="user" data-add aria-label={t("Tomar foto")} /></label>
+        </div>
+        <div class="print" id="print" hidden>
+          <canvas id="photo" tabindex="0" role="img" aria-label={t("Tu foto. Flechas para moverla, más y menos para el tamaño.")}></canvas>
+          <svg id="guides" aria-hidden="true"></svg>
+        </div>
+        <canvas id="sheet" hidden role="img" aria-label={t("Hoja para imprimir")}></canvas>
+        <p class="wait" id="wait" role="status" hidden></p>
+      </div>
+      <div class="dock" id="dock" hidden>
+        <Seg id="show" label={t("Vista")} options={[["photo", t("Foto")], ["sheet", t("En hoja")]]} value="photo" />
+        <button type="button" class="pill" id="again"><Icon d="M12 8v8M8 12h8M3 9V6a3 3 0 0 1 3-3h3M15 3h3a3 3 0 0 1 3 3v3M21 15v3a3 3 0 0 1-3 3h-3M9 21H6a3 3 0 0 1-3-3v-3" /><span>{t("Centrar")}</span></button>
+        <label class="pill"><Icon d="M4 7h4l2-3h4l2 3h4v12H4zM12 16a3 3 0 1 0 0-6 3 3 0 0 0 0 6z" /><span>{t("Otra foto")}</span><input type="file" accept="image/*,.heic,.heif" data-add aria-label={t("Otra foto")} /></label>
+      </div>
+    </main>
+    <aside class="panel right" aria-label={t("Ajustes")}>
+      <div class="sec">
+        <h2>{t("Revisión")}</h2>
+        <div id="checks"><p class="note">{t("Aquí verás si tu foto cumple con las medidas.")}</p></div>
+      </div>
+      <fieldset class="tools" id="tools-box" disabled>
+        <div class="sec">
+          <h2>{t("Fondo")}</h2>
+          <div class="g6" id="grounds">
+            <button type="button" class="tile keep" value="" aria-pressed="true">{t("Original")}</button>
+            {([["#ffffff", "Blanco"], ["#e9e9ec", "Gris claro"], ["#cfe3f7", "Azul claro"], ["#c8341f", "Rojo"]] as const).map(([value, name]) => (
+              <button type="button" class="sw" value={value} style={`background:${value}`} aria-label={t(name)} title={t(name)} aria-pressed="false"></button>
+            ))}
+          </div>
+          <p class="note" id="ground-note" hidden></p>
+        </div>
+        <div class="sec">
+          <h2><label for="tall">{t("Tamaño")}</label></h2>
+          <input type="range" id="tall" min="0" max="100" value="50" />
+          <h2><label for="lean">{t("Enderezar")}</label> <span class="v" id="lean-value"></span></h2>
+          <input type="range" id="lean" min="-20" max="20" step="0.5" value="0" />
+          <h2><label for="shine">{t("Luz")}</label></h2>
+          <input type="range" id="shine" min="-50" max="50" value="0" />
+          <div class="toggle-row"><span id="gray-name">{t("Blanco y negro")}</span><button type="button" class="toggle" id="gray" role="switch" aria-checked="false" aria-labelledby="gray-name"></button></div>
+        </div>
+        <div class="sec" id="sheet-box">
+          <h2>{t("Hoja para imprimir")} <span class="v" id="copies-value"></span></h2>
+          <Seg id="paper" label={t("Papel")} options={[["4x6", "10×15"], ["5x7", "13×18"], ["letter", t("Carta")], ["a4", "A4"]]} value="4x6" />
+          <input type="range" id="copies" min="1" max="12" aria-label={t("Copias")} />
+          <div class="toggle-row"><span id="cuts-name">{t("Líneas de corte")}</span><button type="button" class="toggle" id="cuts" role="switch" aria-checked="true" aria-labelledby="cuts-name"></button></div>
+        </div>
+      </fieldset>
+      <div class="sec foot">
+        <div class="save">
+          <button type="button" class="quiet" id="other" disabled></button>
+          <button type="button" class="go press" id="export" disabled><b></b><span>{t("Descargar foto")}</span></button>
+        </div>
+        <p class="note" id="save-note">{t("Tu foto no se sube: todo pasa en tu equipo.")}</p>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/image/id-photo";
+</script>
