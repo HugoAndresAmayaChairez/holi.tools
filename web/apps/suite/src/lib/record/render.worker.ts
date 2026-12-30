@@ -1,8 +1,9 @@
 import {
-  AudioSample, AudioSampleSink, AudioSampleSource, BlobSource, BufferTarget, canEncodeAudio, CanvasSource, Conversion, EncodedPacketSink,
+  AudioSample, AudioSampleSource, BlobSource, BufferTarget, canEncodeAudio, CanvasSource, Conversion, EncodedPacketSink,
   EncodedVideoPacketSource, getFirstEncodableVideoCodec, Input, MP4, Mp3OutputFormat, Mp4OutputFormat, OGG, Output, Quality as Rate, StreamTarget, VideoSampleSink, WEBM,
   WavOutputFormat, WebMOutputFormat, type AudioCodec, type InputAudioTrack, type InputVideoTrack, type OutputFormat, type StreamTargetChunk, type VideoCodec, type VideoSample,
 } from "mediabunny";
+import { steady } from "../video/steady";
 import { AUDIO_RATE, bubble, cover, fitSize, isAudio, kept, length, untouched, videoRate, type Edit, type Mode, type Range } from "./edit";
 import { fade, Feed, RATE, soften, type Block } from "./sound";
 
@@ -75,15 +76,16 @@ async function tidy(blob: Blob, name: string): Promise<void> {
 }
 
 /* ---------- reading ---------- */
+/** Sound of a stretch, each block at its place in the recording even after a hole in it. */
 async function* sound(track: InputAudioTrack, from: number, to: number): AsyncGenerator<Block> {
-  for await (const sample of new AudioSampleSink(track).samples(from, to)) {
+  for await (const sample of steady(track, from, to)) {
     const side = (planeIndex: number) => {
       const data = new Float32Array(sample.numberOfFrames);
       sample.copyTo(data, { planeIndex, format: "f32-planar" });
       return data;
     };
     const left = side(0);
-    const block = { at: sample.timestamp, rate: sample.sampleRate, left, right: sample.numberOfChannels > 1 ? side(1) : left };
+    const block = { at: from + sample.timestamp, rate: sample.sampleRate, left, right: sample.numberOfChannels > 1 ? side(1) : left };
     sample.close();
     yield block;
   }
