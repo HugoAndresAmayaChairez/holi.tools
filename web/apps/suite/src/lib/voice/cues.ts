@@ -24,6 +24,8 @@ export const SHAPES: Record<Length, Shape> = {
   normal: { letters: 42, lines: 2 },
 };
 const LONGEST = 6.5;
+/** Seconds of quiet that end a sentence. */
+const PAUSE = 0.7;
 const ENDS = /[.!?…]["»”)]*$/;
 const RESTS = /[,;:]["»”)]*$/;
 /** Words that read badly at the end of a line. */
@@ -40,11 +42,22 @@ export function toCues(words: Word[], shape: Shape): Cue[] {
   let from = 0;
   words.forEach((word, at) => {
     const next = words[at + 1];
-    if (next && !ended(word.text) && next.start - word.end <= 0.7) return;
+    if (next && !ended(word.text) && next.start - word.end <= PAUSE) return;
     cues.push(...share(words.slice(from, at + 1), shape));
     from = at + 1;
   });
   return settle(cues.map((list) => ({ id: newId(), start: list[0].start, end: list[list.length - 1].end, words: list })));
+}
+
+/** Adds what was just heard. Only the last sentence can still change, so the rest stays as it was. */
+export function grow(cues: Cue[], fresh: Word[], shape: Shape): Cue[] {
+  if (!fresh.length) return cues;
+  let from = Math.max(0, cues.length - 1);
+  for (; from > 0; from--) {
+    const before = cues[from - 1].words[cues[from - 1].words.length - 1];
+    if (ended(before.text) || cues[from].words[0].start - before.end > PAUSE) break;
+  }
+  return [...cues.slice(0, from), ...toCues([...cues.slice(from).flatMap((cue) => cue.words), ...fresh], shape)];
 }
 
 /** Splits a sentence in even parts, better at a comma and never after a loose article. */
@@ -128,8 +141,11 @@ const plain = (word: string) => word.toLowerCase().normalize("NFD").replace(/[^\
 
 /** Splits a subtitle before its word number `at`. */
 export function split(cue: Cue, at: number): Cue[] {
-  if (at <= 0 || at >= cue.words.length) return [cue];
-  const middle = Math.min(Math.max(cue.words[at].start, cue.start + 0.05), cue.end - 0.05);
+  const long = cue.end - cue.start;
+  // Neither half may vanish, however short the subtitle already is.
+  if (at <= 0 || at >= cue.words.length || long < 0.02) return [cue];
+  const least = Math.min(0.05, long / 2);
+  const middle = Math.min(Math.max(cue.words[at].start, cue.start + least), cue.end - least);
   return [{ ...cue, end: middle, words: cue.words.slice(0, at) }, { id: newId(), start: middle, end: cue.end, words: cue.words.slice(at) }];
 }
 export const join = (a: Cue, b: Cue): Cue => ({ ...a, end: Math.max(a.end, b.end), words: [...a.words, ...b.words] });

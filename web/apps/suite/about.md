@@ -102,6 +102,8 @@ Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el no
 - `voicemodels.mjs` baja los modelos de npm al compilar, comprueba su SHA-256 y los parte en trozos de 20 MiB en `public/models/voice/` (fuera de git), porque Cloudflare Pages no acepta archivos de más de 25 MiB.
 - El navegador los guarda en la caché `holi-voice` y solo se bajan al transcribir.
 - Para usar varios núcleos la página pide COOP y COEP en `public/_headers`; sin ellos funciona con uno solo.
+- Chrome decodifica Opus y AAC de corrido y olvida los huecos de una grabación pausada. `holes` (`sound.ts`) los busca en los paquetes del archivo y se rellenan con silencio, al escuchar y al exportar.
+- Cada petición al worker lleva número y solo cuenta la respuesta de la última. Mientras se transcribe otra vez, el texto anterior se conserva en `before`.
 - `sound.ts` corta en los silencios, `cues.ts` reparte las palabras en subtítulos y `caption.ts` los dibuja igual en la vista previa y en el MP4.
 
 ## QR editables y páginas

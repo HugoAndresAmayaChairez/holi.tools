@@ -1,9 +1,10 @@
-import { canEncodeAudio, canEncodeVideo, Conversion, Mp4OutputFormat, Output, Quality } from "mediabunny";
+import { AudioSample, canEncodeAudio, canEncodeVideo, Conversion, type InputAudioTrack, Mp4OutputFormat, Output, Quality } from "mediabunny";
 import { openInput, VideoError } from "../video/convert";
 import { DEFAULTS, planVideo, WHOLE_CLIP, type Source } from "../video/plan";
 import { partsTarget } from "../video/target";
 import { drawCaption, FONT, type Style } from "./caption";
 import { at, type Cue, type Shape } from "./cues";
+import { holes } from "./sound";
 
 export interface BurnJob {
   file: File;
@@ -33,6 +34,7 @@ export async function burn({ file, source, cues, style, shape, font }: BurnJob, 
   const input = openInput(file);
   try {
     const { target, parts } = partsTarget();
+    const track = copied ? null : await input.getPrimaryAudioTrack();
     const conversion = await Conversion.init({
       input,
       output: new Output({ format: new Mp4OutputFormat({ fastStart: plan.about < 300e6 ? "in-memory" : false }), target }),
@@ -47,7 +49,7 @@ export async function burn({ file, source, cues, style, shape, font }: BurnJob, 
           return canvas;
         },
       },
-      audio: copied || !source.audio ? {} : { codec: "aac", quality: new Quality({ bitrate: 160_000 }) },
+      audio: track ? { codec: "aac", quality: new Quality({ bitrate: 160_000 }), process: inTime(track) } : {},
       tags: () => ({}),
       showWarnings: false,
     });
@@ -60,4 +62,29 @@ export async function burn({ file, source, cues, style, shape, font }: BurnJob, 
   } finally {
     input.dispose();
   }
+}
+
+/** Puts silence where the recording was paused, so the voice stays with the picture and its subtitles. */
+function inTime(track: InputAudioTrack): (sample: AudioSample) => Promise<AudioSample | AudioSample[]> {
+  const missing = holes(track);
+  let played = 0;
+  let clock: number | null = null;
+  let late = false;
+  return async (sample) => {
+    const { sampleRate, numberOfChannels, duration } = sample;
+    clock ??= sample.timestamp;
+    const quiet: AudioSample[] = [];
+    let left = Math.round((await missing(played, duration)) * sampleRate);
+    late ||= left > 0;
+    const data = new Float32Array(Math.min(left, sampleRate) * numberOfChannels);
+    for (; left > 0; left -= sampleRate) {
+      const frames = Math.min(left, sampleRate);
+      quiet.push(new AudioSample({ data: data.subarray(0, frames * numberOfChannels), format: "f32", numberOfChannels, sampleRate, timestamp: clock }));
+      clock += frames / sampleRate;
+    }
+    played += duration;
+    if (late) sample.setTimestamp(clock);
+    clock += duration;
+    return quiet.length ? [...quiet, sample] : sample;
+  };
 }

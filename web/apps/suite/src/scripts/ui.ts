@@ -114,11 +114,14 @@ export const store = {
       return null;
     }
   },
-  write(key: string, value: unknown): void {
+  /** False when it could not be kept. */
+  write(key: string, value: unknown): boolean {
     try {
       localStorage.setItem(key, JSON.stringify(value));
+      return true;
     } catch {
       // Private windows and full disks: the page still works, it just forgets.
+      return false;
     }
   },
 };

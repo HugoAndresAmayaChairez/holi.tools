@@ -40,6 +40,8 @@ export const voice = {
   "Cambiar por": "Replace with",
   "Cambiar": "Replace",
   "Cambiar {0}": "Replace {0}",
+  "Este navegador no tiene espacio para guardar tus cambios. Descarga el texto antes de cerrar.": "This browser has no room to keep your changes. Download the text before you close.",
+  "Esta vez no escuchamos voces, así que conservamos tu texto.": "We heard no voices this time, so we kept your text.",
   "Subtítulos": "Subtitles",
   "Largo de cada subtítulo": "Length of each subtitle",
   "Normales": "Normal",

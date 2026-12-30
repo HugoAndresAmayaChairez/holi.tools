@@ -1,14 +1,31 @@
 /** Downloads a model in parts and keeps it, so the second time it opens at once and works offline. */
 const SHELF = "holi-voice";
+/** Size of every part but the last, as voicemodels.mjs cuts them. */
+const PART = 20 * 1024 * 1024;
 type Parts = Record<string, { size: number; parts: string[] }>;
 
-async function kept(url: string, seen: (bytes: number) => void): Promise<ArrayBuffer> {
+/** Half a file must never be kept: it would fail again every time. */
+function whole(url: string, data: ArrayBuffer, size?: number): boolean {
+  if (size !== undefined) return data.byteLength === size;
+  if (!url.endsWith(".json")) return data.byteLength > 0;
+  try {
+    JSON.parse(new TextDecoder().decode(data));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function kept(url: string, seen: (bytes: number) => void, size?: number): Promise<ArrayBuffer> {
   const shelf = await caches.open(SHELF).catch(() => null);
   const old = await shelf?.match(url);
   if (old) {
     const data = await old.arrayBuffer();
-    seen(data.byteLength);
-    return data;
+    if (whole(url, data, size)) {
+      seen(data.byteLength);
+      return data;
+    }
+    await shelf?.delete(url);
   }
   for (let attempt = 0; ; attempt++) {
     let got = 0;
@@ -23,6 +40,7 @@ async function kept(url: string, seen: (bytes: number) => void): Promise<ArrayBu
         seen(next.value.length);
       }
       const data = await new Blob(pieces).arrayBuffer();
+      if (!whole(url, data, size)) throw new Error(`${url}: incomplete`);
       // A full disk only means downloading again another day.
       await shelf?.put(url, new Response(data.slice(0))).catch(() => undefined);
       return data;
@@ -51,16 +69,16 @@ export async function fetchModel(base: string, progress: (done: number, total: n
         return new Response(null, { status: 404 });
       }
     }
-    const whole = new Uint8Array(file.size);
+    const all = new Uint8Array(file.size);
     let at = 0;
     // One after another: each joins and leaves memory before the next.
     for (const part of file.parts) {
-      const data = new Uint8Array(await kept(base + part, seen));
-      whole.set(data, at);
+      const data = new Uint8Array(await kept(base + part, seen, Math.min(PART, file.size - at)));
+      all.set(data, at);
       at += data.length;
     }
     if (at !== file.size) throw new Error(`${name}: incomplete`);
-    return new Response(whole, { headers: { "content-length": String(at) } });
+    return new Response(all, { headers: { "content-length": String(at) } });
   };
 }
 

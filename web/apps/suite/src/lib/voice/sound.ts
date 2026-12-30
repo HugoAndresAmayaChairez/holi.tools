@@ -1,12 +1,34 @@
-import { AudioSampleSink } from "mediabunny";
+import { AudioSampleSink, EncodedPacketSink, type InputAudioTrack } from "mediabunny";
 import { openInput } from "../video/convert";
-import { cutPoint, LONGEST, RATE, Resampler, silent } from "./plan";
+import { blend, cutPoint, Gaps, LONGEST, RATE, Resampler, silent } from "./plan";
 
 export interface Piece {
   pcm: Float32Array<ArrayBuffer>;
   /** Seconds from the start of the file. */
   start: number;
   silent: boolean;
+}
+
+/**
+ * Browsers decode sound back to back, so the holes of a paused recording are looked for in the file itself.
+ * The answer says how many seconds are missing before the next bit of sound, given what has played without them.
+ */
+export function holes(track: InputAudioTrack): (played: number, next: number) => Promise<number> {
+  const packets = new EncodedPacketSink(track).packets(undefined, undefined, { metadataOnly: true });
+  const gaps = new Gaps();
+  const found: { at: number; missing: number }[] = [];
+  let read = false;
+  return async (played, next) => {
+    while (!read && gaps.reached <= played + next) {
+      const { value: packet, done } = await packets.next();
+      read = !packet || !!done;
+      const hole = packet && gaps.next(packet.timestamp);
+      if (hole) found.push(hole);
+    }
+    let missing = 0;
+    while (found.length && found[0].at <= played + next / 2) missing += found.shift()!.missing;
+    return missing;
+  };
 }
 
 /** The sound of a file in pieces the model can hear, without ever holding all of it. */
@@ -20,7 +42,7 @@ export async function* pieces(file: Blob): AsyncGenerator<Piece> {
     let filled = 0;
     // Sound that begins after the picture keeps its place.
     let begun = Math.max(0, await track.getFirstTimestamp());
-    let wide = new Float32Array(0);
+    const planes: Float32Array<ArrayBuffer>[] = [];
     let mixed = new Float32Array(0);
 
     const put = (data: Float32Array) => {
@@ -40,21 +62,26 @@ export async function* pieces(file: Blob): AsyncGenerator<Piece> {
       begun += size / RATE;
       return piece;
     };
+    const missing = holes(track);
+    let played = 0;
     for await (const sample of new AudioSampleSink(track).samples()) {
-      const length = sample.numberOfFrames;
-      if (wide.length < length) {
-        wide = new Float32Array(length);
-        mixed = new Float32Array(length);
+      const { sampleRate: rate, numberOfFrames: length } = sample;
+      resampler ??= new Resampler(rate);
+      for (let left = Math.round((await missing(played, length / rate)) * rate); left > 0; left -= rate) {
+        put(resampler.push(new Float32Array(Math.min(left, rate))));
+        while (filled > LONGEST) yield take(cutPoint(hold.subarray(0, filled)));
       }
-      mixed.fill(0, 0, length);
-      const channels = sample.numberOfChannels;
-      for (let plane = 0; plane < channels; plane++) {
-        sample.copyTo(wide, { planeIndex: plane, format: "f32-planar" });
-        for (let i = 0; i < length; i++) mixed[i] += wide[i] / channels;
-      }
-      resampler ??= new Resampler(sample.sampleRate);
+      if (mixed.length < length) mixed = new Float32Array(length);
+      while (planes.length < sample.numberOfChannels) planes.push(new Float32Array(0));
+      planes.length = sample.numberOfChannels;
+      planes.forEach((plane, planeIndex) => {
+        if (plane.length < length) plane = planes[planeIndex] = new Float32Array(length);
+        sample.copyTo(plane, { planeIndex, format: "f32-planar" });
+      });
       sample.close();
+      blend(planes, length, mixed);
       put(resampler.push(mixed.subarray(0, length)));
+      played += length / rate;
       while (filled > LONGEST) yield take(cutPoint(hold.subarray(0, filled)));
     }
     if (resampler) put(resampler.push(new Float32Array(0), true));

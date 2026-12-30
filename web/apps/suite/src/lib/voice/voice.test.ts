@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { at, join, linesOf, reshape, rewrite, SHAPES, shift, split, textOf, toCues, toSrt, toText, toVtt } from "./cues";
-import { believable, cutPoint, LONGEST, RATE, Resampler, silent, type Word } from "./plan";
+import { at, grow, join, linesOf, reshape, rewrite, SHAPES, shift, split, textOf, toCues, toSrt, toText, toVtt } from "./cues";
+import { believable, blend, cutPoint, Gaps, LONGEST, RATE, Resampler, silent, type Word } from "./plan";
 
 /** Words of a third of a second each; "|" is a pause of a second. */
 function said(text: string): Word[] {
@@ -63,6 +63,24 @@ describe("subtitles", () => {
     expect(at([a, b], 99)).toBeUndefined();
     expect(reshape([a, b], SHAPES.normal).map(textOf)).toEqual(["uno dos tres cuatro"]);
   });
+  it("never lose their length, however often they are split", () => {
+    let cue = { id: 1, start: 5, end: 5.1, words: said("a b c d e f g") };
+    for (let times = 0; times < 6; times++) {
+      const [a, b] = split(cue, 1);
+      expect(a.end).toBeGreaterThan(a.start);
+      if (!b) break;
+      expect(b.end).toBeGreaterThan(b.start);
+      cue = b;
+    }
+  });
+  it("grow piece by piece into the same text", () => {
+    const plain = (cues: ReturnType<typeof toCues>) => cues.map(({ start, end, words }) => ({ start, end, words }));
+    for (const shape of Object.values(SHAPES)) for (const size of [1, 4, 9]) {
+      let cues: ReturnType<typeof toCues> = [];
+      for (let at = 0; at < words.length; at += size) cues = grow(cues, words.slice(at, at + size), shape);
+      expect(plain(cues)).toEqual(plain(toCues(words, shape)));
+    }
+  });
   it("become files", () => {
     const cues = [{ id: 1, start: 3661.5, end: 3663.0004, words: [{ text: "A<b", start: 3661.5, end: 3662 }] }];
     expect(toSrt(cues, SHAPES.normal)).toBe("1\r\n01:01:01,500 --> 01:01:03,000\r\nA<b\r\n");
@@ -78,6 +96,23 @@ describe("sound", () => {
     expect(cutPoint(pcm) / RATE).toBeCloseTo(24.3, 1);
     expect(cutPoint(tone(40, RATE, 200))).toBeLessThanOrEqual(LONGEST);
     expect(cutPoint(tone(5, RATE, 200))).toBe(5 * RATE);
+  });
+  it("survives channels that cancel each other", () => {
+    const voice = tone(0.1, RATE, 200);
+    const out = new Float32Array(voice.length);
+    blend([voice, voice.map((value) => -value)], voice.length, out);
+    expect(level(out)).toBeCloseTo(level(voice), 3);
+    blend([voice, voice], voice.length, out);
+    expect(level(out)).toBeCloseTo(level(voice), 3);
+    blend([voice, new Float32Array(voice.length)], voice.length, out);
+    expect(level(out)).toBeCloseTo(level(voice) / 2, 3);
+  });
+  it("finds where a recording was paused", () => {
+    const gaps = new Gaps();
+    const times = Array.from({ length: 200 }, (_, i) => Math.round((i * 0.02 + (i >= 100 ? 5 : 0) + (i >= 150 ? 60 : 0)) * 1000) / 1000);
+    const holes = times.map((time) => gaps.next(time)).filter((hole) => hole !== null);
+    expect(holes.map(({ at }) => at.toFixed(2))).toEqual(["2.00", "3.00"]);
+    expect(holes.map(({ missing }) => missing.toFixed(2))).toEqual(["5.00", "60.00"]);
   });
   it("knows silence", () => {
     expect(silent(new Float32Array(RATE))).toBe(true);

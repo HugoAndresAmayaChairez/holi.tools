@@ -29,6 +29,51 @@ export function cutPoint(pcm: Float32Array): number {
   return SOONEST + Math.round((best.at + best.length / 2) * STEP);
 }
 
+/** Finds the holes in a recording from the time of each of its packets. */
+export class Gaps {
+  /** Seconds of sound, without holes, up to the last packet seen. */
+  reached = 0;
+  private before: number | null = null;
+  private usual = 0;
+
+  /** The hole just before this packet, if there is one: where it goes in the sound and how long it lasts. */
+  next(time: number): { at: number; missing: number } | null {
+    const step = this.before === null ? 0 : time - this.before;
+    this.before = time;
+    // Marks are rounded and packets vary a little; a hole is far longer than the packet before.
+    if (this.usual && step > this.usual * 1.5 + 0.05) {
+      this.reached += this.usual;
+      return { at: this.reached, missing: step - this.usual };
+    }
+    if (step > 0) {
+      this.usual = step;
+      this.reached += step;
+    }
+    return null;
+  }
+}
+
+/** All channels in one. When they cancel each other, as with a microphone wired backwards, the loudest speaks alone. */
+export function blend(planes: Float32Array[], length: number, out: Float32Array): void {
+  out.fill(0, 0, length);
+  let loudest = planes[0];
+  let most = 0;
+  for (const plane of planes) {
+    let energy = 0;
+    for (let i = 0; i < length; i++) {
+      out[i] += plane[i] / planes.length;
+      energy += plane[i] * plane[i];
+    }
+    if (energy > most) {
+      most = energy;
+      loudest = plane;
+    }
+  }
+  let left = 0;
+  for (let i = 0; i < length; i++) left += out[i] * out[i];
+  if (left < most * 0.05) out.set(loudest.subarray(0, length));
+}
+
 /** True when nobody could be speaking. Models invent words where there is only silence. */
 export function silent(pcm: Float32Array): boolean {
   let loud = 0;

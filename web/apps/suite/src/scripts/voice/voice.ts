@@ -3,11 +3,10 @@ import { t } from "../../lib/i18n";
 import { saveFile } from "../../lib/files";
 import { clock, type Source } from "../../lib/video/plan";
 import { drawCaption, FONT, PLAIN, type Look, type Style } from "../../lib/voice/caption";
-import { at as cueAt, join, newId, reshape, rewrite, SHAPES, shift, split, textOf, toCues, toSrt, toText, toVtt, type Cue, type Length } from "../../lib/voice/cues";
+import { at as cueAt, grow, join, newId, reshape, rewrite, SHAPES, shift, split, textOf, toSrt, toText, toVtt, type Cue, type Length } from "../../lib/voice/cues";
 import { SPOKEN, WEIGHS, type EngineId } from "../../lib/voice/engine";
-import type { Word } from "../../lib/voice/plan";
 import { hasModel } from "../../lib/voice/store";
-import type { Ask, Reply, VoiceTrouble } from "../../lib/voice/voice.worker";
+import type { Ask, ForJob, Reply, VoiceTrouble } from "../../lib/voice/voice.worker";
 import { takeFiles } from "../files";
 import { startWith } from "../start";
 import { $, bindSeg, bindToggle, el, History, line, store, toast, typing } from "../ui";
@@ -41,10 +40,14 @@ const prefs: Prefs = read(store.read(KEY));
 let step: Step = "start";
 let file: File | null = null;
 let source: Source | null = null;
+/** Tells this file from another with the same name and size. */
+let mark = "";
 let worker: Worker | null = null;
 let burning = false;
 let state: State = { cues: [], length: prefs.length };
 let here = false;
+/** The finished text while another try is running: only a better one replaces it. */
+let before: State | null = null;
 
 function read(saved: unknown): Prefs {
   const from = (saved && typeof saved === "object" ? saved : {}) as Partial<Prefs>;
@@ -70,20 +73,33 @@ const keep = () => store.write(KEY, prefs);
 /* ---------- work in progress ---------- */
 /** The text stays in this browser so that closing the page by accident costs nothing. */
 type Saved = { sign: string; length: Length; cues: [start: number, end: number, words: [string, number, number][]][] };
-const signOf = (one: File) => `${one.name}|${one.size}|${one.lastModified}`;
+const signOf = (one: File) => `${one.name}|${one.size}|${mark}`;
 const round = (value: number) => Math.round(value * 1000) / 1000;
 let later = 0;
+let waiting: (() => void) | null = null;
+let warned = false;
+function saveNow(): void {
+  clearTimeout(later);
+  waiting?.();
+  waiting = null;
+}
 function saveWork(): void {
   clearTimeout(later);
   if (!file) return;
   const sign = signOf(file);
   const { cues, length } = state;
-  later = window.setTimeout(() => {
+  waiting = () => {
     const others = (store.read<Saved[]>(WORK) ?? []).filter((work) => work.sign !== sign);
     const mine: Saved = { sign, length, cues: cues.map((cue) => [round(cue.start), round(cue.end), cue.words.map((word) => [word.text, round(word.start), round(word.end)])]) };
-    store.write(WORK, [mine, ...others].slice(0, 6));
-  }, 500);
+    // Without room for all, the text being worked on matters most.
+    for (let old = Math.min(5, others.length); old >= 0; old--) if (store.write(WORK, [mine, ...others.slice(0, old)])) return;
+    if (!warned) toast(t("Este navegador no tiene espacio para guardar tus cambios. Descarga el texto antes de cerrar."));
+    warned = true;
+  };
+  later = window.setTimeout(saveNow, 500);
 }
+addEventListener("pagehide", saveNow);
+document.addEventListener("visibilitychange", () => document.hidden && saveNow());
 function oldWork(one: File): State | null {
   try {
     const work = (store.read<Saved[]>(WORK) ?? []).find(({ sign }) => sign === signOf(one));
@@ -101,6 +117,8 @@ const history = new History(state, (value) => {
   saveWork();
 });
 function put(change: Partial<State>, key = ""): void {
+  // What is still arriving is not a text to correct yet.
+  if (step !== "done") return;
   state = { ...state, ...change };
   history.put(state, key);
   draw();
@@ -130,7 +148,7 @@ const label = (text: string) => ($("span", main).textContent = text);
 function paintMain(): void {
   const working = step === "run" || burning;
   main.disabled = step === "start" || (step === "ready" && !source) || (step === "done" && !state.cues.length);
-  $("#stop").hidden = !working;
+  $("#stop").hidden = !working && !(step === "ready" && state.cues.length);
   if (working) main.dataset.state = "run";
   else {
     delete main.dataset.state;
@@ -156,7 +174,7 @@ const TROUBLE: Record<VoiceTrouble, string> = {
 function start(): Worker {
   if (!worker) {
     worker = new Worker(new URL("../../lib/voice/voice.worker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = ({ data }: MessageEvent<Reply>) => hear(data);
+    worker.onmessage = ({ data }: MessageEvent<ForJob<Reply>>) => data.job === job && hear(data);
     worker.onerror = (event) => {
       event.preventDefault();
       drop();
@@ -165,17 +183,20 @@ function start(): Worker {
   }
   return worker;
 }
+/** Answers to anything but the last request come too late to matter. */
+let job = 0;
 function drop(): void {
+  job++;
   worker?.terminate();
   worker = null;
 }
-const ask = (what: Ask) => start().postMessage(what);
+const ask = (what: Ask) => start().postMessage({ ...what, job: ++job } satisfies ForJob<Ask>);
 
-let words: Word[] = [];
 let began = 0;
 function hear(reply: Reply): void {
   if ("source" in reply) {
     source = reply.source;
+    mark = reply.mark;
     app.toggleAttribute("data-sound", !source.video);
     if (source.video) $("#watch").style.setProperty("--ratio", String(source.video.width / source.video.height));
     if (prefs.out === "video" && !source.video) paintOut();
@@ -195,11 +216,10 @@ function hear(reply: Reply): void {
     label(here ? t("Abriendo…") : t("Descargando {0} de {1}", Math.round(reply.bytes / 1e6), bytes(reply.total)));
   } else if ("words" in reply) {
     if (!began) began = performance.now();
-    words.push(...reply.words);
     const part = Math.min(1, reply.heard / source!.duration);
     main.style.setProperty("--done", String(part));
     label(t("Transcribiendo {0}%", Math.floor(part * 100)));
-    state = { ...state, cues: toCues(words, SHAPES[state.length]) };
+    state = { ...state, cues: grow(state.cues, reply.words, SHAPES[state.length]) };
     draw();
     list.scrollTop = list.scrollHeight;
     pace(reply.heard);
@@ -227,14 +247,29 @@ function pace(heard: number): void {
 }
 function finish(): void {
   tell();
+  if (!state.cues.length) {
+    if (before) {
+      restore();
+      return tell(t("Esta vez no escuchamos voces, así que conservamos tu texto."), true);
+    }
+    empty(t("No escuchamos voces en este archivo. Si las hay, prueba con la transcripción precisa."));
+    return setStep("ready");
+  }
+  before = null;
   history.reset(state);
   setStep("done");
   draw();
   saveWork();
-  if (!state.cues.length) {
-    empty(t("No escuchamos voces en este archivo. Si las hay, prueba con la transcripción precisa."));
-    setStep("ready");
-  } else list.scrollTop = 0;
+  list.scrollTop = 0;
+}
+/** Back to the text there was before this try. */
+function restore(): void {
+  state = before!;
+  before = null;
+  history.reset(state);
+  tell();
+  setStep("done");
+  draw();
 }
 function failed(trouble: VoiceTrouble): void {
   if (burning) {
@@ -245,7 +280,9 @@ function failed(trouble: VoiceTrouble): void {
     setStep("start");
     toast(TROUBLE[trouble]);
     return;
-  } else setStep("ready");
+  } else if (before) restore();
+  else if (state.cues.length) finish();
+  else setStep("ready");
   tell(TROUBLE[trouble], true);
 }
 function empty(text: string): void {
@@ -255,9 +292,10 @@ function empty(text: string): void {
 
 function transcribe(): void {
   if (!file || !source) return;
-  words = [];
   began = first = 0;
-  state = { cues: [], length: prefs.length };
+  if (state.cues.length) before = state;
+  state = { cues: [], length: before?.length ?? prefs.length };
+  history.reset(state);
   tell();
   empty(t("El texto aparecerá aquí conforme escuchamos tu archivo."));
   setStep("run");
@@ -266,6 +304,10 @@ function transcribe(): void {
   ask({ kind: "listen", file, engine: prefs.engine, lang: prefs.lang, duration: source.duration });
 }
 $("#stop").addEventListener("click", () => {
+  if (step === "ready") {
+    tell();
+    return setStep("done");
+  }
   // Ending the thread is the only sure way to stop a model halfway.
   drop();
   if (burning) {
@@ -276,11 +318,8 @@ $("#stop").addEventListener("click", () => {
   }
   void paintEngine();
   // A second try that is cancelled must not cost the first text.
-  const old = file && oldWork(file);
-  if (old) {
-    state = old;
-    finish();
-  } else if (words.length) {
+  if (before) restore();
+  else if (state.cues.length) {
     finish();
     toast(t("Nos quedamos con lo que ya estaba"));
   } else {
@@ -300,6 +339,9 @@ $("#again").addEventListener("click", () => {
 let url = "";
 function open(files: File[]): void {
   if (step === "run" || burning) return toast(t("Espera a que termine o toca Cancelar"));
+  saveNow();
+  before = null;
+  mark = "";
   file = files[0];
   if (files.length > 1) toast(t("Abrimos solo el primero"));
   source = null;
