@@ -54,13 +54,15 @@ const TROUBLE = {
 function verdict({ check, why, rows }: Account): { state: string; text: string }[] {
   const said: { state: string; text: string }[] = [];
   if (check === "ok") said.push({ state: "ok", text: t("Cuadra: el saldo inicial, los movimientos y el saldo final coinciden al centavo.") });
-  if (check === "unknown") said.push({ state: "wait", text: t("No hay suficientes saldos impresos para comprobarlo. Compáralo con tu PDF.") });
+  const fixed = rows.filter((row) => row.mark === "fixed").length;
+  if (check === "unknown" && !fixed) said.push({ state: "wait", text: t("No hay suficientes saldos impresos para comprobarlo. Compáralo con tu PDF.") });
   const bad = rows.filter((row) => row.mark === "bad").length;
   if (bad) said.push({ state: "bad", text: count(bad, "No cuadra: {0} movimiento no coincide con el saldo impreso. Está marcado en la tabla.", "No cuadra: {0} movimientos no coinciden con el saldo impreso. Están marcados en la tabla.") });
   if (why.includes("totals")) said.push({ state: "bad", text: t("La suma no coincide con los totales que imprime el banco. Puede faltar un movimiento.") });
   if (why.includes("closing")) said.push({ state: "bad", text: t("El saldo final no coincide con el que imprime el banco.") });
-  const fixed = rows.filter((row) => row.mark === "fixed").length;
-  if (fixed) said.push({ state: "ok", text: count(fixed, "Pasamos {0} monto de una columna a la otra porque el saldo lo confirma.", "Pasamos {0} montos de una columna a la otra porque el saldo lo confirma.") });
+  if (why.includes("skipped")) said.push({ state: "bad", text: t("Hay cantidades que no supimos a qué movimiento pertenecen, y las dejamos fuera. Revísalo con tu PDF.") });
+  if (fixed && check !== "ok") said.push({ state: "wait", text: count(fixed, "Pasamos {0} monto a la otra columna para que siga el saldo impreso. Revísalo con tu PDF.", "Pasamos {0} montos a la otra columna para que sigan el saldo impreso. Revísalos con tu PDF.") });
+  else if (fixed) said.push({ state: "ok", text: count(fixed, "Pasamos {0} monto de una columna a la otra porque el saldo lo confirma.", "Pasamos {0} montos de una columna a la otra porque el saldo lo confirma.") });
   return said;
 }
 

@@ -131,6 +131,83 @@ ${head}
     expect(made.accounts[0].check).toBe("unknown");
   });
 
+  it("keeps a movement that names a street or a legal entity", () => {
+    const made = brief(BBVA.replace("N06 PAGO CUENTA DE TERCERO", "N06 PASEO DE LA REFORMA 5"));
+    expect(made.accounts[0].check).toBe("ok");
+    expect(made.accounts[0].rows).toHaveLength(3);
+  });
+
+  const HEAD = " FECHA       DESCRIPCION                         CARGOS       ABONOS        SALDO";
+  const OPEN = `
+ PERIODO DEL 01/05/2026 AL 31/05/2026
+${HEAD}
+             SALDO ANTERIOR                                                1,000.00`;
+
+  it("only claims a corrected column when the printed totals agree", () => {
+    const made = brief(`${OPEN}\n 02/05/2026  COMPRA                                               100.00       900.00`);
+    expect(made.accounts[0].rows[0]).toEqual(["2026-05-02", 10000, null, 90000, "fixed"]);
+    expect(made.accounts[0].check).toBe("unknown");
+  });
+
+  it("reads thousands apart by a space", () => {
+    const made = brief(`${OPEN}\n 02/05/2026  DEPOSITO                                           1 234.56     2 234.56`);
+    expect(made.accounts[0].rows[0]).toEqual(["2026-05-02", null, 123456, 223456, ""]);
+    expect(made.accounts[0].check).toBe("ok");
+  });
+
+  it("goes on in a page without header that starts with a movement without its date", () => {
+    const made = brief([`${OPEN}\n 02/05/2026  COMPRA                              100.00                      900.00`, `
+             OTRA COMPRA                          50.00
+             DEVOLUCION                                         50.00
+ 03/05/2026  DEPOSITO                                          100.00     1,000.00`]);
+    expect(made.accounts[0].rows.map((row) => row.slice(0, 3))).toEqual([["2026-05-02", 10000, null], ["2026-05-02", 5000, null], ["2026-05-02", null, 5000], ["2026-05-03", null, 10000]]);
+    expect(made.accounts[0].texts).toEqual(["COMPRA", "OTRA COMPRA", "DEVOLUCION", "DEPOSITO"]);
+  });
+
+  it("does not take the closing balance of another account", () => {
+    const table = (opening: string, amount: string) => `${HEAD}
+             SALDO ANTERIOR                                                ${opening}
+ 02/05/2026  COMPRA                              ${amount}
+ TOTAL`;
+    const made = brief(` PERIODO DEL 01/05/2026 AL 31/05/2026   SALDO FINAL 900.00   SALDO FINAL 800.00\n${table("1,000.00", "200.00")}\n${table("1,000.00", "100.00")}`);
+    expect(made.accounts.map((one) => one.check)).toEqual(["unknown", "unknown"]);
+    const own = brief(` PERIODO DEL 01/05/2026 AL 31/05/2026\n${table("1,000.00", "200.00")}\n SALDO FINAL 900.00\n${table("1,000.00", "100.00")}\n SALDO FINAL 900.00`);
+    expect(own.accounts.map((one) => one.check)).toEqual(["bad", "ok"]);
+  });
+
+  it("minds the sign of the balances in the summary", () => {
+    const made = (closing: string) => brief(` PERIODO DEL 01/05/2026 AL 31/05/2026\n SALDO INICIAL $ 100.00\n SALDO FINAL ${closing}\n${HEAD}\n 02/05/2026  COMPRA                              150.00`).accounts[0];
+    expect(made("$ -50.00")).toMatchObject({ closing: -5000, check: "ok" });
+    expect(made("-$50.00").check).toBe("ok");
+    expect(made("(50.00)").check).toBe("ok");
+    expect(made("$ 50.00").check).toBe("bad");
+  });
+
+  it("does not claim balances when only the totals agree", () => {
+    const made = brief(` PERIODO DEL 01/05/2026 AL 31/05/2026\n SALDO FINAL 77.00\n${HEAD}\n 02/05/2026  COMPRA CON TARJETA                  150.00\n             TOTAL                               150.00         0.00`);
+    expect(made.accounts[0].check).not.toBe("ok");
+  });
+
+  it("tells a second date from a year, and a period without its first year", () => {
+    const text = ` PERIODO DEL 16/12 AL 15/01/2026\n${HEAD.replace("FECHA", "DIA  ")}\n             SALDO ANTERIOR                                                1,000.00`;
+    expect(periodOf("PERIODO DEL 16/12 AL 15/01/2026")).toEqual({ from: "2025-12-16", to: "2026-01-15" });
+    expect(periodOf("DEL 16 DE DICIEMBRE AL 15 DE ENERO DE 2026")).toEqual({ from: "2025-12-16", to: "2026-01-15" });
+    expect(periodOf("DEL 1 AL 31 DE MAYO DE 2026")).toEqual({ from: "2026-05-01", to: "2026-05-31" });
+    const made = brief(`${text}\n 20          COMPRA                              100.00                      900.00\n 31 DIC 02 ENE  COMPRA                           100.00                      800.00`);
+    expect(made.accounts[0].rows.map((row) => row[0])).toEqual(["2025-12-20", "2025-12-31"]);
+    expect(made.accounts[0].texts[1]).toBe("COMPRA");
+  });
+
+  it("warns about movements after what looked like the end of the table", () => {
+    const made = brief(`${OPEN}
+ 02/05/2026  COMPRA                              100.00                      900.00
+ TOTAL PLAY TELECOMUNICACIONES
+ 03/05/2026  COMPRA                               50.00
+ 04/05/2026  DEPOSITO                                           50.00        900.00`);
+    expect(made.accounts[0].why).toContain("skipped");
+    expect(made.accounts[0].check).toBe("bad");
+  });
+
   it("leaves out the foot of the page and tells a scan from a file without movements", () => {
     const words = [...page(BBVA.split("\n").slice(0, 9).join("\n")), ...page(" Este texto legal va al pie de la hoja y no es de nadie", 600)];
     expect(readStatement([words]).accounts[0].rows.at(-1)!.text).not.toContain("legal");
@@ -162,5 +239,5 @@ ${head}
 });
 
 it("keeps formulas as text in CSV", () => {
-  expect(csv({ head: ["a", "b"], rows: [["=1+1", { money: 150 }], ['di "hola", ya', null]] })).toBe('\ufeffa,b\r\n\'=1+1,1.50\r\n"di ""hola"", ya",\r\n');
+  expect(csv({ head: ["a", "b"], rows: [["=1+1", { money: 150 }], ['di "hola", ya', null], ["x; =1", null]] })).toBe('\ufeffa,b\r\n\'=1+1,1.50\r\n"di ""hola"", ya",\r\nx; \'=1,\r\n');
 });

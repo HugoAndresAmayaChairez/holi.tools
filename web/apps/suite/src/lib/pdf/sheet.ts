@@ -62,7 +62,8 @@ export function csv({ head, rows }: Pick<Sheet, "head" | "rows">): string {
     if (cell === null) return "";
     if (typeof cell !== "string") return "money" in cell ? (cell.money / 100).toFixed(2) : cell.date;
     // A description that starts like a formula must stay text.
-    const text = /^[=+\-@\t\r]/.test(cell) ? `'${cell}` : cell;
+    // The same after a ";", which some programs take as the next cell.
+    const text = cell.replace(/(^|[;\t\r\n] *)(?=[=+\-@\t\r])/g, "$1'");
     return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
   };
   return `\ufeff${[head, ...rows].map((row) => row.map(say).join(",")).join("\r\n")}\r\n`;

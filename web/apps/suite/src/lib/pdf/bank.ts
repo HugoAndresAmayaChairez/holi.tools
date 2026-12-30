@@ -29,9 +29,9 @@ export interface Account {
   closing: number | null;
   out: number;
   in: number;
-  /** "ok" only when a printed balance confirms every movement and nothing printed says otherwise. */
+  /** "ok" only when printed balances confirm every movement, from the first to the last, and nothing says otherwise. */
   check: "ok" | "bad" | "unknown";
-  why: ("rows" | "totals" | "closing")[];
+  why: ("rows" | "totals" | "closing" | "skipped")[];
 }
 export interface Statement {
   bank: BankId | null;
@@ -72,11 +72,20 @@ function joinMoney(words: Word[]): Word[] {
     const near = last && word.x0 - last.x1 < word.size * 0.75;
     if (near && ((/^[-+]?\$$/.test(last.text) && /^[-\d.]/.test(word.text)) || (/^[-+]?\$ ?\d{1,3}(?:[ ,]\d{3})*$/.test(last.text) && /^\d{3}(?:[ ,]\d{3})*(?:\.\d\d)?$/.test(word.text)))) {
       out[out.length - 1] = { ...last, text: `${last.text}${/\$$/.test(last.text) ? "" : " "}${word.text}`, x1: word.x1 };
+    } else if (near && /^[-(]\$?$/.test(last.text) && /^\$?\d[\d,]*\.\d\d\)?$/.test(word.text)) {
+      out[out.length - 1] = { ...last, text: last.text + word.text, x1: word.x1 };
     } else out.push(word);
+  }
+  // "1 234.56" without a "$": only the decimals tell that it is money, so it is joined from the right.
+  for (let at = out.length - 1; at > 0; at--) {
+    const [before, word] = [out[at - 1], out[at]];
+    if (word.x0 - before.x1 < word.size * 0.75 && /^\d{3}(?:[ ,]\d{3})*\.\d\d[-)]?$/.test(word.text) && /^[-(]?\$?\d{1,3}$/.test(before.text)) {
+      out.splice(at - 1, 2, { ...before, text: `${before.text} ${word.text}`, x1: word.x1 });
+    }
   }
   return out;
 }
-const MONEY = /^([-+(]?)\$?([-+]?)(\d{1,3}(?:[, ]\d{3})+|\d+)?\.(\d\d)([-+)]?)$/;
+const MONEY = /^([-+(]?)\$?([-+]?)(\d{1,3}(?:[, ]\d{3}){1,4}|\d{1,13})?\.(\d\d)([-+)]?)$/;
 export function cents(text: string): number | null {
   const found = MONEY.exec(text);
   if (!found) return null;
@@ -84,6 +93,8 @@ export function cents(text: string): number | null {
   const value = Number(whole.replace(/[, ]/g, "")) * 100 + Number(rest);
   return before === "-" || before === "(" || sign === "-" || after === "-" ? -value : value;
 }
+
+const lastMoney = (line: Line): number | null => line.words.reduce<number | null>((last, word) => cents(word.text) ?? last, null);
 
 /* ---------- dates ---------- */
 const MONTHS = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN", "JUL", "AGO", "SEP", "OCT", "NOV", "DIC"];
@@ -112,8 +123,16 @@ export function periodOf(text: string): Period {
     const [from, to] = [parts(both, 1), parts(both, 4)];
     if (from && to && from <= to) return { from, to };
   }
+  // "DEL 16/12 AL 15/01/2026": the first year goes without saying.
+  const half = new RegExp(`(?:^|[^\\d/.\\-])(\\d{1,2})(?: DE |[/\\-. ])(${NAMES}|\\d{1,2}) ?(?:AL?|-|HASTA)(?: EL)? ?${FULL}`).exec(text);
+  const close = half ? parts(half, 3) : "";
+  if (half && close) {
+    const [day, month, year] = [Number(half[1]), monthOf(half[2]), Number(close.slice(0, 4))];
+    const from = [year, year - 1].filter((one) => month && real(one, month, day)).map((one) => iso(one, month, day)).find((one) => one <= close);
+    if (from) return { from, to: close };
+  }
   // "DEL 1 AL 31 DE MAYO DE 2026"
-  const short = new RegExp(`\\b(\\d{1,2}) AL ${FULL}`).exec(text);
+  const short = new RegExp(`(?:^|[^\\d/.\\-])(\\d{1,2}) AL ${FULL}`).exec(text);
   const end = short ? parts(short, 2) : "";
   if (short && end) return { from: `${end.slice(0, 8)}${short[1].padStart(2, "0")}`, to: end };
   const cut = new RegExp(`(?:CUENTA AL|CORTE(?: AL)?:?|PERIODO:?|HASTA(?: EL)?) ${FULL}`).exec(text);
@@ -141,9 +160,20 @@ function dateAt(line: Line, period: Period, dayOnly: boolean): { date: string; w
   const text = plain(line.words.slice(0, 3).map((word) => word.text).join(" "));
   const found = START.exec(text);
   if (found) {
-    const [day, month, year] = found[1] ? [found[1], found[2], found[3]] : [found[4], found[5], found[6]];
+    const [day, month] = found[1] ? [found[1], found[2]] : [found[4], found[5]];
+    let year = found[3] ?? found[6];
+    let words = found[0].split(" ").length;
+    // In "31 DIC 02 ENE" the 02 is the day of a second date, not a year.
+    if (year?.length === 2 && found[0].endsWith(` ${year}`)) {
+      const next = plain(line.words[words]?.text ?? "");
+      const far = period.to && Math.abs(Date.parse(dated(Number(day), monthOf(month), Number(year), period) || "1900-01-01") - Date.parse(period.to)) > 100 * 864e5;
+      if (far || new RegExp(`^${NAMES}$`).test(next)) {
+        year = "";
+        words--;
+      }
+    }
     const date = dated(Number(day), monthOf(month), year ? Number(year) : null, period);
-    if (date) return { date, words: found[0].split(" ").length };
+    if (date) return { date, words };
   }
   if (dayOnly && period.to && /^\d{1,2}$/.test(line.words[0].text)) {
     const day = Number(line.words[0].text);
@@ -230,6 +260,10 @@ interface Draft {
   rows: Movement[];
   opening: number | null;
   totals: { out: number | null; in: number | null };
+  /** The closing balance printed right under this table. */
+  closing: number | null;
+  /** Amounts under the columns of the table that belong to no movement. */
+  skipped: number;
 }
 
 export function readStatement(pages: Word[][]): Statement {
@@ -249,16 +283,22 @@ export function readStatement(pages: Word[][]): Statement {
   /** Lines read since the last amount, for tables that print one date for several movements. */
   let loose: string[] = [];
   const begin = (): Draft => {
-    const made: Draft = { rows: [], opening: null, totals: { out: null, in: null } };
+    const made: Draft = { rows: [], opening: null, totals: { out: null, in: null }, closing: null, skipped: 0 };
     drafts.push(made);
     row = null;
     return made;
   };
 
+  /** Where the amounts of each column end: tells money of the table from money in any other text. */
+  let ends: Partial<Record<Column, number>> = {};
+  let done: Draft | null = null;
+  let lost = 0;
+
   all.forEach((lines, number) => {
     const headed = lines.some((_, at) => columnsOf(lines, at));
-    // A page without its own header goes on with the table only when it opens with a date.
-    let on = !headed && !!draft;
+    // The table may go on above a header, or without one: a date or an amount in its column says so.
+    let on = !!draft;
+    let after = -1;
     let sure = false;
     let bottom = 0;
     let foot = false;
@@ -268,6 +308,8 @@ export function readStatement(pages: Word[][]): Statement {
       const header = columnsOf(lines, at);
       if (header) {
         columns = header.columns;
+        ends = {};
+        done = null;
         on = sure = true;
         foot = false;
         draft ??= begin();
@@ -275,15 +317,35 @@ export function readStatement(pages: Word[][]): Statement {
         bottom = lines[at].y;
         continue;
       }
-      if (!on || !columns || !draft) continue;
+      if (!columns) continue;
       const start = dateAt(line, period, columns.dayOnly);
-      if (!sure) {
-        if (!start) continue;
-        sure = true;
-      }
       const amounts = line.words.filter((word) => word.x1 > columns!.left && cents(word.text) !== null);
       const placed: Partial<Record<Column, number>> = {};
-      for (const word of amounts) placed[columnFor(word, columns)] ??= cents(word.text)!;
+      let inside = false;
+      for (const word of amounts) {
+        const column = columnFor(word, columns);
+        placed[column] ??= cents(word.text)!;
+        if ((column === "out" || column === "in") && ends[column] !== undefined && Math.abs(word.x1 - ends[column]!) < word.size * 0.5) inside = true;
+      }
+      if (!on || !draft) {
+        if (!done) continue;
+        if (at - after < 4 && after >= 0 && /^SALDO (?:FINAL|AL CORTE)/.test(line.text)) done.closing ??= lastMoney(line);
+        // A movement after what looked like the end: the table was cut short.
+        else if (start && inside) done.skipped++;
+        continue;
+      }
+      if (!sure) {
+        if (!inside && (headed || !start)) continue;
+        sure = true;
+        // The description of the first movement may start a line or two above its amount.
+        if (!start) {
+          let first = at;
+          while (first > 0 && at - first < 3 && lines[first].y - lines[first - 1].y < line.size * 2 && !LEGAL.test(lines[first - 1].text) && !lines[first - 1].words.some((word) => cents(word.text) !== null)) first--;
+          loose = lines.slice(first, at).map((one) => one.words.map((word) => word.text).join(" "));
+          if (row) row.text = [row.text, ...loose].join(" ").trim();
+          bottom = line.y;
+        }
+      }
 
       if (OPENING.test(line.text) && !END.test(line.text)) {
         // A second opening balance is another account in the same file.
@@ -296,17 +358,27 @@ export function readStatement(pages: Word[][]): Statement {
       }
       if (END.test(line.text)) {
         if (/^TOTAL(?:ES)?\b/.test(line.text) && !/IMPORTE/.test(line.text) && placed.out !== undefined && placed.in !== undefined) draft.totals = { out: placed.out, in: placed.in };
-        if (draft.rows.length || draft.opening !== null) draft = null;
+        if (/^SALDO (?:FINAL|AL CORTE)/.test(line.text)) draft.closing ??= lastMoney(line);
+        if (draft.rows.length || draft.opening !== null) {
+          done = draft;
+          after = at;
+          draft = null;
+        }
         on = false;
         row = null;
         continue;
       }
       // Notes to the customer close a page; nothing after them belongs to a movement.
       if (/^ESTIMAD[OA]\b.{0,6}\bCLIENTE\b/.test(line.text)) foot = true;
-      if (LEGAL.test(line.text)) continue;
+      const moves = placed.out !== undefined || placed.in !== undefined;
+      // An address or a legal name inside a movement is part of it.
+      if (LEGAL.test(line.text) && !start && !moves) continue;
       const own = start && (edge === null || Math.abs(line.words[0].x0 - edge) < 9) ? start : null;
       // Too far below to belong to the last movement: the foot of the page, amounts included.
-      if (!own && (foot || (row && line.y - bottom > line.size * 4.5))) continue;
+      if (!own && (foot || (row && line.y - bottom > line.size * 4.5))) {
+        if (inside) draft.skipped++;
+        continue;
+      }
       foot = false;
       let rest = line.words;
       if (own) {
@@ -319,9 +391,12 @@ export function readStatement(pages: Word[][]): Statement {
         draft.rows.push(row);
         loose = [];
       }
-      if (!row) continue;
+      if (!row) {
+        if (moves) lost++;
+        if (inside) draft.skipped++;
+        continue;
+      }
       const said = rest.filter((word) => !amounts.includes(word)).map((word) => word.text).join(" ").trim();
-      const moves = placed.out !== undefined || placed.in !== undefined;
       if (moves && (row.out !== null || row.in !== null)) {
         // Another movement of the same day, without repeating the date.
         const mine = loose.join(" ");
@@ -334,6 +409,7 @@ export function readStatement(pages: Word[][]): Statement {
         loose.push(said);
       }
       if (moves) {
+        for (const word of amounts) ends[columnFor(word, columns)] = word.x1;
         row.out = placed.out ?? null;
         row.in = placed.in ?? null;
         loose = [];
@@ -344,24 +420,26 @@ export function readStatement(pages: Word[][]): Statement {
   });
 
   const flat = text.replace(/\n/g, " ");
-  const said = (test: string) => [...flat.matchAll(new RegExp(`${test}[^A-Z\\d]{0,12}(-?\\$? ?[\\d, ]*\\d?\\.\\d\\d-?)(?!\\d)`, "g"))].map((found) => cents(found[1].replace(/ /g, ""))).filter((value) => value !== null);
+  const said = (test: string) => [...flat.matchAll(new RegExp(`${test}[^A-Z\\d(-]{0,12}([-(]? ?\\$? ?-?[\\d, ]*\\d?\\.\\d\\d[-)]?)(?!\\d)`, "g"))].map((found) => cents(found[1].replace(/ /g, ""))).filter((value) => value !== null);
   const openings = said("\\bSALDO (?:FINAL DEL PERIODO ANTERIOR|ANTERIOR|INICIAL)(?: DEL (?:PERIODO|MES))?");
   const closings = said("\\bSALDO (?:FINAL(?: DEL (?:PERIODO|MES)(?! ANTERIOR))?|AL CORTE)");
   const useful = drafts.filter((one) => one.rows.some((item) => item.out !== null || item.in !== null));
   // A bank never prints "6.191.62": a scanner guessed those letters, and it cannot be trusted with money.
   if ((text.match(/(?:^|[\s$])\d{1,3}(?:\.\d{3})+\.\d\d(?!\d)/gm)?.length ?? 0) > 2) return nothing("guessed");
-  if (!useful.length) return nothing(columns && openings.length && closings.includes(openings[0]) ? "empty" : "none");
+  if (!useful.length) return nothing(columns && openings.length && closings.includes(openings[0]) && !lost ? "empty" : "none");
   if (useful.length === 1) {
     const [one] = useful;
     one.opening ??= openings[0] ?? null;
     one.totals.out ??= said("TOTAL IMPORTE CARGOS")[0] ?? null;
     one.totals.in ??= said("TOTAL IMPORTE ABONOS")[0] ?? null;
   }
-  return { bank, ...period, accounts: useful.map((one) => settle(one, closings)) };
+  return { bank, ...period, accounts: useful.map((one) => settle(one, closings, useful.length === 1)) };
 }
 
 /** Follows the balance row by row. The printed balances decide; nothing is changed that they do not prove. */
-export function settle({ rows: raw, opening, totals }: Draft, closings: number[]): Account {
+export function settle({ rows: raw, opening, totals, closing: own, skipped }: Draft, all: number[], alone: boolean): Account {
+  // With several accounts, a balance in the summary may be of any of them.
+  const closings = own !== null ? [own] : all;
   const rows = raw.filter((row) => row.out !== null || row.in !== null || row.balance !== null || row.text).map((row) => ({ ...row }));
   for (const row of rows) {
     // A negative withdrawal is money that came back.
@@ -395,9 +473,11 @@ export function settle({ rows: raw, opening, totals }: Draft, closings: number[]
   const why: Account["why"] = [];
   if (rows.some((row) => row.mark === "bad")) why.push("rows");
   if ((totals.out !== null && totals.out !== out) || (totals.in !== null && totals.in !== into)) why.push("totals");
+  if (skipped) why.push("skipped");
   if (closing !== null && closings.length && !closings.includes(closing)) why.push("closing");
   const summed = totals.out !== null && totals.in !== null;
-  const ended = closing !== null && closings.includes(closing);
-  const sure = opening !== null ? proved === rows.length || summed || ended : summed;
+  const ended = closing !== null && closings.includes(closing) && (alone || own !== null);
+  // Moving an amount to the other column can hide a missing movement; only the printed totals rule that out.
+  const sure = opening !== null && (proved === rows.length || ended) && (summed || !rows.some((row) => row.mark === "fixed"));
   return { rows, opening, closing, out, in: into, check: why.length ? "bad" : sure ? "ok" : "unknown", why };
 }
