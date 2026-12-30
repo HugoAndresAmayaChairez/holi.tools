@@ -1,4 +1,5 @@
 .docs { flex: 1; min-height: 0; }
+@media (min-width: 1101px) { .docs { flex-shrink: 0; min-height: auto; flex-basis: auto; } }
 #docs { display: flex; flex-direction: column; gap: 4px; margin: 0 -8px; }
 #docs h3 { margin: 10px 8px 2px; font-size: 13px; font-weight: 600; color: #5d596b; }
 #docs h3:first-child { margin-top: 0; }
