@@ -22,7 +22,7 @@
 .play[data-on] .hold { display: inline; }
 .now { margin: 0 10px 0 6px; font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .now span { color: #5d596b; font-weight: 500; }
-.which .seg { width: 190px; }
+.which .seg { width: auto; min-width: 190px; }
 #mute .cross, #mute[aria-pressed="true"] .waves { display: none; }
 #mute[aria-pressed="true"] .cross { display: inline; }
 #mute[aria-pressed="true"] { background: #fde8e4; color: #a5310b; }
@@ -90,3 +90,4 @@
   .clips .ph { width: 240px; content-visibility: visible; }
   .times .chip { display: none; }
 }
+.clips .goals .tile:last-child:nth-child(odd) { grid-column: 1 / -1; }

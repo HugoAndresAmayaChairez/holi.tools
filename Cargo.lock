@@ -2166,6 +2166,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "holi_wasm_stems"
+version = "0.1.0"
+dependencies = [
+ "rten",
+ "rten-tensor",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "holi_wasm_vision"
 version = "0.1.0"
 dependencies = [

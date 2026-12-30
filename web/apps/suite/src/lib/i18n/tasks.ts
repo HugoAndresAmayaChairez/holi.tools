@@ -22,6 +22,7 @@ export const tasks = {
   "Convertir un video a MP4 más ligero": "Convert a video to a lighter MP4",
   "Comprimir un video para enviarlo por correo": "Compress a video to send by email",
   "Recortar un video": "Trim a video",
+  "Separar la voz y la música de una canción": "Split the vocals and music of a song",
   "Sacar el audio de un video en MP3": "Save the sound of a video as MP3",
   "Convertir un video en GIF": "Turn a video into a GIF",
   "Recortar un audio o una canción": "Trim a recording or a song",

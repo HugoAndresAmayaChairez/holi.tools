@@ -1,13 +1,13 @@
 import {
   ALL_FORMATS, AudioSampleSink, BlobSource, canEncodeAudio, canEncodeVideo, CanvasSink, Conversion, FlacOutputFormat, Input, MkvOutputFormat, MovOutputFormat,
   Mp3OutputFormat, Mp4OutputFormat, OggOutputFormat, Output, Quality, WavOutputFormat, WebMOutputFormat,
-  type AudioCodec, type ConversionAudioOptions, type ConversionOptions, type ConversionVideoOptions, type InputVideoTrack, type OutputFormat, type VideoCodec,
+  type AudioCodec, type ConversionAudioOptions, type ConversionOptions, type ConversionVideoOptions, type InputVideoTrack, type MetadataTags, type OutputFormat, type VideoCodec,
 } from "mediabunny";
 import { formatOf, isAudio, mustEncode, planGif, planVideo, soundRate, span, type AudioFormat, type Clip, type Settings, type Source } from "./plan";
 import { partsTarget } from "./target";
 
-/** `open`: unreadable file. `read`: a track this browser cannot decode. `codec`: a format it cannot write. */
-export type Trouble = "open" | "read" | "codec" | "write";
+/** `open`: unreadable file. `read`: a track this browser cannot decode. `codec`: a format it cannot write. `net`: a part that did not download. */
+export type Trouble = "open" | "read" | "codec" | "write" | "net";
 export class VideoError extends Error {
   constructor(public trouble: Trouble) {
     super(trouble);
@@ -15,6 +15,8 @@ export class VideoError extends Error {
 }
 export interface Made {
   blob: Blob;
+  /** The other half when voice and music are both saved; `blob` is then the voice. */
+  music?: Blob;
   ext: string;
   duration: number;
   width: number;
@@ -119,32 +121,33 @@ export async function loudness(file: Blob, source: Source, count: number): Promi
 }
 
 /* ---------- encoders this browser lacks ---------- */
-async function readyAudio(codec: AudioCodec): Promise<void> {
+export async function readyAudio(codec: AudioCodec): Promise<void> {
   if (await canEncodeAudio(codec)) return;
   if (codec === "aac") (await import("@mediabunny/aac-encoder")).registerAacEncoder();
   else if (codec === "mp3") (await import("@mediabunny/mp3-encoder")).registerMp3Encoder();
   if (!(await canEncodeAudio(codec))) throw new VideoError("codec");
 }
-const rate = (bitrate: number) => new Quality({ bitrate });
+export const rate = (bitrate: number) => new Quality({ bitrate });
 
-const SOUND: Record<AudioFormat, { codec: AudioCodec; format: () => OutputFormat }> = {
+export const SOUND: Record<AudioFormat, { codec: AudioCodec; format: () => OutputFormat }> = {
   mp3: { codec: "mp3", format: () => new Mp3OutputFormat() },
   m4a: { codec: "aac", format: () => new Mp4OutputFormat({ fastStart: "in-memory" }) },
   wav: { codec: "pcm-s16", format: () => new WavOutputFormat() },
   ogg: { codec: "opus", format: () => new OggOutputFormat() },
 };
-const MIME: Record<string, string> = {
+export const MIME: Record<string, string> = {
   mp4: "video/mp4", mov: "video/quicktime", webm: "video/webm", mkv: "video/x-matroska", gif: "image/gif",
   flac: "audio/flac", mp3: "audio/mpeg", m4a: "audio/mp4", wav: "audio/wav", ogg: "audio/ogg",
 };
 /** Names of the camera, the place and the software stay out; what names a song stays in. */
-const songTags: ConversionOptions["tags"] = ({ title, artist, album, albumArtist, trackNumber, genre, images }) => ({ title, artist, album, albumArtist, trackNumber, genre, images });
+export const songTags = ({ title, artist, album, albumArtist, trackNumber, genre, images }: MetadataTags): MetadataTags => ({ title, artist, album, albumArtist, trackNumber, genre, images });
 
-type Progress = (part: number) => void;
+/** `fetching`: still downloading what this job needs. */
+export type Progress = (part: number, fetching?: boolean) => void;
 
 async function run(
   file: Blob, source: Source, clip: Clip, format: OutputFormat, ext: string,
-  tracks: { video?: ConversionVideoOptions; audio?: ConversionAudioOptions; copy?: ConversionOptions["copy"] }, progress: Progress,
+  tracks: { video?: ConversionVideoOptions; audio?: ConversionAudioOptions; copy?: ConversionOptions["copy"]; tracks?: "all" }, progress: Progress,
 ): Promise<Blob> {
   const input = openInput(file);
   try {
@@ -162,7 +165,7 @@ async function run(
     const lost = conversion.discardedTracks.find(({ reason }) => reason !== "discarded_by_user");
     if (lost) throw new VideoError(/source_codec/.test(lost.reason) ? "read" : "codec");
     if (!conversion.isValid) throw new VideoError("write");
-    conversion.onProgress = progress;
+    conversion.onProgress = (part) => progress(part);
     await conversion.execute();
     return parts.blob(MIME[ext]);
   } finally {
@@ -266,11 +269,14 @@ async function makeSame(file: Blob, source: Source, clip: Clip, settings: Settin
     flac: ["flac", new FlacOutputFormat()],
   };
   const [ext, format] = outs[source.container] ?? [source.video ? "mp4" : "m4a", new Mp4OutputFormat({ fastStart: source.size < 300e6 ? "in-memory" : false })];
-  const blob = await run(file, source, clip, format, ext, {
+  const same = (tracks?: "all") => run(file, source, clip, format, ext, {
+    ...(tracks && { tracks }),
     copy: COPY,
     video: { rotate: (clip.turn * 90) as 0 | 90 | 180 | 270 },
     audio: { discard: clip.mute && !!source.video },
   }, progress);
+  // Other languages or commentary stay too, unless the browser cannot carry them.
+  const blob = await (source.video ? same("all").catch(() => same()) : same());
   const made = await inspect(blob);
   return { blob, ext, duration: made.duration, width: made.video?.width ?? 0, height: made.video?.height ?? 0, fits: true, copied: true };
 }
@@ -325,6 +331,7 @@ export async function convert(file: Blob, source: Source, clip: Clip, settings: 
   const format = formatOf(source, settings);
   if (format === "same") return makeSame(file, source, clip, settings, progress);
   if (format === "gif") return makeGif(file, source, clip, settings, progress);
+  if (isAudio(format) && settings.stems !== "all") return (await import("./stems")).makeStems(file, source, clip, settings, format, progress);
   if (isAudio(format)) return makeSound(file, source, clip, settings, format, progress);
   return makeVideo(file, source, clip, settings, progress);
 }

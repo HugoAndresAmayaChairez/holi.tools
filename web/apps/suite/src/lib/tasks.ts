@@ -52,6 +52,7 @@ const ALL: Task[] = [
   { id: "video-mail", tool: "video", name: "Comprimir un video para enviarlo por correo", words: "email gmail adjuntar 25 mb reducir peso mail attach send compress", page: "video", start: "mail", files: ["video"] },
   { id: "video-cut", tool: "video", name: "Recortar un video", words: "cortar partes tramo editar trim cut clip shorten", page: "video", start: "cut", files: ["video"] },
   { id: "video-sound", tool: "video", name: "Sacar el audio de un video en MP3", words: "extraer musica sonido convertir mp4 extract music sound convert", page: "video", start: "sound", files: ["video"] },
+  { id: "audio-stems", tool: "video", name: "Separar la voz y la música de una canción", words: "karaoke instrumental pista quitar voz vocal acapella cancion sin letra stems split vocals remove voice music song", page: "video", start: "stems", files: ["audio", "video"] },
   { id: "video-gif", tool: "video", name: "Convertir un video en GIF", words: "animacion animado meme animation animated convert", page: "video", start: "gif", files: ["video"] },
   { id: "audio-cut", tool: "video", name: "Recortar un audio o una canción", words: "cortar musica tono ringtone nota voz mp3 trim cut music song", page: "video", start: "cut", files: ["audio"] },
   { id: "audio-mp3", tool: "video", name: "Convertir un audio a MP3", words: "musica nota voz whatsapp opus ogg m4a wav flac pasar formato convert music voice note", page: "video", start: "sound", files: ["audio"] },

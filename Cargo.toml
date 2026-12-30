@@ -17,6 +17,7 @@ members = [
   "crates/wasm/wasm-qr-reader",
   "crates/wasm/wasm-qr-svg",
   "crates/wasm/wasm-room",
+  "crates/wasm/wasm-stems",
   "crates/wasm/wasm-vision",
   "web/apps/drop-relay",
 ]
@@ -49,6 +50,8 @@ opt-level = 3
 [profile.release.package.color_quant]
 opt-level = 3
 [profile.release.package.holi_wasm_vision]
+opt-level = 3
+[profile.release.package.holi_wasm_stems]
 opt-level = 3
 [profile.release.package.rten]
 opt-level = 3

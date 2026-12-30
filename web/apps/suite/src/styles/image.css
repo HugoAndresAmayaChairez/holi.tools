@@ -50,6 +50,7 @@
 .chips button:hover { background: #e2e0ea; }
 .sum { margin: 0; font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .sum strong { color: #0b6331; }
+.sum strong.up { color: #a5310b; }
 
 @media (max-width: 760px) {
   .files .stage { height: min(62dvh, 560px); }

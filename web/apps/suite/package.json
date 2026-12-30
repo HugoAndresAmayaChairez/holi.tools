@@ -23,6 +23,7 @@
     "@holi/wasm-qr-paths": "workspace:*",
     "@holi/wasm-qr-reader": "workspace:*",
     "@holi/wasm-room": "workspace:*",
+    "@holi/wasm-stems": "workspace:*",
     "@holi/wasm-vision": "workspace:*",
     "@jsquash/avif": "^2.1.1",
     "@jsquash/jpeg": "^1.6.0",

@@ -83,6 +83,8 @@ importers:
 
   crates/wasm/wasm-room: {}
 
+  crates/wasm/wasm-stems: {}
+
   crates/wasm/wasm-vision: {}
 
   local/mcp:
@@ -368,6 +370,9 @@ importers:
       '@holi/wasm-room':
         specifier: workspace:*
         version: link:../../../crates/wasm/wasm-room
+      '@holi/wasm-stems':
+        specifier: workspace:*
+        version: link:../../../crates/wasm/wasm-stems
       '@holi/wasm-vision':
         specifier: workspace:*
         version: link:../../../crates/wasm/wasm-vision
