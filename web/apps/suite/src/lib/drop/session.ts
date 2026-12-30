@@ -22,7 +22,7 @@ export interface Transfer {
   blob?: Blob;
 }
 /** Messages about the room itself; files are handled here. */
-export type Talk = Extract<Message, { t: "line" | "react" | "remove" | "have" | "get" | "typing" | "name" | "password" | "bye" }>;
+export type Talk = Extract<Message, { t: "line" | "react" | "remove" | "have" | "get" | "typing" | "name" | "password" | "bye" | "show" | "watch" | "rtc" | "note" }>;
 export interface Events {
   /** Came, came back or lost its connection. */
   peer(peer: Peer): void;
@@ -42,6 +42,8 @@ const WINDOW = 16 * 1024 * 1024;
 const ACK_EVERY = 256 * 1024;
 /** Messages kept for someone who is reconnecting. */
 const OUTBOX = 300;
+/** Only worth something now. Screens and notes are told again to whoever comes back. */
+const BRIEF = new Set<Talk["t"]>(["typing", "show", "watch", "rtc", "note"]);
 
 type Out = Transfer & { file: Blob; no: number; sent: number; ready: boolean };
 type In = Transfer & { sink?: Sink; got: number; acked: number };
@@ -154,7 +156,7 @@ export class Peer {
     }
   }
   post(message: Talk): void {
-    if (this.tell(message) || this.gone || message.t === "typing") return;
+    if (this.tell(message) || this.gone || BRIEF.has(message.t)) return;
     this.outbox.push(message);
     if (this.outbox.length > OUTBOX) this.outbox.shift();
   }

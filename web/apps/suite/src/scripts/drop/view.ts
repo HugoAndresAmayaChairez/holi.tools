@@ -1,7 +1,9 @@
 /** The room on screen: people on the left, the chat in the middle, files on the right. */
 import { LOCALE, t } from "../../lib/i18n";
+import { changeOf, follow } from "../../lib/drop/note";
+import { canShare } from "../../lib/drop/screen";
 import { onlyLink, showSize, showTime } from "../../lib/drop/protocol";
-import { isPicture, showCode, type Actions, type Line, type Person, type Room, type Shared } from "../../lib/drop/room";
+import { isPicture, showCode, type Actions, type Line, type Person, type Room, type Shared, type Stage } from "../../lib/drop/room";
 import { $, el, line as icon, toast } from "../ui";
 import { avatar, colorFor } from "./avatar";
 import { colorOf, paper } from "./paper";
@@ -47,6 +49,8 @@ export function showRoom(room: Room, act: Actions) {
   let answering: Line | null = null;
   let last: { from: string; at: number } | null = null;
   let over = false;
+  /** Lets go of the page when the room is left. */
+  const ending = new AbortController();
 
   const who = (id: string): Person =>
     room.people.get(id) ?? { id, name: t("Alguien que salió"), device: "", lead: false, online: false };
@@ -206,6 +210,95 @@ export function showRoom(room: Room, act: Actions) {
       toEnd();
     } else if (!stick) $("#newer").hidden = false;
     if (app.dataset.tab !== "chat") app.dataset.fresh = "";
+  }
+
+  // ---- Screens
+
+  let shared: Stage = { mine: null, sharing: [], watching: null, stream: null };
+  const video = $<HTMLVideoElement>("#show-video");
+  function drawStage() {
+    const { mine, sharing, watching, stream } = shared;
+    const row = (id: string, text: string, name: string, run: () => void, kind = "") =>
+      el("li", {}, avatar(id, 28), el("span", {}, text), el("button", { type: "button", class: `btn press ${kind}`, onclick: run }, name));
+    $("#screens").replaceChildren(
+      ...(mine === null ? [] : [row(room.me, mine ? (mine === 1 ? t("Compartes tu pantalla. La ve 1 persona") : t("Compartes tu pantalla. La ven {0} personas", mine)) : t("Compartes tu pantalla. Nadie la está viendo"), t("Dejar de compartir"), act.share, "red")]),
+      ...sharing.map((id) => row(id, t("{0} comparte su pantalla", who(id).name), watching === id ? t("Dejar de ver") : t("Ver"), () => act.watch(watching === id ? null : id), watching === id ? "plain" : "")),
+    );
+    $("#stage").hidden = mine === null && !sharing.length;
+    $("#show").hidden = !watching;
+    $("#show-wait").hidden = !!stream;
+    if (video.srcObject !== stream) {
+      video.srcObject = stream;
+      // Without a recent click some browsers only play it muted.
+      if (stream) void video.play().catch(() => { video.muted = true; return video.play().catch(() => undefined); });
+    }
+    if (!watching) {
+      video.muted = false;
+      if (document.fullscreenElement === video) void document.exitFullscreen();
+    }
+    $("#share").hidden = over || !canShare() || mine !== null;
+  }
+  $("#share").onclick = act.share;
+  $("#show-full").onclick = () => {
+    const phone = video as HTMLVideoElement & { webkitEnterFullscreen?(): void };
+    if (video.requestFullscreen) void video.requestFullscreen().catch(() => undefined);
+    else phone.webkitEnterFullscreen?.();
+  };
+
+  // ---- Notes
+
+  const note = $<HTMLTextAreaElement>("#note");
+  /** What the box held after the last change we know about. */
+  let noted = "";
+  let composing = false;
+  let waiting: string | null = null;
+  const wrote = () => {
+    if (composing) return;
+    const change = changeOf(noted, note.value);
+    if (!change.gone && !change.add) return;
+    noted = note.value;
+    act.note.write(change);
+  };
+  note.value = "";
+  note.readOnly = false;
+  note.oninput = wrote;
+  note.addEventListener("compositionstart", () => (composing = true), { signal: ending.signal });
+  note.addEventListener("compositionend", () => {
+    composing = false;
+    // Others may have written while this word was being composed.
+    if (waiting !== null) {
+      const own = changeOf(noted, note.value);
+      const theirs = changeOf(noted, waiting);
+      const moved = { ...own, at: own.at >= theirs.at + theirs.gone ? own.at + theirs.add.length - theirs.gone : Math.min(own.at, waiting.length) };
+      noted = waiting;
+      waiting = null;
+      moved.gone = Math.min(moved.gone, noted.length - moved.at);
+      act.note.write(moved);
+      noted = noted.slice(0, moved.at) + moved.add + noted.slice(moved.at + moved.gone);
+      note.value = noted;
+      note.setSelectionRange(moved.at + moved.add.length, moved.at + moved.add.length);
+    } else wrote();
+  }, { signal: ending.signal });
+  note.onkeydown = (event) => {
+    if (!(event.ctrlKey || event.metaKey) || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (key !== "z" && key !== "y") return;
+    // The browser's own undo would also take back what others wrote.
+    event.preventDefault();
+    if (key === "y" || event.shiftKey) act.note.redo();
+    else act.note.undo();
+  };
+  $("#note-copy").onclick = () => copy(note.value, t("Copiado"));
+  $("#note-save").onclick = () => act.note.save(note.value);
+  function showNote(value: string) {
+    if (app.dataset.tab !== "notes" && value !== noted) app.dataset.freshNotes = "";
+    if (composing) return void (waiting = value);
+    if (value === noted && value === note.value) return;
+    const change = changeOf(note.value, value);
+    const [from, to, top] = [note.selectionStart, note.selectionEnd, note.scrollTop];
+    note.value = noted = value;
+    note.setSelectionRange(follow(from, change), follow(to, change));
+    note.scrollTop = top;
   }
 
   // ---- Files
@@ -394,6 +487,11 @@ export function showRoom(room: Room, act: Actions) {
       (tab.onclick = () => {
         app.dataset.tab = tab.dataset.go === app.dataset.tab && tab.hasAttribute("data-flip") ? "chat" : tab.dataset.go;
         if (app.dataset.tab === "chat") delete app.dataset.fresh;
+        if (app.dataset.tab === "notes") {
+          delete app.dataset.freshNotes;
+          act.note.open();
+          if (!TOUCH) note.focus();
+        }
         if (stick) toEnd();
       }),
   );
@@ -411,6 +509,11 @@ export function showRoom(room: Room, act: Actions) {
   drawPeople();
   drawDetails();
   drawFiles();
+  drawStage();
+  delete app.dataset.fresh;
+  delete app.dataset.freshNotes;
+  $("#d-seen").hidden = room.hidden;
+  $("#d-hidden").hidden = !room.hidden;
   tick();
   for (const line of room.lines.values()) message(line);
   requestAnimationFrame(toEnd);
@@ -422,7 +525,16 @@ export function showRoom(room: Room, act: Actions) {
     invite,
     message,
     say,
-    people: drawPeople,
+    people() {
+      drawPeople();
+      drawStage();
+    },
+    stageOf(next: Stage) {
+      shared = next;
+      drawStage();
+    },
+    note: showNote,
+    noteText: () => note.value,
     details: drawDetails,
     name: (id: string) => el("b", { style: `color:${colorFor(id)}` }, who(id).name),
     file(file: Shared) {
@@ -445,12 +557,15 @@ export function showRoom(room: Room, act: Actions) {
       $("#ended").hidden = false;
       $("#ended span").textContent = why;
       text.disabled = true;
+      note.readOnly = true;
+      drawStage();
       ready();
       tick();
       drawPeople();
     },
     stop() {
       clearInterval(ticking);
+      ending.abort();
       app.hidden = true;
     },
   };

@@ -42,6 +42,14 @@ export type Message =
   | { t: "name"; name: string }
   /** The leader changed the password. */
   | { t: "password"; password: string }
+  /** Our screen can be watched, or no longer. */
+  | { t: "show"; id: string; on: boolean }
+  /** Asks to watch a screen. `id` names the connection made for it. */
+  | { t: "watch"; id: string; screen: string; on: boolean }
+  /** Arranges that connection. */
+  | { t: "rtc"; id: string; sdp?: RTCSessionDescriptionInit; ice?: RTCIceCandidateInit }
+  /** Part of a change to the shared notes. */
+  | { t: "note"; id: string; part: number; parts: number; data: string }
   | { t: "bye" };
 
 export const MAX_TEXT = 12_000;
@@ -57,6 +65,16 @@ function readFiles(value: unknown): FileInfo[] | null {
     files.push({ id: f.id, name: cleanName(f.name), size: f.size, type: f.type });
   }
   return files;
+}
+
+function readSignal(id: string, m: Record<string, unknown>): Message | null {
+  const sdp = m.sdp as Record<string, unknown> | undefined;
+  const ice = m.ice as Record<string, unknown> | undefined;
+  if (sdp) return (sdp.type === "offer" || sdp.type === "answer") && words(sdp.sdp, 50_000) ? { t: "rtc", id, sdp: { type: sdp.type, sdp: sdp.sdp } } : null;
+  if (!ice || !words(ice.candidate, 1000)) return null;
+  const sdpMid = words(ice.sdpMid, 50) ? ice.sdpMid : null;
+  const sdpMLineIndex = isCount(ice.sdpMLineIndex) ? ice.sdpMLineIndex : null;
+  return sdpMid === null && sdpMLineIndex === null ? null : { t: "rtc", id, ice: { candidate: ice.candidate, sdpMid, sdpMLineIndex } };
 }
 
 /** The other side is a stranger's browser until proven otherwise: check every field. */
@@ -99,6 +117,16 @@ export function readMessage(raw: string): Message | null {
     }
     case "react":
       return words(m.emoji, 16) && /^\p{Extended_Pictographic}/u.test(m.emoji) ? { t: "react", id, emoji: m.emoji, on: m.on === true } : null;
+    case "show":
+      return { t: "show", id, on: m.on === true };
+    case "watch":
+      return isId(m.screen) ? { t: "watch", id, screen: m.screen, on: m.on === true } : null;
+    case "rtc":
+      return readSignal(id, m);
+    case "note":
+      return isCount(m.part) && isCount(m.parts) && m.parts <= 100 && m.part < m.parts && words(m.data, 40_000)
+        ? { t: "note", id, part: m.part, parts: m.parts, data: m.data }
+        : null;
     case "remove":
     case "get":
       return { t: m.t, id };

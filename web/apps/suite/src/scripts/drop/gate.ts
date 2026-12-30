@@ -13,6 +13,7 @@ export interface Gate {
   read(text: string): { code: string; password: string };
 }
 const NAME = "holi.drop.name";
+export const HIDE = "holi.drop.hide";
 
 export function showGate(gate: Gate, face: string, guess: string) {
   const root = $("#gate");
@@ -28,6 +29,9 @@ export function showGate(gate: Gate, face: string, guess: string) {
     name.value = name.value.trim().slice(0, 30) || guess;
     store.write(NAME, name.value);
   };
+  const hide = $<HTMLInputElement>("#g-hide");
+  hide.checked = store.read<boolean>(HIDE) === true;
+  hide.onchange = () => store.write(HIDE, hide.checked);
   bindSeg("g-time", (value) => (minutes = Number(value))).set("60");
 
   function step(next: "start" | "password") {

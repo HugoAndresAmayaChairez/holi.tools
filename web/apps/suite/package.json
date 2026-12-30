@@ -24,7 +24,8 @@
     "astro": "catalog:",
     "fflate": "^0.8.2",
     "libheif-js": "^1.23.7",
-    "pdf-lib": "^1.17.1"
+    "pdf-lib": "^1.17.1",
+    "yjs": "13.6.33"
   },
   "devDependencies": {
     "vitest": "catalog:"

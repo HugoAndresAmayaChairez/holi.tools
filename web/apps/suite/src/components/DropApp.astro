@@ -54,6 +54,7 @@ const COPY = "M9 9h11v11H9zM5 15H4V4h11v1";
         <p class="hint">{t("La contraseña no sale de tu equipo: con ella se descifra la sala.")}</p>
       </form>
       <label class="as"><span id="g-face"></span><span>{t("Te verán como")}<input id="g-name" maxlength="30" autocomplete="nickname" aria-label={t("Tu nombre")} /></span></label>
+      <label class="veil"><input type="checkbox" id="g-hide" /><span><b>{t("Ocultar mi IP")}</b>{t("Las demás personas no verán tu dirección de internet. Todo pasa cifrado por un servidor y puede ir más lento.")}</span></label>
     </div>
   </div>
 </section>
@@ -73,8 +74,9 @@ const COPY = "M9 9h11v11H9zM5 15H4V4h11v1";
         <div><dt>{t("Contraseña")}</dt><dd><span id="d-pass"></span><button type="button" class="ib" id="d-eye" aria-label={t("Mostrar contraseña")} title={t("Mostrar")}><Icon d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12ZM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z" size={18} /></button><button type="button" class="ib" id="d-pass-copy" aria-label={t("Copiar contraseña")} title={t("Copiar")}><Icon d={COPY} size={18} /></button></dd></div>
         <div><dt>{t("Se cierra en")}</dt><dd><span id="d-left"></span></dd></div>
       </dl>
-      <p class="safe">{t("Mensajes y archivos van cifrados entre los equipos. El servidor solo los presenta: ve el código y sus direcciones de internet.")}</p>
-      <p class="safe">{t("Quienes entran a la sala también pueden ver tu dirección de internet. Invita solo a quien conozcas.")}</p>
+      <p class="safe">{t("Todo va cifrado entre los equipos. El servidor los presenta y, si no hay camino directo, retransmite sin poder leer nada. Ve el código y sus direcciones de internet.")}</p>
+      <p class="safe" id="d-seen">{t("Quienes entran a la sala también pueden ver tu dirección de internet. Invita solo a quien conozcas.")}</p>
+      <p class="safe" id="d-hidden" hidden>{t("Tu dirección de internet está oculta para la sala. Lo que envías y recibes pasa cifrado por un servidor de Cloudflare.")}</p>
       <button type="button" class="btn plain press" id="close" hidden>{t("Cerrar sala para todos")}</button>
     </div>
     <footer class="self">
@@ -85,9 +87,29 @@ const COPY = "M9 9h11v11H9zM5 15H4V4h11v1";
   </aside>
   <main class="chat">
     <header class="top">
-      <h1>{t("Chat")}</h1>
+      <h1 class="sr">{t("Chat")}</h1>
+      <div class="views">
+        <button type="button" data-go="chat">{t("Chat")}</button><button type="button" data-go="notes">{t("Notas")}</button>
+      </div>
+      <button type="button" class="ib share" id="share" title={t("Compartir pantalla")} aria-label={t("Compartir pantalla")} hidden><Icon d="M3 5h18v12H3ZM8 21h8M12 14V8M9 10.500 12 7.500l3 3" /><span>{t("Compartir pantalla")}</span></button>
       <button type="button" class="ib to-files" data-go="files" data-flip aria-label={t("Mostrar archivos")} title={t("Archivos")}><Icon d="M4 6a2 2 0 0 1 2-2h4l2 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" /><b data-files></b></button>
     </header>
+    <section class="stage" id="stage" aria-label={t("Pantallas compartidas")} hidden>
+      <ul id="screens"></ul>
+      <div class="show" id="show" hidden>
+        <video id="show-video" autoplay playsinline></video>
+        <p id="show-wait" role="status">{t("Conectando con la pantalla…")}</p>
+        <button type="button" class="ib" id="show-full" aria-label={t("Pantalla completa")} title={t("Pantalla completa")}><Icon d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" /></button>
+      </div>
+    </section>
+    <section class="notes" id="notes" aria-label={t("Notas en común")}>
+      <div class="notes-bar">
+        <p>{t("Todos en la sala pueden escribir aquí. Se borra cuando se van.")}</p>
+        <button type="button" class="ib" id="note-copy" aria-label={t("Copiar notas")} title={t("Copiar")}><Icon d={COPY} /></button>
+        <button type="button" class="ib" id="note-save" aria-label={t("Guardar notas")} title={t("Guardar")}><Icon d="M12 4v11M7 11l5 5 5-5M5 20h14" /></button>
+      </div>
+      <textarea id="note" maxlength="50000" aria-label={t("Notas en común")} placeholder={t("Una lista, un acuerdo, una dirección…")}></textarea>
+    </section>
     <div class="feed" id="feed">
       <div class="hello">
         <h2>{t("Te damos la bienvenida")}</h2>
@@ -125,6 +147,7 @@ const COPY = "M9 9h11v11H9zM5 15H4V4h11v1";
   <nav class="tabs" aria-label={t("Secciones de la sala")}>
     <button type="button" data-go="people"><Icon d="M15 19a6 6 0 0 0-12 0M9 10a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7M21 19a5 5 0 0 0-5-5M15.500 3.500a3 3 0 0 1 0 6" />{t("Sala")} <b data-people></b></button>
     <button type="button" data-go="chat"><Icon d="M4 5h16v12H10l-5 4v-4H4Z" />{t("Chat")}</button>
+    <button type="button" data-go="notes"><Icon d="M5 4h14v16H5ZM9 9h6M9 13h6" />{t("Notas")}</button>
     <button type="button" data-go="files"><Icon d="M4 6a2 2 0 0 1 2-2h4l2 3h6a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z" />{t("Archivos")} <b data-files></b></button>
   </nav>
   <p class="drop-here" aria-hidden="true">{t("Suéltalo para compartirlo")}</p>

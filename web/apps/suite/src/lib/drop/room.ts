@@ -1,3 +1,5 @@
+import type { Change } from "./note";
+
 /** What the room's screen shows. The network and the preview both fill it in. */
 export interface Person {
   id: string;
@@ -40,6 +42,8 @@ export interface Line {
   removed?: boolean;
 }
 export interface Room {
+  /** Our address is hidden from the others. */
+  hidden: boolean;
   code: string;
   password: string;
   link: string;
@@ -63,8 +67,22 @@ export interface Actions {
   lead(person: Person): void;
   close(): void;
   leave(): void;
+  /** Starts or stops sharing our screen. */
+  share(): void;
+  /** Watches someone's screen, or stops watching. */
+  watch(id: string | null): void;
+  /** Our own change to the shared notes. */
+  note: { write(change: Change): void; undo(): void; redo(): void; save(text: string): void; open(): void };
   /** The QR code for a link, as SVG. */
   qr(link: string): Promise<string>;
+}
+/** What is being shared right now. */
+export interface Stage {
+  /** How many watch ours, while we share it. */
+  mine: number | null;
+  sharing: string[];
+  watching: string | null;
+  stream: MediaStream | null;
 }
 export const isPicture = (type: string): boolean => /^image\/(jpeg|png|webp|gif|avif)$/.test(type);
 export const showCode = (code: string): string => `${code.slice(0, 3)}-${code.slice(3)}`;

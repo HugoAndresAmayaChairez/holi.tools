@@ -10,7 +10,7 @@
   "vars": {
     "ORIGINS": "https://holi.tools",
     // Credentials for the paid relay (TURN) handed out per day. The spending cap.
-    "TURN_PER_DAY": "2000"
+    "TURN_PER_DAY": "300"
   },
   // Secrets, only if TURN is wanted: TURN_KEY_ID and TURN_KEY_API_TOKEN.
   "durable_objects": {

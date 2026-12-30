@@ -6,8 +6,10 @@ import { pathOf } from "../../lib/site";
 import { saveFile } from "../../lib/files";
 import { thisDevice } from "../../lib/drop/device";
 import { enter, isOpen, routeOf, type End, type Net, type Ticket, type Why } from "../../lib/drop/net";
+import { changeOf, Joiner, Note, type NotePart } from "../../lib/drop/note";
 import { newId, type FileInfo } from "../../lib/drop/protocol";
 import { isPicture, type Actions, type Line, type Room, type Shared } from "../../lib/drop/room";
+import { isScreenTalk, Screens } from "../../lib/drop/screen";
 import { Session, type Peer, type Talk, type Transfer } from "../../lib/drop/session";
 import { sweep } from "../../lib/drop/store";
 import { DEFAULT_DESIGN } from "../../lib/qr/design";
@@ -15,7 +17,7 @@ import { makePaths } from "../../lib/qr/engine";
 import { codeScene, toSvg } from "../../lib/qr/scene";
 import { takeFiles } from "../files";
 import { $, store, toast } from "../ui";
-import { showGate } from "./gate";
+import { HIDE, showGate } from "./gate";
 import { showRoom, type View } from "./view";
 
 /** Pictures up to this size are fetched on their own to show them in the chat. */
@@ -31,6 +33,7 @@ const WHY: Record<Why, () => string> = {
   full: () => t("La sala está llena: caben 8 equipos."),
   password: () => t("Contraseña incorrecta"),
   alone: () => t("No hay nadie conectado para dejarte entrar. Intenta cuando haya alguien."),
+  hide: () => t("Ahora no se puede ocultar tu IP. Intenta más tarde o entra sin ocultarla."),
   slow: () => t("Hubo demasiados intentos. Espera unos minutos."),
 };
 const END: Record<End, () => string> = {
@@ -67,6 +70,7 @@ let live: { stage(files: File[]): void; busy(): boolean } | null = null;
 
 async function open(name: string, ticket: Omit<Ticket, "password">, secret: string): Promise<string> {
   const { code } = ticket;
+  const hide = store.read<boolean>(HIDE) === true;
   me.name = name || t("Invitado");
   let key = ticket.key;
   let net: Net | null = null;
@@ -85,6 +89,7 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
     code,
     password: secret,
     link: "",
+    hidden: hide,
     until: Date.now() + (ticket.minutes ?? 60) * 60_000,
     me: me.id,
     people: new Map([[me.id, { id: me.id, name: me.name, device: me.label, lead: false, online: true }]]),
@@ -129,6 +134,8 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
         file.state = "gone";
         view?.file(file);
       }
+    screens.gone(peer);
+    joiners.delete(id);
     if (!over && !kicked.has(id)) view?.say(view.name(id), ` ${t("salió de la sala")}`);
     people();
   }
@@ -152,15 +159,71 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
       if (!known && !before) view?.say(view.name(id), ` ${t("entró a la sala")}`);
       else if (known && !known.online) view?.say(view.name(id), ` ${t("volvió")}`);
       peer.post({ t: "have", files: mine() });
+      screens.greet(peer);
+      if (note) for (const part of note.whole()) peer.post(part);
       people();
     },
     transfer: moved,
     talk,
   });
 
+  // ---- Screens
+
+  const screens = new Screens(
+    (say) => net!.line(say),
+    () => session.online,
+    (lost) => {
+      drawStage();
+      if (lost) toast(t("No se pudo ver la pantalla. Intenta de nuevo."));
+    },
+  );
+  function drawStage() {
+    const now = screens.watching;
+    view?.stageOf({
+      mine: screens.mine ? screens.viewers : null,
+      sharing: [...screens.theirs.keys()],
+      watching: now?.peer.device.id ?? null,
+      stream: now?.stream ?? null,
+    });
+  }
+
+  // ---- Notes
+
+  let note: Note | null = null;
+  let opening: Promise<Note | null> | null = null;
+  const joiners = new Map<string, Joiner>();
+  const openNote = () =>
+    (opening ??= Note.open(
+      (parts) => parts.forEach((part) => session.tell(part)),
+      () => note && view?.note(note.text),
+    ).then(
+      (made) => (note = made),
+      () => {
+        opening = null;
+        toast(t("No se pudieron abrir las notas. Revisa tu internet."));
+        return null;
+      },
+    ));
+  async function heard(peer: Peer, part: NotePart) {
+    const id = peer.device.id;
+    const joiner = joiners.get(id) ?? new Joiner();
+    joiners.set(id, joiner);
+    const update = joiner.add(part);
+    if (update) (await openNote())?.read(update);
+  }
+
   function talk(peer: Peer, message: Talk) {
+    if (over) return;
+    if (isScreenTalk(message)) {
+      const before = screens.theirs.has(peer.device.id);
+      screens.hear(peer, message);
+      if (message.t === "show" && message.on && !before) view?.say(view.name(peer.device.id), ` ${t("comparte su pantalla")}`);
+      return;
+    }
     const from = peer.device.id;
     switch (message.t) {
+      case "note":
+        return void heard(peer, message);
       case "line": {
         if (room.lines.has(message.id)) return;
         for (const file of message.files) share(peer, file);
@@ -376,7 +439,29 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
       if (peer) net?.lead(peer.seat);
     },
     close: () => net?.close(),
+    share() {
+      if (screens.mine) return screens.stop();
+      // Closing the browser's dialog is not a failure.
+      screens.start().catch((error: DOMException) => error.name !== "NotAllowedError" && toast(t("Tu navegador no pudo compartir la pantalla.")));
+    },
+    watch(id) {
+      const peer = id && session.peers.get(id);
+      if (peer) screens.watch(peer);
+      else screens.unwatch();
+    },
+    note: {
+      open: () => void openNote(),
+      write(change) {
+        if (note) return note.write(change);
+        // Typed before the notes finished loading.
+        void openNote().then((made) => made && view && made.write(changeOf(made.text, view.noteText())));
+      },
+      undo: () => note?.undo(),
+      redo: () => note?.redo(),
+      save: (text) => void saveFile(`${t("notas")}-${code}.txt`, new Blob([text], { type: "text/plain" })).catch(() => toast(t("No se pudo guardar. Intenta de nuevo."))),
+    },
     leave() {
+      screens.end();
       session.tell({ t: "bye" });
       keep.write(null);
       // The goodbye needs a moment to go out.
@@ -395,7 +480,7 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
   };
 
   const result = await enter(
-    { ...ticket, password: () => room.password },
+    { ...ticket, hide, password: () => room.password },
     {
       channel(channel, seat, connection) {
         session.attach(channel, seat);
@@ -429,6 +514,7 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
         room.until = time;
       },
       end(why) {
+        screens.end();
         over = true;
         keep.write(null);
         for (const timer of leaving.values()) clearTimeout(timer);
@@ -448,6 +534,8 @@ async function open(name: string, ticket: Omit<Ticket, "password">, secret: stri
   view = showRoom(room, act);
   view.say(ticket.minutes ? t("Creaste la sala. Comparte la invitación para que entren.") : t("Entraste a la sala"));
   people();
+  drawStage();
+  if (note) view.note((note as Note).text);
   live = { stage: view.stage, busy: () => !over && (files.size > 0 || [...room.files.values()].some((file) => file.state === "run")) };
   gate.hide();
   return "";

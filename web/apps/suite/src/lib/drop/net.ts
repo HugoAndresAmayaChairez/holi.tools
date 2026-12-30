@@ -4,17 +4,20 @@
  * agrees on keys that encrypt the introduction. Chat and files go directly.
  */
 import init, { Handshake, type Keys } from "@holi/wasm-room";
+import { hideCandidate, hideSdp } from "./ice";
 import type { Channel } from "./session";
 
 /** For example wss://drop.holi.tools. */
 const RELAY = ((import.meta.env.PUBLIC_DROP_RELAY as string | undefined) ?? "").replace(/\/$/, "");
 const HTTP = RELAY.replace(/^ws/, "http");
 const STUN: RTCIceServer = { urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] };
+/** Relay credentials last two hours; new ones are fetched before that. */
+const FRESH = 100 * 60_000;
 /** Wrong passwords accepted before we stop answering for a while. */
 const MISSES = 10;
 const REST = 10 * 60_000;
 
-export type Why = "taken" | "missing" | "full" | "password" | "alone" | "slow" | "offline";
+export type Why = "taken" | "missing" | "full" | "password" | "alone" | "slow" | "offline" | "hide";
 export type End = "closed" | "expired" | "kicked";
 export interface Ticket {
   code: string;
@@ -26,6 +29,16 @@ export interface Ticket {
   minutes?: number;
   /** We were already in, so an empty room is no surprise. */
   again?: boolean;
+  /** Everything goes through the relay, so nobody in the room learns our address. */
+  hide?: boolean;
+}
+type Signal = { sdp?: RTCSessionDescriptionInit; ice?: RTCIceCandidateInit };
+/** An extra connection, for a screen. */
+export interface Line {
+  pc: RTCPeerConnection;
+  offer(): void;
+  hear(signal: Signal): void;
+  close(): void;
 }
 export interface NetEvents {
   channel(channel: Channel, seat: number, connection: RTCPeerConnection): void;
@@ -40,6 +53,7 @@ export interface Net {
   lead(seat: number): void;
   close(): void;
   leave(): void;
+  line(say: (signal: Signal) => void): Line;
 }
 
 type Hand =
@@ -107,7 +121,18 @@ class Link {
 export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: Net } | { why: Why }> {
   if (!RELAY) return { why: "offline" };
   const [, extra] = await Promise.all([init(), turn()]);
-  const config: RTCConfiguration = { iceServers: [STUN, ...extra] };
+  const hide = !!ticket.hide;
+  // Never fall back to a direct connection when the address must stay hidden.
+  if (hide && !extra.length) return { why: "hide" };
+  const configOf = (servers: RTCIceServer[]): RTCConfiguration =>
+    hide ? { iceServers: servers, iceTransportPolicy: "relay" } : { iceServers: [STUN, ...servers] };
+  let config = configOf(extra);
+  const shown = (signal: Signal): Signal | null => {
+    if (!hide) return signal;
+    if (signal.sdp) return { sdp: { type: signal.sdp.type, sdp: hideSdp(signal.sdp.sdp ?? "") } };
+    const candidate = hideCandidate(signal.ice?.candidate ?? "");
+    return candidate ? { ice: { candidate, sdpMid: signal.ice!.sdpMid, sdpMLineIndex: signal.ice!.sdpMLineIndex } } : null;
+  };
   const links = new Map<number, Link>();
   /** Every open connection, including those whose number in the room is old. */
   const pcs = new Set<RTCPeerConnection>();
@@ -118,6 +143,12 @@ export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: N
   let inside = false;
   let over = false;
   let pulse = 0;
+  const renew = window.setInterval(async () => {
+    const servers = await turn();
+    if (over || !servers.length) return;
+    config = configOf(servers);
+    for (const pc of pcs) pc.setConfiguration(config);
+  }, FRESH);
   let waits = 0;
 
   let settle: (why: Why | null) => void = () => undefined;
@@ -156,8 +187,9 @@ export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: N
     pcs.add(pc);
     // Both sides open the same numbered channel, so nothing else needs agreeing.
     const channel = (link.channel = pc.createDataChannel("holi-drop", { negotiated: true, id: 700 }));
-    const seal = (value: object) => {
-      if (link.pc === pc && link.keys) hand(link.id, { k: "s", d: pack(link.keys.seal(new TextEncoder().encode(JSON.stringify(value)))) });
+    const seal = (signal: Signal) => {
+      const value = shown(signal);
+      if (value && link.pc === pc && link.keys) hand(link.id, { k: "s", d: pack(link.keys.seal(new TextEncoder().encode(JSON.stringify(value)))) });
     };
     pc.onicecandidate = ({ candidate }) => candidate && seal({ ice: candidate });
     pc.onconnectionstatechange = () => {
@@ -180,11 +212,11 @@ export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: N
     if (link.starts)
       link.then(async () => {
         await pc.setLocalDescription();
-        seal({ sdp: pc.localDescription });
+        seal({ sdp: pc.localDescription! });
       });
     return seal;
   }
-  const seals = new WeakMap<Link, (value: object) => void>();
+  const seals = new WeakMap<Link, (signal: Signal) => void>();
   function shake(id: number, data: string) {
     const message = JSON.parse(data) as Hand;
     let link = links.get(id);
@@ -227,7 +259,7 @@ export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: N
       // Opened right away: they only open in the order they were sealed.
       const text = link.keys.open(unpack(message.d));
       if (!text) return;
-      const { sdp, ice } = JSON.parse(new TextDecoder().decode(text)) as { sdp?: RTCSessionDescriptionInit; ice?: RTCIceCandidateInit };
+      const { sdp, ice } = JSON.parse(new TextDecoder().decode(text)) as Signal;
       const { pc } = link;
       const seal = seals.get(link);
       link.then(async () => {
@@ -235,7 +267,7 @@ export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: N
           await pc.setRemoteDescription(sdp);
           if (sdp.type === "offer") {
             await pc.setLocalDescription();
-            seal?.({ sdp: pc.localDescription });
+            seal?.({ sdp: pc.localDescription! });
           }
         }
         if (ice) await pc.addIceCandidate(ice);
@@ -296,6 +328,7 @@ export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: N
   function stop() {
     over = true;
     clearInterval(pulse);
+    clearInterval(renew);
     socket.close();
     for (const link of links.values()) link.reset();
     links.clear();
@@ -345,6 +378,40 @@ export async function enter(ticket: Ticket, events: NetEvents): Promise<{ net: N
       leave() {
         removeEventListener("online", wake);
         stop();
+      },
+      line(say) {
+        const pc = new RTCPeerConnection(config);
+        pcs.add(pc);
+        const tellThem = (signal: Signal) => {
+          const value = shown(signal);
+          if (value && pc.signalingState !== "closed") say(value);
+        };
+        pc.onicecandidate = ({ candidate }) => candidate && tellThem({ ice: candidate.toJSON() });
+        // Answers and addresses must be applied in the order they came.
+        let queue: Promise<unknown> = Promise.resolve();
+        const then = (job: () => Promise<unknown>) =>
+          (queue = queue.then(() => (pc.signalingState === "closed" ? undefined : job())).catch((error) => console.warn("drop", error)));
+        const describe = async () => {
+          await pc.setLocalDescription();
+          const { type, sdp } = pc.localDescription!;
+          tellThem({ sdp: { type, sdp } });
+        };
+        return {
+          pc,
+          offer: () => void then(describe),
+          hear: ({ sdp, ice }) =>
+            void then(async () => {
+              if (sdp) {
+                await pc.setRemoteDescription(sdp);
+                if (sdp.type === "offer") await describe();
+              }
+              if (ice) await pc.addIceCandidate(ice);
+            }),
+          close() {
+            pc.close();
+            pcs.delete(pc);
+          },
+        };
       },
     },
   };
