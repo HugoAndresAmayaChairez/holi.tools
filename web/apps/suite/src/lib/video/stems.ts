@@ -1,12 +1,14 @@
 import start, { Splitter } from "@holi/wasm-stems";
 import { AudioSample, AudioSampleSource, Conversion, NullTarget, Output, WavOutputFormat, type AudioSample as Sample } from "mediabunny";
 import { inspect, MIME, openInput, rate, readyAudio, songTags, SOUND, VideoError, type Made, type Progress } from "./convert";
-import { soundRate, span, type AudioFormat, type Clip, type Settings, type Source } from "./plan";
+import { soundRate, span, weightOf, type AudioFormat, type Clip, type Settings, type Source } from "./plan";
 import type { StemAsk, StemReply } from "./stem.worker";
 import { partsTarget } from "./target";
 
 /** The networks learned with sound at this rate. */
 const RATE = 44_100;
+/** Times in some files are rounded: only a larger step is a real hole. */
+const SLACK = RATE / 100;
 /** Both files together, to tell how much is left. They download once and stay in the browser's cache. */
 const WEIGHT = 39_322_665;
 
@@ -55,7 +57,7 @@ export async function makeStems(file: Blob, source: Source, clip: Clip, settings
     const wanted = settings.stems === "both" ? [0, 1] : [settings.stems === "music" ? 1 : 0];
     const outs = await Promise.all(wanted.map(async (which) => {
       const { target, parts } = partsTarget();
-      const output = new Output({ format: format(), target });
+      const output = new Output({ format: format(weightOf(source, clip, settings)), target });
       const sound = new AudioSampleSource({ codec, ...(ext !== "wav" && { quality: rate(soundRate(source, settings)) }) });
       output.addAudioTrack(sound);
       output.setMetadataTags(tags);
@@ -84,21 +86,26 @@ export async function makeStems(file: Blob, source: Source, clip: Clip, settings
 
     // Reads, trims and resamples; its own output goes nowhere.
     let heard = 0;
-    const listen = async (sample: Sample) => {
-      const late = Math.round(sample.timestamp * RATE) - heard;
-      // Sound that begins after the picture, or a hole in it, stays as silence.
-      for (let hole = late > RATE / 20 ? late : 0; hole > 0; hole -= RATE) {
-        const quiet = new Float32Array(Math.min(hole, RATE));
-        splitter.push(quiet, quiet);
-        heard += quiet.length;
+    const quiet = async (hole: number) => {
+      for (; hole > 0; hole -= RATE) {
+        const none = new Float32Array(Math.min(hole, RATE));
+        splitter.push(none, none);
+        heard += none.length;
         await drain();
       }
+    };
+    const listen = async (sample: Sample) => {
+      const late = Math.round(sample.timestamp * RATE) - heard;
+      // Sound that begins after the picture, or a hole in it, stays as silence; what repeats is skipped.
+      if (late > SLACK) await quiet(late);
+      const from = late < -SLACK ? Math.min(-late, sample.numberOfFrames) : 0;
+      if (from === sample.numberOfFrames) return sample;
       const sides = [0, 1].map((planeIndex) => {
-        const side = new Float32Array(sample.numberOfFrames);
-        sample.copyTo(side, { planeIndex, format: "f32-planar" });
+        const side = new Float32Array(sample.numberOfFrames - from);
+        sample.copyTo(side, { planeIndex, format: "f32-planar", frameOffset: from });
         return side;
       });
-      heard += sample.numberOfFrames;
+      heard += sample.numberOfFrames - from;
       splitter.push(sides[0], sides[1]);
       await drain();
       // An empty file cannot be closed, so the sound goes on to nowhere.
@@ -110,11 +117,15 @@ export async function makeStems(file: Blob, source: Source, clip: Clip, settings
       tracks: "primary",
       video: { discard: true },
       audio: { codec: "pcm-s16", sampleRate: RATE, numberOfChannels: 2, forceTranscode: true, process: listen },
-      trim: { ...(from > 0 && { start: from }), ...(end < source.duration - 0.01 && { end }) },
+      // Without a start it would begin at the first sound, not with the picture.
+      trim: { start: from, ...(end < source.duration - 0.01 && { end }) },
       showWarnings: false,
     });
     if (!reading.isValid || reading.discardedTracks.some(({ reason }) => reason !== "discarded_by_user")) throw new VideoError("read");
     await reading.execute();
+    if (!heard) throw new VideoError("read");
+    // Sound that ends before the picture is filled up, so every file lasts what was asked.
+    await quiet(Math.round(length * RATE) - heard);
     splitter.close();
     await drain();
     if (!made) throw new VideoError("read");

@@ -3,7 +3,7 @@ import {
   Mp3OutputFormat, Mp4OutputFormat, OggOutputFormat, Output, Quality, WavOutputFormat, WebMOutputFormat,
   type AudioCodec, type ConversionAudioOptions, type ConversionOptions, type ConversionVideoOptions, type InputVideoTrack, type MetadataTags, type OutputFormat, type VideoCodec,
 } from "mediabunny";
-import { formatOf, isAudio, mustEncode, planGif, planVideo, soundRate, span, type AudioFormat, type Clip, type Settings, type Source } from "./plan";
+import { formatOf, isAudio, mustEncode, planGif, planVideo, soundRate, span, weightOf, type AudioFormat, type Clip, type Settings, type Source } from "./plan";
 import { partsTarget } from "./target";
 
 /** `open`: unreadable file. `read`: a track this browser cannot decode. `codec`: a format it cannot write. `net`: a part that did not download. */
@@ -129,9 +129,9 @@ export async function readyAudio(codec: AudioCodec): Promise<void> {
 }
 export const rate = (bitrate: number) => new Quality({ bitrate });
 
-export const SOUND: Record<AudioFormat, { codec: AudioCodec; format: () => OutputFormat }> = {
+export const SOUND: Record<AudioFormat, { codec: AudioCodec; format: (about?: number) => OutputFormat }> = {
   mp3: { codec: "mp3", format: () => new Mp3OutputFormat() },
-  m4a: { codec: "aac", format: () => new Mp4OutputFormat({ fastStart: "in-memory" }) },
+  m4a: { codec: "aac", format: (about = 0) => new Mp4OutputFormat({ fastStart: about < 100e6 ? "in-memory" : false }) },
   wav: { codec: "pcm-s16", format: () => new WavOutputFormat() },
   ogg: { codec: "opus", format: () => new OggOutputFormat() },
 };
@@ -250,7 +250,7 @@ async function makeSound(file: Blob, source: Source, clip: Clip, settings: Setti
   const { codec, format } = SOUND[ext];
   const whole = ext !== "wav" && source.audio.codec === codec && (source.audio.bitrate <= settings.sound * 1150 || !source.audio.readable);
   if (!whole) await readyAudio(codec);
-  const blob = await run(file, source, clip, format(), ext, {
+  const blob = await run(file, source, clip, format(weightOf(source, clip, settings)), ext, {
     video: { discard: true },
     audio: whole ? { codec } : { codec, ...(ext !== "wav" && { quality: rate(soundRate(source, settings)) }) },
     ...(whole && { copy: COPY }),
