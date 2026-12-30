@@ -51,12 +51,16 @@ export function showGate(gate: Gate, face: string, guess: string) {
     box.classList.add("shake");
     $<HTMLInputElement>(`#${id}`).select();
   }
+  /** One thing at a time: creating while entering would open two rooms. */
+  let working = false;
   async function busy(button: HTMLButtonElement, job: () => Promise<void>) {
-    if (button.dataset.busy !== undefined) return;
+    if (working) return;
+    working = true;
     button.dataset.busy = "";
     try {
       await job();
     } finally {
+      working = false;
       delete button.dataset.busy;
     }
   }
@@ -104,7 +108,8 @@ export function showGate(gate: Gate, face: string, guess: string) {
     show() {
       delete root.dataset.wait;
       root.hidden = false;
-      password.value = "";
+      // It may hold a whole invitation, password included.
+      code.value = password.value = "";
       root.dataset.step = "start";
       $("#g-ask-code").hidden = false;
       $("#g-ask-pass").hidden = true;

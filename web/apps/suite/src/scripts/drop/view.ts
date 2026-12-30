@@ -303,13 +303,15 @@ export function showRoom(room: Room, act: Actions) {
 
   // ---- Files
 
+  const listed = new Map<string, HTMLElement>();
   function drawFiles() {
     const all = [...room.files.values()].reverse();
     $("#files-none").hidden = all.length > 0;
     document.querySelectorAll("[data-files]").forEach((item) => (item.textContent = all.length ? String(all.length) : ""));
     for (const file of all.reverse()) {
-      if ($("#files").querySelector(`[data-id="${file.id}"]`)) continue;
-      const holder = el("li", { class: "fl", "data-id": file.id });
+      if (listed.has(file.id)) continue;
+      const holder = el("li", { class: "fl" });
+      listed.set(file.id, holder);
       watch(file, holder, () => [
         file.url && isPicture(file.type) ? el("button", { type: "button", class: "thumb", "aria-label": t("Ver {0}", file.name), onclick: () => zoom(file) }, el("img", { src: file.url, alt: "" })) : el("span", { class: "thumb", style: `--c:${colorOf(file.type)}` }, paper(file, 46)),
         el("span", { class: "what" }, el("b", { title: file.name }, file.name), el("small"), el("span", { class: "track" }, el("i")), el("span", { class: "by" }, avatar(file.from, 18), file.from === room.me ? t("Tú") : who(file.from).name)),
@@ -410,7 +412,7 @@ export function showRoom(room: Room, act: Actions) {
     $("#staged").hidden = !staged.length;
     $("#staged").replaceChildren(
       ...staged.map((item) =>
-        el("li", {}, item.url ? el("img", { src: item.url, alt: "" }) : paper(item.file, 52), el("b", { title: item.file.name }, item.file.name), el("small", {}, showSize(item.file.size)), button(t("Quitar {0}", item.file.name), I.close, () => { staged = staged.filter((other) => other !== item); drawStaged(); })),
+        el("li", {}, item.url ? el("img", { src: item.url, alt: "" }) : paper(item.file, 52), el("b", { title: item.file.name }, item.file.name), el("small", {}, showSize(item.file.size)), button(t("Quitar {0}", item.file.name), I.close, () => { staged = staged.filter((other) => other !== item); URL.revokeObjectURL(item.url); drawStaged(); })),
       ),
     );
     ready();
@@ -427,6 +429,7 @@ export function showRoom(room: Room, act: Actions) {
     const value = text.value.trim();
     if (over || (!value && !staged.length)) return;
     act.send(value, staged.map((item) => item.file), answering?.id);
+    for (const item of staged) URL.revokeObjectURL(item.url);
     staged = [];
     text.value = "";
     answer(null);
@@ -462,12 +465,14 @@ export function showRoom(room: Room, act: Actions) {
     drawPeople();
   };
   nameBox.onkeydown = (event) => event.key === "Enter" && nameBox.blur();
-  function ask(title: string, note: string, options: [name: string, run: () => void, kind?: string][]) {
+  function ask(title: string, note: string, options: [name: string, run: () => void, kind?: string][], off?: () => void) {
     const box = $<HTMLDialogElement>("#ask");
+    let picked = false;
+    box.onclose = () => !picked && off?.();
     $("#ask h2").textContent = title;
     $("#ask p").textContent = note;
     $("#ask .row").replaceChildren(
-      ...options.map(([name, run, kind]) => el("button", { type: "button", class: `btn press ${kind ?? ""}`, onclick: () => { box.close(); run(); } }, name)),
+      ...options.map(([name, run, kind]) => el("button", { type: "button", class: `btn press ${kind ?? ""}`, onclick: () => { picked = true; box.close(); run(); } }, name)),
       el("button", { type: "button", class: "btn plain press", "data-shut": "" }, t("Cancelar")),
     );
     box.showModal();
@@ -522,6 +527,14 @@ export function showRoom(room: Room, act: Actions) {
   return {
     ask,
     stage,
+    /** Puts back what was not sent. */
+    unsend(words: string, files: File[], reply?: string) {
+      if (!text.value) text.value = words;
+      const line = reply && room.lines.get(reply);
+      if (line) answer(line);
+      stage(files);
+      grow();
+    },
     invite,
     message,
     say,
@@ -543,7 +556,8 @@ export function showRoom(room: Room, act: Actions) {
     },
     unfile(id: string) {
       cards.delete(id);
-      $("#files").querySelector(`[data-id="${id}"]`)?.remove();
+      listed.get(id)?.remove();
+      listed.delete(id);
       drawFiles();
     },
     typing(ids: string[]) {
@@ -566,6 +580,7 @@ export function showRoom(room: Room, act: Actions) {
     stop() {
       clearInterval(ticking);
       ending.abort();
+      for (const item of staged) URL.revokeObjectURL(item.url);
       app.hidden = true;
     },
   };
