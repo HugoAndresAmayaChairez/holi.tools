@@ -20,9 +20,13 @@
     "@jsquash/avif": "^2.1.1",
     "@jsquash/jpeg": "^1.6.0",
     "@jsquash/webp": "^1.5.0",
+    "@mediabunny/aac-encoder": "1.66.8",
+    "@mediabunny/mp3-encoder": "1.66.8",
     "astro": "catalog:",
     "fflate": "^0.8.2",
+    "gifenc": "1.0.3",
     "libheif-js": "^1.23.7",
+    "mediabunny": "1.66.8",
     "pdf-lib": "^1.17.1"
   },
   "devDependencies": {
