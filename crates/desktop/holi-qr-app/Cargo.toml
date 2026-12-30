@@ -1,0 +1,18 @@
+[package]
+name = "holi-qr-app"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "Holi QR for the desktop"
+
+[features]
+default = ["a11y"]
+a11y = ["holi-ui/a11y"]
+
+[dependencies]
+holi-qr = { path = "../../core/holi-qr" }
+holi-ui = { path = "../holi-ui", default-features = false, features = ["files", "image-clipboard"] }
+png = "0.18"
+
+[dev-dependencies]
+holi-qr = { path = "../../core/holi-qr", features = ["decode"] }

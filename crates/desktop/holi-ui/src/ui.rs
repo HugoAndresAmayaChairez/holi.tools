@@ -64,7 +64,62 @@ pub enum Key {
     Delete,
     Escape,
     Copy,
-    Paste,
+    Cut,
+    SelectAll,
+    Undo,
+    Redo,
+    /// Moves the text cursor; `select` keeps the other end of the selection in place.
+    Move {
+        to: Motion,
+        select: bool,
+    },
+    /// Deletes a whole word, before or after the cursor.
+    DeleteWord {
+        back: bool,
+    },
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Motion {
+    Left,
+    Right,
+    WordLeft,
+    WordRight,
+    Start,
+    End,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub enum Pointer {
+    #[default]
+    Arrow,
+    Hand,
+    Text,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Kind {
+    Label,
+    Button,
+    /// A button that is currently chosen, or not, among several.
+    Choice(bool),
+    Field,
+}
+
+/// A picture for the clipboard or a file, as rows of RGBA bytes.
+#[derive(Clone, PartialEq)]
+pub struct Picture {
+    pub width: usize,
+    pub height: usize,
+    pub rgba: Vec<u8>,
+}
+
+/// How a request to the system ended.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Outcome {
+    Saved(String),
+    Copied,
+    Failed(String),
 }
 
 /// What a screen reader announces for one element.
@@ -73,7 +128,9 @@ pub struct Node {
     pub id: u64,
     pub rect: Rect,
     pub name: String,
-    pub button: bool,
+    /// The current text of a field.
+    pub value: String,
+    pub kind: Kind,
 }
 
 /// State that survives between frames.
@@ -94,9 +151,25 @@ pub struct State {
     pub nodes: Vec<Node>,
     pub copied: Option<String>,
     pub pasted: Option<String>,
+    pub copied_picture: Option<Picture>,
+    /// A file waiting for the "save as" dialog: suggested name and content.
+    pub save: Option<(String, Vec<u8>)>,
+    pub outcome: Option<Outcome>,
     pub animating: bool,
-    pub pointer: bool,
-    active: Option<u64>,
+    pub pointer: Pointer,
+    /// Seconds since the app started.
+    pub now: f64,
+    /// Seconds until something changes by itself, such as a blinking cursor.
+    pub wake: Option<f64>,
+    /// 1 for a click, 2 for a double click and 3 for a triple click.
+    pub clicks: u8,
+    pub shift: bool,
+    pub window_blurred: bool,
+    /// Text still being composed, for example a Japanese syllable.
+    pub composing: String,
+    /// Where the focused field shows its cursor; `None` when no field has focus.
+    pub text_input: Option<Rect>,
+    pub(crate) active: Option<u64>,
     motion: HashMap<u64, f32>,
 }
 
@@ -104,12 +177,14 @@ impl State {
     /// Runs one frame of `screen` into `canvas`; `dt` is the seconds since the last frame.
     pub fn frame(&mut self, canvas: Canvas, dt: f32, screen: &mut dyn FnMut(&mut Ui)) {
         self.animating = false;
-        self.pointer = false;
+        self.pointer = Pointer::Arrow;
+        self.wake = None;
+        self.text_input = None;
         if self.tab != 0 && !self.nodes.is_empty() {
             let stops: Vec<u64> = self
                 .nodes
                 .iter()
-                .filter(|n| n.button)
+                .filter(|n| n.kind != Kind::Label)
                 .map(|n| n.id)
                 .collect();
             let n = stops.len() as i32;
@@ -155,11 +230,13 @@ impl State {
         self.animating |= self.released
             || self.remote_click.is_some()
             || !self.keys.is_empty()
-            || self.pasted.is_some();
+            || self.pasted.is_some()
+            || self.outcome.is_some();
         self.pressed = false;
         self.released = false;
         self.remote_click = None;
         self.pasted = None;
+        self.outcome = None;
         self.keys.clear();
         self.tab = 0;
     }
@@ -178,7 +255,7 @@ pub struct Ui<'a> {
     pub theme: Theme,
     pub canvas: Canvas<'a>,
     dt: f32,
-    state: &'a mut State,
+    pub(crate) state: &'a mut State,
 }
 
 impl Ui<'_> {
@@ -232,7 +309,8 @@ impl Ui<'_> {
             id: id(name),
             rect: r,
             name: value.into(),
-            button: false,
+            value: String::new(),
+            kind: Kind::Label,
         });
     }
 
@@ -265,12 +343,15 @@ impl Ui<'_> {
             }
         }
         let held = hover && s.active == Some(me) && !s.released;
-        s.pointer |= hover;
+        if hover {
+            s.pointer = Pointer::Hand;
+        }
         s.nodes.push(Node {
             id: me,
             rect: r,
             name: spoken.into(),
-            button: true,
+            value: String::new(),
+            kind: Kind::Button,
         });
         if clicked {
             self.flash(name);
@@ -331,6 +412,26 @@ impl Ui<'_> {
     pub fn keys(&self) -> Vec<Key> {
         self.state.keys.clone()
     }
+    pub fn copy_picture(&mut self, picture: Picture) {
+        self.state.copied_picture = Some(picture);
+    }
+    /// Asks where to save; the answer arrives later through [`Ui::outcome`].
+    pub fn save(&mut self, name: &str, content: Vec<u8>) {
+        self.state.save = Some((name.into(), content));
+    }
+    pub fn outcome(&self) -> Option<Outcome> {
+        self.state.outcome.clone()
+    }
+    /// Marks the last button as chosen or not among its group, for screen readers.
+    pub fn mark_choice(&mut self, chosen: bool) {
+        if let Some(n) = self.state.nodes.last_mut() {
+            n.kind = Kind::Choice(chosen);
+        }
+    }
+    /// Gives keyboard focus to an element by its name.
+    pub fn focus(&mut self, name: &str) {
+        self.state.focus = Some(id(name));
+    }
     pub fn copy(&mut self, text: String) {
         self.state.copied = Some(text);
     }
@@ -352,16 +453,7 @@ mod tests {
 
     fn run(s: &mut State, f: &mut dyn FnMut(&mut Ui)) {
         let mut px = vec![0; 100 * 100];
-        s.frame(
-            Canvas {
-                px: &mut px,
-                width: 100,
-                height: 100,
-                scale: 1.0,
-            },
-            0.016,
-            f,
-        );
+        s.frame(Canvas::new(&mut px, 100, 100, 1.0), 0.016, f);
     }
 
     #[test]

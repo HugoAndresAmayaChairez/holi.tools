@@ -107,9 +107,29 @@ pub struct Canvas<'a> {
     pub width: usize,
     pub height: usize,
     pub scale: f32,
+    /// Horizontal pixels that may change, used to keep text inside its field.
+    clip: (usize, usize),
 }
 
-impl Canvas<'_> {
+impl<'a> Canvas<'a> {
+    pub fn new(px: &'a mut [u32], width: usize, height: usize, scale: f32) -> Self {
+        Self {
+            px,
+            width,
+            height,
+            scale,
+            clip: (0, width),
+        }
+    }
+
+    /// Limits drawing to the columns of `r`; `None` removes the limit.
+    pub fn clip(&mut self, r: Option<Rect>) {
+        self.clip = r.map_or((0, self.width), |r| {
+            let at = |v: f32| ((v * self.scale).round().max(0.0) as usize).min(self.width);
+            (at(r.x), at(r.x + r.w))
+        });
+    }
+
     pub fn clear(&mut self, c: Color) {
         self.px.fill(c.pack());
     }
@@ -133,7 +153,10 @@ impl Canvas<'_> {
         let rad = (radius * s).min(hw).min(hh);
         let (cx, cy) = (x0 + hw, y0 + hh);
         let clamp = |v: f32, max: usize| (v.max(0.0) as usize).min(max);
-        let (xs, xe) = (clamp(x0.floor(), self.width), clamp(x1.ceil(), self.width));
+        let (xs, xe) = (
+            clamp(x0.floor(), self.width).max(self.clip.0),
+            clamp(x1.ceil(), self.width),
+        );
         for y in clamp(y0.floor(), self.height)..clamp(y1.ceil(), self.height) {
             let qy = (y as f32 + 0.5 - cy).abs() - hh + rad;
             let row = &mut self.px[y * self.width..][..self.width];
@@ -191,8 +214,10 @@ impl Canvas<'_> {
             let (gx, gy) = (pen.round() as i32 + g.left, base + g.top);
             for (i, &cov) in g.coverage.iter().enumerate() {
                 let (px, py) = (gx + (i % g.width) as i32, gy + (i / g.width) as i32);
-                let inside =
-                    px >= 0 && py >= 0 && (px as usize) < self.width && (py as usize) < self.height;
+                let inside = px >= self.clip.0 as i32
+                    && py >= 0
+                    && (px as usize) < self.clip.1
+                    && (py as usize) < self.height;
                 if cov > 0 && inside {
                     let at = py as usize * self.width + px as usize;
                     Self::blend(&mut self.px[at], c, cov as f32 / 255.0 * alpha);

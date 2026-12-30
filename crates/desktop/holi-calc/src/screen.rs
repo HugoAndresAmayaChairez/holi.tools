@@ -49,7 +49,7 @@ pub fn draw(ui: &mut Ui, calc: &mut Calc) {
         if wide { ui.width * 0.56 } else { ui.width } - 2.0 * PAD,
         ui.height - 2.0 * PAD,
     );
-    header(ui, main);
+    ui.header("", Rect::new(main.x, main.y, main.w, 36.0));
     let pad_top = main.y + main.h - (main.h * 0.64).min(460.0);
     display(
         ui,
@@ -94,61 +94,12 @@ fn keyboard(ui: &mut Ui, calc: &mut Calc) {
                 ui.restart("copied", 1.0);
                 continue;
             }
-            Key::Char(_) | Key::Paste => continue,
+            _ => continue,
         };
         calc.press(c);
         let shown = if matches!(c, '(' | ')') { 'p' } else { c };
         ui.flash(&format!("key {shown}"));
     }
-}
-
-fn header(ui: &mut Ui, area: Rect) {
-    let mut x = area.x + 2.0;
-    for (letter, c) in ["h", "o", "l", "i"].iter().zip(ui.theme.wordmark) {
-        x += ui.text(
-            letter,
-            (x, area.y + 26.0),
-            26.0,
-            Weight::Bold,
-            Align::Left,
-            c,
-            1.0,
-        ) - 1.0;
-    }
-    let size = 36.0;
-    let r = Rect::new(area.x + area.w - size, area.y, size, size);
-    let spoken = if ui.is_dark() {
-        "Usar tema claro"
-    } else {
-        "Usar tema oscuro"
-    };
-    let surface = ui.theme.surface;
-    let (clicked, body) = ui.pressable("theme button", r, size / 2.0, spoken, surface);
-    if clicked {
-        ui.toggle_theme();
-    }
-    // A sun in the light theme that turns into a moon in the dark one.
-    let t = ui.animate("moon", if ui.is_dark() { 1.0 } else { 0.0 }, 12.0);
-    let (cx, cy) = body.center();
-    let ink = ui.theme.text;
-    let mut dot = |x: f32, y: f32, r: f32, c, a| {
-        ui.canvas
-            .fill(Rect::new(x - r, y - r, r * 2.0, r * 2.0), r, c, a)
-    };
-    for i in 0..8 {
-        let a = i as f32 * std::f32::consts::FRAC_PI_4;
-        let d = 10.0 - 3.0 * t;
-        dot(cx + a.cos() * d, cy + a.sin() * d, 1.3, ink, 1.0 - t);
-    }
-    let disc = 5.0 + 3.0 * t;
-    dot(cx, cy, disc, ink, 1.0);
-    dot(
-        cx + 4.0 + 10.0 * (1.0 - t),
-        cy - 3.0 - 8.0 * (1.0 - t),
-        6.5 * t,
-        surface,
-        1.0,
-    );
 }
 
 fn display(ui: &mut Ui, calc: &Calc, r: Rect) {
@@ -343,12 +294,7 @@ mod tests {
     fn render(state: &mut State, calc: &mut Calc, (w, h): (usize, usize), scale: f32) -> Vec<u32> {
         let mut px = vec![0; w * h];
         for _ in 0..400 {
-            let canvas = Canvas {
-                px: &mut px,
-                width: w,
-                height: h,
-                scale,
-            };
+            let canvas = Canvas::new(&mut px, w, h, scale);
             state.frame(canvas, 0.016, &mut |ui| draw(ui, calc));
             if !state.animating {
                 break;
@@ -374,7 +320,9 @@ mod tests {
         render(&mut s, &mut c, (340, 560), 1.0);
         assert_eq!(c.input, "7");
         assert!(
-            s.nodes.iter().any(|n| !n.button && n.name == "7"),
+            s.nodes
+                .iter()
+                .any(|n| n.kind == holi_ui::Kind::Label && n.name == "7"),
             "screen readers hear the display"
         );
     }

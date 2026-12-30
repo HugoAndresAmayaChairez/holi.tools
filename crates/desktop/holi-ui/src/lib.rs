@@ -5,10 +5,15 @@
 
 #[cfg(feature = "a11y")]
 mod access;
+mod field;
+mod kit;
 mod paint;
 mod ui;
 mod window;
 
+pub use field::TextField;
 pub use paint::{Align, Canvas, Color, Fonts, Rect, Weight};
-pub use ui::{Key, Node, State, Theme, Ui, INK, PINK, VIOLET, YELLOW};
+pub use ui::{
+    Key, Kind, Motion, Node, Outcome, Picture, Pointer, State, Theme, Ui, INK, PINK, VIOLET, YELLOW,
+};
 pub use window::{run, App};
