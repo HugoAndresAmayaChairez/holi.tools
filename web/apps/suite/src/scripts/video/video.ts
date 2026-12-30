@@ -183,6 +183,7 @@ function tidy() {
     looking = "";
   }
   if (making && !kept.has(making.id)) making.stop(true);
+  if (packing?.ids?.some((id) => !kept.has(id))) packing.abort(AGAIN);
   for (const item of items.values()) {
     if (!kept.has(item.id)) forget(item);
     else if (!item.seen && !item.trouble && looking !== item.id && !queue.includes(item.id)) queue.push(item.id);
@@ -197,6 +198,8 @@ function make(item: Item, from: State, at: number, total: number): Promise<boole
     const worker = start();
     const sign = signOf(item, from);
     const { settings } = from;
+    // Only sound files can be split, whatever the panel says.
+    const stems = isAudio(formatOf(item.source!, settings)) ? settings.stems : "all";
     const end = (kept: boolean) => {
       worker.terminate();
       making = null;
@@ -206,7 +209,7 @@ function make(item: Item, from: State, at: number, total: number): Promise<boole
       item.failed = { sign, trouble };
       end(true);
     };
-    making = { worker, id: item.id, part: 0, fetching: false, at, total, splits: settings.stems !== "all" && isAudio(settings.format), stop: (goOn = false) => end(goOn) };
+    making = { worker, id: item.id, part: 0, fetching: false, at, total, splits: stems !== "all", stop: (goOn = false) => end(goOn) };
     worker.onmessage = ({ data }: MessageEvent<Reply>) => {
       if ("part" in data) {
         if (making) Object.assign(making, { part: data.part, fetching: !!data.fetching });
@@ -216,7 +219,7 @@ function make(item: Item, from: State, at: number, total: number): Promise<boole
       else if ("made" in data) {
         forget(item);
         item.failed = undefined;
-        item.result = { ...data.made, sign, stems: settings.stems, url: URL.createObjectURL(data.made.blob), musicUrl: data.made.music && URL.createObjectURL(data.made.music) };
+        item.result = { ...data.made, sign, stems, url: URL.createObjectURL(data.made.blob), musicUrl: data.made.music && URL.createObjectURL(data.made.music) };
         end(true);
       }
     };
@@ -238,8 +241,9 @@ const heavy = (made: Made) => made.blob.size + (made.music?.size ?? 0);
 const wanted = () => state.order.map((id) => items.get(id)!).filter(works);
 
 let busy = false;
-/** Stops the ZIP being put together. */
-let packing: AbortController | null = null;
+/** Stops the ZIP being put together; `ids` are the files going in. */
+let packing: (AbortController & { ids?: string[] }) | null = null;
+const AGAIN = "again";
 async function exportAll() {
   if (busy) return;
   const button = $<HTMLButtonElement>("#export");
@@ -255,18 +259,32 @@ async function exportAll() {
     for (const [at, item] of missing.entries()) {
       if (state.order.includes(item.id) && !(await make(item, from, at, missing.length))) return;
     }
-    const done = list.filter((item) => state.order.includes(item.id) && made(item));
-    if (!done.length) return;
-    const files = filesOf(done);
-    const total = files.reduce((sum, file) => sum + file.blob.size, 0);
-    if (files.length > 1 && total < ZIP_LIMIT) {
-      packing = new AbortController();
-      drawFoot();
-      const zip = await zipBlobs(files, packing.signal);
-      packing = null;
-      await saveFile(done.length > 1 ? `${t("videos")}.zip` : `${baseOf(done[0])}.zip`, zip);
-    } else for (const { name, blob } of files) await saveFile(name, blob);
-    if (done.some((item) => !item.result!.fits)) toast(t("No se pudo bajar más."));
+    for (;;) {
+      const done = list.filter((item) => state.order.includes(item.id) && made(item));
+      if (!done.length) return;
+      const files = filesOf(done);
+      const short = done.some((item) => !item.result!.fits);
+      if (files.length > 1 && files.reduce((sum, file) => sum + file.blob.size, 0) < ZIP_LIMIT) {
+        const pack = (packing = Object.assign(new AbortController(), { ids: done.map((item) => item.id) }));
+        drawFoot();
+        let zip: Blob;
+        try {
+          zip = await zipBlobs(files, pack.signal);
+          pack.signal.throwIfAborted();
+        } catch (error) {
+          // A file left the list meanwhile: pack the rest.
+          if (pack.signal.reason === AGAIN) continue;
+          throw error;
+        }
+        packing = null;
+        await saveFile(done.length > 1 ? `${t("videos")}.zip` : `${baseOf(done[0])}.zip`, zip);
+      } else {
+        packing = null;
+        for (const { name, blob } of files) await saveFile(name, blob);
+      }
+      if (short) toast(t("No se pudo bajar más."));
+      break;
+    }
     button.dataset.state = "ok";
     if (current() && ready(current()!)) shown = "after";
     setTimeout(() => { delete button.dataset.state; drawFoot(); }, 1800);
@@ -285,7 +303,7 @@ function filesOf(list: Item[]): { name: string; blob: Blob }[] {
   const used = new Set<string>();
   const all = list.flatMap((item) => {
     const { blob, music, ext, stems } = item.result!;
-    const parts = [{ item, ext, blob, tail: isAudio(ext) && stems !== "all" ? ` (${stems === "music" ? t("música") : t("voz")})` : "" }];
+    const parts = [{ item, ext, blob, tail: stems !== "all" ? ` (${stems === "music" ? t("música") : t("voz")})` : "" }];
     return music ? [...parts, { item, ext, blob: music, tail: ` (${t("música")})` }] : parts;
   });
   return all.map(({ item, ext, blob, tail }) => {
@@ -518,12 +536,14 @@ function drawPanel() {
     : source && !source.video && !isAudio(settings.format) && settings.format !== "same"
       ? t("Este archivo es solo audio, así que saldrá en {0}.", formatOf(source, settings).toUpperCase())
       : FORMATS.find((format) => format.id === settings.format)!.note;
-  const video = settings.format === "mp4" || settings.format === "webm";
+  // What really comes out: a recording never becomes a video.
+  const real = source ? formatOf(source, settings) : settings.format;
+  const video = real === "mp4" || real === "webm";
   $("#video-box").hidden = !video;
-  $("#gif-box").hidden = settings.format !== "gif";
-  $("#stems-box").hidden = !isAudio(settings.format);
+  $("#gif-box").hidden = real !== "gif";
+  $("#stems-box").hidden = !isAudio(real);
   $("#stems-note").hidden = settings.stems === "all";
-  $("#sound-box").hidden = !isAudio(settings.format) || settings.format === "wav";
+  $("#sound-box").hidden = !isAudio(real) || real === "wav";
   $("#quality-box").hidden = settings.aim !== "quality";
   $("#weight-box").hidden = settings.aim !== "weight";
   segs.aim.set(settings.aim);

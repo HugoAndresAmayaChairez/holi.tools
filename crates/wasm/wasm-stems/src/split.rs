@@ -37,8 +37,8 @@ pub struct Splitter {
     song: [Vec<f32>; 2],
     /// Samples to drop at the start, then samples received and given back.
     skip: usize,
-    taken: usize,
-    given: usize,
+    taken: u64,
+    given: u64,
     closed: bool,
 }
 
@@ -69,7 +69,7 @@ impl Splitter {
             self.waiting[side].extend_from_slice(&data[..length]);
             self.song[side].extend_from_slice(&data[..length]);
         }
-        self.taken += length;
+        self.taken += length as u64;
     }
 
     /// No more sound will come.
@@ -189,8 +189,8 @@ impl Splitter {
 
         let skip = self.skip.min(out[0].len());
         self.skip -= skip;
-        let length = (out[0].len() - skip).min(self.taken - self.given);
-        self.given += length;
+        let length = ((out[0].len() - skip) as u64).min(self.taken - self.given) as usize;
+        self.given += length as u64;
         let mut all = Vec::with_capacity(4 * length);
         for side in &out {
             all.extend_from_slice(&side[skip..skip + length]);

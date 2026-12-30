@@ -7,11 +7,11 @@ export type StemReply = { got: number } | { ready: true } | { guess: Float32Arra
 const say = (reply: StemReply, move: Transferable[] = []) => (self as unknown as Worker).postMessage(reply, move);
 let net: Net | null = null;
 
-async function load(model: string) {
+async function load(model: string, again = false): Promise<void> {
   const parts: Uint8Array[] = [];
   let size = 0;
   try {
-    const [answer] = await Promise.all([fetch(`/models/${model}`), start()]);
+    const [answer] = await Promise.all([fetch(`/models/${model}`, again ? { cache: "reload" } : {}), start()]);
     if (!answer.ok || !answer.body) throw new Error(String(answer.status));
     const reader = answer.body.getReader();
     for (;;) {
@@ -30,7 +30,14 @@ async function load(model: string) {
     all.set(part, at);
     at += part.length;
   }
-  net = new Net(all);
+  try {
+    net = new Net(all);
+  } catch (error) {
+    // A damaged copy would stay in the cache: ask for a fresh one, once.
+    if (!again) return load(model, true);
+    console.error(error);
+    return say({ error: "net" });
+  }
   say({ ready: true });
 }
 
