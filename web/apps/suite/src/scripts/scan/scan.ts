@@ -4,7 +4,7 @@ import { Helper } from "../../lib/scan/ask";
 import { LOOKS, type Look } from "../../lib/scan/clean";
 import { FULL, moveCorner, moveSide, turnQuad, type Paper, type Point, type Quad, type Size } from "../../lib/scan/geometry";
 import { buildPdf, type Leaf } from "../../lib/scan/pdf";
-import { readPage, TONGUES, type Reading, type Tongue } from "../../lib/scan/read";
+import { PAIR, readPage, TONGUES, type Reading, type Tongue } from "../../lib/scan/read";
 import type { Opened, Sheet } from "../../lib/scan/scan.worker";
 import { saveAll, takeFiles } from "../files";
 import { $, bindSeg, bindToggle, el, History, line, store, toast, work } from "../ui";
@@ -57,6 +57,8 @@ let zoom = "fit";
 let changes = 0;
 let kept = 0;
 
+/** What each language of the reader downloads, in MB, next to the 2 of the reader itself. */
+const WEIGHTS: Record<string, number> = { spa: 2.1, eng: 3, por: 1.4, fra: 0.7, deu: 1.3, ita: 1.7 };
 function readSettings(from: unknown): Settings {
   const old = (from && typeof from === "object" ? from : {}) as Partial<Settings>;
   const one = <T extends string>(value: unknown, all: readonly T[], other: T) => (all.includes(value as T) ? (value as T) : other);
@@ -552,7 +554,7 @@ function drawPanel() {
   segs.weight.set(settings.weight);
   setSearch(settings.search);
   $("#search-row").hidden = settings.format !== "pdf";
-  $("#read-note").textContent = t("La primera vez descarga el lector, unos {0} MB. Lee mejor lo impreso que lo escrito a mano.", { spa: 4, eng: 5, both: 7 }[settings.tongue]);
+  $("#read-note").textContent = t("La primera vez descarga el lector, unos {0} MB. Lee mejor lo impreso que lo escrito a mano.", Math.round(2 + (settings.tongue === "both" ? [PAIR, "eng"] : [settings.tongue]).reduce((all, one) => all + (WEIGHTS[one] ?? 2), 0)));
 }
 
 const button = $<HTMLButtonElement>("#export");
