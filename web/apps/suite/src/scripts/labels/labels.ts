@@ -43,6 +43,15 @@ interface State {
 /* ---------- where it starts ---------- */
 const column = (at: number) => t("Columna {0}", at);
 const sampleTable = (): Table => toTable(SAMPLES[LANG][badges ? "badges" : "labels"], true, column);
+/** The same list of the example in this language, when what was saved is the example in another one. */
+function twin(rows: string[][]): Table | null {
+  const same = (list: string[][]) => list.slice(1).join("\n") === rows.join("\n");
+  for (const [id, lists] of Object.entries(SAMPLES)) {
+    const kind = (["badges", "labels", "address"] as const).find((one) => same(lists[one]));
+    if (kind) return id === LANG ? null : toTable(SAMPLES[LANG][kind], true, column);
+  }
+  return null;
+}
 const say = (event: string) => ({ event });
 const sizeOf = (stock: string, own: [number, number]): Stock => stockOf(stock) ?? { id: "own", name: "", width: own[0], height: own[1] };
 
@@ -70,7 +79,7 @@ function restore(): State {
   const own: [number, number] = [number(raw.own?.[0], 10, 280, 90), number(raw.own?.[1], 8, 280, 60)];
   const stock = raw.stock === "own" || (typeof raw.stock === "string" && stockOf(raw.stock)) ? raw.stock! : base.stock;
   const { width, height } = sizeOf(stock, own);
-  return {
+  const made: State = {
     table: { head: table!.head.map(String), rows: table!.rows.slice(0, MOST) }, head: raw.head !== false, touched: !!raw.touched, color, own, stock,
     design: Math.abs(design.w - width) + Math.abs(design.h - height) > 0.05 ? resize(design, width, height) : design,
     template: [...BADGES, ...LABELS].includes(raw.template as TemplateId) ? raw.template! : base.template,
@@ -80,6 +89,8 @@ function restore(): State {
     first: number(raw.first, 0, 9_999_999, 1), skip: number(raw.skip, 0, 200, 0), cuts: raw.cuts !== false, gap: number(raw.gap, 0, 30, 0),
     move: [number(raw.move?.[0], -15, 15, 0), number(raw.move?.[1], -15, 15, 0)],
   };
+  const list = made.touched ? null : twin(made.table.rows);
+  return list ? { ...made, table: list, event: base.event, design: template(made.template, width, height, list.head, color, say(base.event)) } : made;
 }
 
 let state = restore();

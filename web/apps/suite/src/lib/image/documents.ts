@@ -38,7 +38,7 @@ const HOME: Partial<Record<Lang, Doc[]>> = {
   ],
   de: [
     { id: "passbild", name: "Passbild", group: "home", width: 35, height: 45, head: [32, 36], note: "Für Mitgliedskarten, Schülerausweise und Anträge auf Papier. Für Personalausweis und Reisepass gelten seit Mai 2025 nur noch digitale Fotos vom zertifizierten Studio oder aus dem Amt." },
-    { id: "bewerbung", name: "Bewerbungsfoto", group: "home", width: 45, height: 60, note: "Eine übliche Größe für den Lebenslauf. Ein Foto ist keine Pflicht." },
+    { id: "bewerbung", name: "Bewerbungs\u00adfoto", group: "home", width: 45, height: 60, note: "Eine übliche Größe für den Lebenslauf. Ein Foto ist keine Pflicht." },
   ],
   it: [
     { id: "fototessera", name: "Fototessera", group: "home", width: 35, height: 45, head: [32, 36], note: "Per tessere, abbonamenti e documenti. Di fronte, con sfondo bianco o chiaro e senza occhiali scuri. Controlla le regole dell’ufficio." },

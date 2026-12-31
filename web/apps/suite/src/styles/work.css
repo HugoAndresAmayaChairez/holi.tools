@@ -415,6 +415,8 @@ input[type=range]::-moz-range-thumb {
   gap: 7px;
 }
 .kind {
+  padding-inline: 0;
+  letter-spacing: -0.025em;
   min-height: 62px;
   align-content: center;
   gap: 4px;

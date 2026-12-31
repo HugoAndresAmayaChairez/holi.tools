@@ -15,8 +15,8 @@ import "../styles/docs.css";
 const { lang } = Astro.props as { lang: Lang };
 const t = say(lang);
 const names: Record<Design, Text> = { claro: "Claro", suizo: "Suizo", clasico: "Clásico", revista: "Revista", columna: "Columna", bloque: "Bloque" };
-const thumbs = import.meta.glob<{ default: ImageMetadata }>("../lib/docs/thumbs/*.webp", { eager: true });
-const thumb = (name: string) => thumbs[`../lib/docs/thumbs/${name}.webp`].default.src;
+const thumbs = import.meta.glob<{ default: ImageMetadata }>("../lib/docs/thumbs/**/*.webp", { eager: true });
+const thumb = (name: string) => (thumbs[`../lib/docs/thumbs/${lang}/${name}.webp`] ?? thumbs[`../lib/docs/thumbs/${name}.webp`]).default.src;
 ---
 
 <Base lang={lang} page="resume">

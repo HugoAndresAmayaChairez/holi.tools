@@ -11,6 +11,8 @@
   })
   points(it)
 }
+// A long word, such as "Berufserfahrung", shrinks until it fits its column.
+#let fitted(size, room, words) = size * calc.min(1, ..words.split(" ").filter(word => word != "").map(word => room / measure(heading(level: 2, title(size, word))).width))
 #show: sheet.with("Instrument Sans", (x: 2.1cm, top: 1.9cm, bottom: 1.7cm))
 #grid(columns: (1fr, auto), column-gutter: 1.5em, align: bottom,
   {
@@ -23,6 +25,6 @@
 #for section in data.sections {
   v(1.9em * gap, weak: true)
   grid(columns: (3.3cm, 1fr), column-gutter: 0.7cm,
-    go(section.at, heading(level: 2, title(1.32em, weight: 400, text(fill: tone, style: "normal", section.title)))),
+    context go(section.at, heading(level: 2, title(fitted(1.32em, 3.3cm, section.title), weight: 400, text(fill: tone, style: "normal", section.title)))),
     inside(section, entry, space: 1.35em, languages: tongues.with(columns: 2)))
 }

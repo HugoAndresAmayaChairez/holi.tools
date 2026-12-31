@@ -21,8 +21,8 @@ const own: Record<SaleKind, { page: PageId; title: Text; mine: Text; create: Tex
 };
 const { page, title, mine, create } = own[kind];
 const names: Record<(typeof SALE_DESIGNS)[number], Text> = { claro: "Claro", clasico: "Clásico", bloque: "Bloque" };
-const thumbs = import.meta.glob<{ default: ImageMetadata }>("../lib/docs/thumbs/*.webp", { eager: true });
-const thumb = (name: string) => thumbs[`../lib/docs/thumbs/${kind}-${name}.webp`].default.src;
+const thumbs = import.meta.glob<{ default: ImageMetadata }>("../lib/docs/thumbs/**/*.webp", { eager: true });
+const thumb = (name: string) => (thumbs[`../lib/docs/thumbs/${lang}/${kind}-${name}.webp`] ?? thumbs[`../lib/docs/thumbs/${kind}-${name}.webp`]).default.src;
 ---
 
 <Base lang={lang} page={page}>
