@@ -1,7 +1,7 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { fromText, type Block } from "./blocks";
-import { changes, compare } from "./diff";
+import { compare } from "./diff";
 import { readOdt, readWord, trackedWord } from "./word";
 
 const SPACE = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
