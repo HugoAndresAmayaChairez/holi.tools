@@ -1,7 +1,7 @@
 ---
 import type { Tool } from "../lib/tools";
 interface Props {
-  tool: Tool;
+  tool: Pick<Tool, "color" | "ink" | "glyph">;
   size?: number;
 }
 const { tool, size = 32 } = Astro.props;

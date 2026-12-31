@@ -1,6 +1,6 @@
 import { newKey, readKey, SAMPLE_ID, type Page, type Rules } from "@holi/qr-live";
 import { t } from "../i18n";
-import { LIVE } from "../site";
+import { AGENTS, LIVE } from "../site";
 
 /** Editable codes: the server that keeps them and the key that proves they are yours. */
 const API = import.meta.env.PUBLIC_QR_API ?? "";
@@ -55,6 +55,7 @@ export function explain(error: unknown): string {
     case "retired": return t("Esta clave ya no sirve porque la cambiaste. Abre la nueva en Mis códigos.");
     case "key": return t("Esa clave no es correcta.");
     case "storage": return t("Este navegador no deja guardar tu clave, por ejemplo en una ventana privada. Sin ella no podrías editar el código.");
+    case "ended": return t("Este permiso ya terminó. Vuelve a tu asistente y conecta Holi otra vez.");
     case "offline": return t("No pudimos conectar. Revisa tu internet y vuelve a intentar.");
     default: return t("Algo falló de nuestro lado. Vuelve a intentar en un momento.");
   }
@@ -112,6 +113,24 @@ function ensureKey(): void {
   keep(KEY, newKey());
   // Some browsers clear what a site saved when it has not been opened for a while.
   void navigator.storage?.persist?.().catch(() => false);
+}
+
+/** Talk with the server for assistants about one that wants to use these codes. */
+export async function askAgents<T>(body: { request: string; answer?: "yes" | "no"; key?: string }): Promise<T> {
+  let reply: Response;
+  try {
+    reply = await fetch(`${AGENTS}/permission`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(20_000) });
+  } catch {
+    throw new LiveError("offline");
+  }
+  const answer = await reply.json().catch(() => ({}));
+  if (!reply.ok) throw new LiveError(answer.error ?? "server");
+  return answer;
+}
+/** Let an assistant in, with the key of this browser or a new one. Gives the address to go back to. */
+export async function letIn(request: string): Promise<string> {
+  ensureKey();
+  return (await askAgents<{ to: string }>({ request, answer: "yes", key: myKey() })).to;
 }
 
 /** Swap the key for a new one, for when it leaked. */

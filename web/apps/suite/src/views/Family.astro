@@ -1,0 +1,67 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Glyph from "../components/Glyph.astro";
+import Icon from "../components/Icon.astro";
+import { FAMILIES, shelf, tasksIn, type FamilyId } from "../lib/families";
+import { LANGS, PAGES, pathOf, REPORT } from "../lib/site";
+import { linkOf, toolOf } from "../lib/tasks";
+import { nameOf } from "../lib/tools";
+import "../styles/home.css";
+import "../styles/family.css";
+
+interface Props {
+  lang: Lang;
+  id: FamilyId;
+}
+const { lang, id } = Astro.props;
+const t = say(lang);
+const family = FAMILIES.find((item) => item.id === id)!;
+---
+
+<Base lang={lang} page={family.page} ground="#ffd23f">
+  <div class="home family" id="family" data-id={id}>
+    <header>
+      <a href={pathOf("home", lang)} class="u to-home" aria-label={t("Volver al inicio de Holi")}>holi</a>
+      <nav class="corner" aria-label={t("Más sobre Holi")}>
+        {LANGS.filter((item) => item.id !== lang).map((item) => <a href={pathOf(family.page, item.id)} class="plain" lang={item.id} hreflang={item.id} data-lang={item.id}>{item.name}</a>)}
+      </nav>
+    </header>
+    <main>
+      <div class="top" style={`background:${family.color};color:${family.ink}`}>
+        <svg aria-hidden="true" class="art" viewBox="2 2 20 20"><Fragment set:html={family.glyph} /></svg>
+        <div>
+          <p class="u">{t(family.name)}</p>
+          <h1>{t(family.title)}</h1>
+        </div>
+        <label class="key open-file"><Icon d="M12 16V5M7 10l5-5 5 5M5 19h14" size={22} /><span>{t("Abrir archivo")}</span><input type="file" id="files" multiple aria-label={t("Abrir archivo")} /></label>
+      </div>
+      <p class="about">{PAGES[family.page][lang].description}</p>
+      <div class="given" id="given" hidden><b id="given-name"></b><button type="button" class="plain" id="given-none">{t("Quitar archivo")}</button></div>
+      <p class="sr" id="found-count" role="status"></p>
+      <ul class="found" id="family-tasks">
+        {tasksIn(id).map((task) => (
+          <li><a class="hit" href={linkOf(task, lang)} data-files={task.files?.join(" ")}><Glyph tool={toolOf(task)} size={44} /><span><b>{t(task.name)}</b><span>{nameOf(toolOf(task), lang)}</span></span></a></li>
+        ))}
+      </ul>
+      <p class="nothing" id="nothing" hidden>{t("Aquí no hay nada para ese archivo.")} <a href={pathOf("home", lang)}>{t("Buscar en todo Holi")}</a></p>
+      <nav class="others" aria-label={t("Lista de herramientas")}>
+        <h2>{t("Más herramientas")}</h2>
+        <div class="chips">
+          {shelf(lang, t).filter((item) => item.id !== id).map((item) => <a href={item.href}>{item.name}</a>)}
+          <a href={pathOf("all", lang)} class="every">{t("Todo lo que puedes hacer")}</a>
+        </div>
+      </nav>
+    </main>
+    <footer>
+      {t("Sin registro, sin anuncios y sin marca de agua. Las herramientas trabajan en tu equipo.")}
+      <nav>
+        <a href={pathOf("privacy", lang)}>{t("Privacidad")}</a>
+        <a href={REPORT}>{t("Reportar un problema")}</a>
+      </nav>
+    </footer>
+  </div>
+</Base>
+<script>
+  import "../scripts/family";
+</script>
