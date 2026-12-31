@@ -1,4 +1,4 @@
-import { TASKS } from "./tasks";
+import { tasksOf } from "./tasks";
 import type { MarkdownInstance } from "astro";
 import { LANGS, type Meta } from "./site";
 import type { Lang } from "./i18n";
@@ -27,10 +27,8 @@ export const GUIDES: Guide[] = Object.entries(import.meta.glob<MarkdownInstance<
   const [, lang, id] = /(\w+)\/([^/]+)\.md$/.exec(file)!;
   return { ...frontmatter, id, lang: lang as Lang, Content };
   // A guide waits for its tool: editable codes and pages need their server.
-}).filter((guide) => TASKS.some((task) => task.id === guide.task));
+}).filter((guide) => tasksOf(guide.lang).some((task) => task.id === guide.task));
 export const guidesIn = (lang: Lang) => GUIDES.filter((guide) => guide.lang === lang);
 
 export const pathsOf = (guide: Guide): Meta["paths"] =>
   Object.fromEntries(LANGS.flatMap(({ id }) => GUIDES.filter((other) => other.id === guide.id && other.lang === id).map((other) => [id, other.path])));
-/** The last part of the address, for the route that builds it. */
-export const slugOf = (path: string): string => path.split("/").at(-2)!;

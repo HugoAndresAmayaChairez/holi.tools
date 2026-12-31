@@ -1,5 +1,6 @@
 ---
 import { say, type Lang } from "../lib/i18n";
+import { factsOf, tonguesIn } from "../lib/i18n/langs";
 import Base from "../layouts/Base.astro";
 import Icon from "../components/Icon.astro";
 import Seg from "../components/Seg.astro";
@@ -205,7 +206,7 @@ const accept = ".pdf,application/pdf,image/*,.heic,.heif";
       </div>
       <div class="sec" {...on("read")}>
         <h2>{t("Leer el texto")}</h2>
-        <Seg id="tongue" label={t("Idioma del documento")} options={[["spa", t("Español")], ["eng", t("Inglés")], ["both", t("Los dos")]]} value="spa" />
+        <Seg id="tongue" label={t("Idioma del documento")} options={[...tonguesIn(lang), ["both", t("Los dos")]]} value={factsOf(lang).reader} />
         <p class="note" id="read-note" role="status"></p>
         <button type="button" class="quiet strong" id="read-go" hidden></button>
       </div>

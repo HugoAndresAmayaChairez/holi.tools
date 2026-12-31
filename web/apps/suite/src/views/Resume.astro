@@ -1,5 +1,6 @@
 ---
 import { say, type Lang, type Text } from "../lib/i18n";
+import { factsOf, LANGS } from "../lib/i18n/langs";
 import { DESIGNS, type Design } from "../lib/docs/resume";
 import Base from "../layouts/Base.astro";
 import Colors from "../components/Colors.astro";
@@ -39,7 +40,7 @@ const thumb = (name: string) => thumbs[`../lib/docs/thumbs/${name}.webp`].defaul
       </div>
       <div class="sec">
         <h2>{t("Página")}</h2>
-        <Seg id="paper" label={t("Tamaño de hoja")} value="us-letter" options={[["us-letter", t("Carta")], ["a4", "A4"]]} />
+        <Seg id="paper" label={t("Tamaño de hoja")} value={factsOf(lang).paper === "a4" ? "a4" : "us-letter"} options={[["us-letter", t("Carta")], ["a4", "A4"]]} />
         <div class="toggle-row"><span id="fit-name">{t("Acomodar a la hoja")}</span><button type="button" class="toggle" id="fit" role="switch" aria-checked="true" aria-labelledby="fit-name"></button></div>
         <p class="note">{t("Reparte el espacio y, si falta poco, lo aprieta para ahorrar una página.")}</p>
         <label class="h" for="size">{t("Letra")}<span class="v" id="size-v"></span></label>
@@ -49,7 +50,7 @@ const thumb = (name: string) => thumbs[`../lib/docs/thumbs/${name}.webp`].defaul
           <input type="range" id="gap" min="0.6" max="1.6" step="0.1" value="1" />
         </div>
         <span class="h">{t("Idioma del currículum")}</span>
-        <Seg id="lang" label={t("Idioma del currículum")} value={lang} options={[["es", "Español"], ["en", "English"]]} />
+        <Seg id="lang" label={t("Idioma del currículum")} value={lang} options={LANGS.map(({ id, name }) => [id, name] as [string, string])} />
         <p class="note">{t("Cambia los títulos y las fechas. Lo que escribiste no se traduce.")}</p>
       </div>
       <div class="sec" id="review-box" hidden>

@@ -1,5 +1,6 @@
 ---
 import { say, type Lang } from "../lib/i18n";
+import { factsOf } from "../lib/i18n/langs";
 import Base from "../layouts/Base.astro";
 import Icon from "../components/Icon.astro";
 import Seg from "../components/Seg.astro";
@@ -81,7 +82,7 @@ const add = [
             <label class="field">{t("Ancho (mm)")}<input id="own-w" type="number" inputmode="decimal" min="10" max="280" step="0.1" /></label>
             <label class="field">{t("Alto (mm)")}<input id="own-h" type="number" inputmode="decimal" min="8" max="280" step="0.1" /></label>
           </div>
-          <div id="paper-box"><Seg id="paper" label={t("Papel")} value="letter" options={[["letter", t("Carta")], ["a4", "A4"]]} /></div>
+          <div id="paper-box"><Seg id="paper" label={t("Papel")} value={factsOf(lang).paper === "a4" ? "a4" : "letter"} options={[["letter", t("Carta")], ["a4", "A4"]]} /></div>
           <p class="note" id="fits"></p>
         </div>
         <div class="sec">

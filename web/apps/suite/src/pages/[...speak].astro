@@ -1,0 +1,8 @@
+---
+import { routes } from "../lib/routes";
+import Speak from "../views/Speak.astro";
+
+export const getStaticPaths = () => routes("speak");
+---
+
+<Speak lang={Astro.props.lang} />

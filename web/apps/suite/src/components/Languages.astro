@@ -1,0 +1,44 @@
+---
+import Icon from "./Icon.astro";
+import { say, type Lang } from "../lib/i18n";
+import { factsOf } from "../lib/i18n/langs";
+import { LANGS, pathOf, pathsIn, type Meta, type PageId } from "../lib/site";
+
+/** Links to the same page in the other languages. Where it does not exist, they lead to the list of guides or to the home page. */
+interface Props {
+  lang: Lang;
+  page: PageId | Meta;
+  /** Only the links, for a menu that is already open. */
+  flat?: true;
+}
+const { lang, page, flat } = Astro.props;
+const t = say(lang);
+const paths = typeof page === "string" ? pathsIn(page) : page.paths;
+const away = typeof page !== "string" && page.date ? "guides" : "home";
+const others = LANGS.filter((item) => item.id !== lang).map(({ id, name }) => ({ id, name, href: paths[id] ?? pathOf(away, id) }));
+---
+
+{
+  flat ? (
+    others.map((item) => <a href={item.href} lang={item.id} hreflang={item.id} data-lang={item.id}>{item.name}</a>)
+  ) : (
+    <details class="langs">
+      <summary aria-label={`${t("Idioma")}: ${factsOf(lang).name}`}><Icon d="M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM3.800 12h16.400M12 3.500c2.300 2.300 3.400 5.200 3.400 8.500s-1.100 6.200-3.400 8.500c-2.300-2.300-3.400-5.200-3.400-8.500S9.700 5.800 12 3.500z" size={20} /><span>{factsOf(lang).name}</span></summary>
+      <div>{others.map((item) => <a href={item.href} lang={item.id} hreflang={item.id} data-lang={item.id}>{item.name}</a>)}</div>
+    </details>
+  )
+}
+<script>
+  // Closes like any other menu: a click outside or the Escape key.
+  const box = document.querySelector<HTMLDetailsElement>(".langs");
+  if (box) {
+    document.addEventListener("pointerdown", (event) => {
+      if (!box.contains(event.target as Node)) box.open = false;
+    });
+    box.addEventListener("keydown", (event) => {
+      if (event.key !== "Escape" || !box.open) return;
+      box.open = false;
+      box.querySelector("summary")!.focus();
+    });
+  }
+</script>

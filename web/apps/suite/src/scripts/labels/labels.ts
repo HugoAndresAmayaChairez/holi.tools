@@ -1,4 +1,4 @@
-import { count, LANG, LOCALE, t, type Text } from "../../lib/i18n";
+import { count, HERE, LANG, LOCALE, t, type Text } from "../../lib/i18n";
 import { fileName, saveFile } from "../../lib/files";
 import { openPhoto } from "../../lib/image/open";
 import { BADGES, INK, LABELS, follow, lost, newId, over, readDesign, resize, template, usesNumber, type Design, type Item, type TemplateId, type TextItem } from "../../lib/labels/design";
@@ -54,7 +54,7 @@ function fresh(): State {
   return {
     table, head: true, color, event, stock, template: first, touched: false,
     design: template(first, width, height, table.head, color, say(event)),
-    own: [90, 60], paper: "letter", copies: "1", first: 1, skip: 0, cuts: true, gap: 0, move: [0, 0],
+    own: [90, 60], paper: HERE.paper, copies: "1", first: 1, skip: 0, cuts: true, gap: 0, move: [0, 0],
   };
 }
 function restore(): State {
@@ -776,7 +776,7 @@ go.addEventListener("click", async () => {
   label.textContent = t("Preparando…");
   try {
     const title = badges ? state.event || t("Gafetes") : t("Etiquetas");
-    const blob = await makePdf(now, title, LANG === "en" ? "en-US" : "es-MX", (share) => go.style.setProperty("--done", String(share)));
+    const blob = await makePdf(now, title, LOCALE, (share) => go.style.setProperty("--done", String(share)));
     await saveFile(`${fileName(title, t("etiquetas"))}.pdf`, blob);
     go.dataset.state = "ok";
     label.textContent = t("Listo");

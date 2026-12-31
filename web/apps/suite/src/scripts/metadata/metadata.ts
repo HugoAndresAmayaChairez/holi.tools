@@ -1,4 +1,5 @@
-import { count, LANG, t } from "../../lib/i18n";
+import Speaker from "../../lib/metadata/inspect.worker.ts?worker";
+import { count, speaker, t } from "../../lib/i18n";
 import type { Entry, Group, Report } from "../../lib/metadata/bytes";
 import { bytes } from "../../lib/image/plan";
 import { saveFile } from "../../lib/files";
@@ -59,10 +60,7 @@ function next() {
   if (busy || !item) return;
   busy = item.id;
   if (!worker) {
-    // The worker takes its language from its name, which the bundler wants written out.
-    worker = LANG === "en"
-      ? new Worker(new URL("../../lib/metadata/inspect.worker.ts", import.meta.url), { type: "module", name: "en" })
-      : new Worker(new URL("../../lib/metadata/inspect.worker.ts", import.meta.url), { type: "module", name: "es" });
+    worker = speaker(Speaker);
     worker.onmessage = ({ data }: MessageEvent<{ id: string; report: Report & { left: Entry[] } }>) => done(data.id, data.report);
     worker.onerror = (event) => {
       console.error(event.message);

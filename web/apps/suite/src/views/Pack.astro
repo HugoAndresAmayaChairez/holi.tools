@@ -1,5 +1,6 @@
 ---
 import { say, type Lang } from "../lib/i18n";
+import { factsOf } from "../lib/i18n/langs";
 import Base from "../layouts/Base.astro";
 import Icon from "../components/Icon.astro";
 import Seg from "../components/Seg.astro";
@@ -54,7 +55,7 @@ const kinds = ["Identificación oficial", ...(lang === "es" ? (["CURP"] as const
         <h2>{t("Cómo lo entregas")}</h2>
         <Seg id="out" label={t("Cómo lo entregas")} options={[["one", t("Un solo PDF")], ["each", t("Uno por documento")]]} value="one" />
         <h2>{t("Hoja para las fotos")}</h2>
-        <Seg id="paper" label={t("Hoja para las fotos")} options={[["letter", t("Carta")], ["legal", t("Oficio")], ["a4", "A4"]]} value="letter" />
+        <Seg id="paper" label={t("Hoja para las fotos")} options={[["letter", t("Carta")], ["legal", t("Oficio")], ["a4", "A4"]]} value={factsOf(lang).paper === "a4" ? "a4" : "letter"} />
       </div>
       <div class="sec">
         <div class="toggle-row" id="cover-row"><span id="cover-name">{t("Portada con la lista")}</span><button type="button" class="toggle" id="cover" role="switch" aria-checked="false" aria-labelledby="cover-name"></button></div>

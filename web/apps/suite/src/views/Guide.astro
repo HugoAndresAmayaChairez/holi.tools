@@ -4,6 +4,7 @@ import Give from "../components/Give.astro";
 import Doc from "../layouts/Doc.astro";
 import { guidesIn, pathsOf, type Guide } from "../lib/guides";
 import { say } from "../lib/i18n";
+import { factsOf } from "../lib/i18n/langs";
 import { pathOf } from "../lib/site";
 import { TASKS } from "../lib/tasks";
 import "../styles/learn.css";
@@ -18,8 +19,8 @@ const task = TASKS.find((item) => item.id === guide.task)!;
 const near = guidesIn(lang).filter((other) => other !== guide);
 /** The next ones in the list, so every guide links to others and none is left out. */
 const at = guidesIn(lang).indexOf(guide);
-const others = [0, 1, 2].map((step) => near[(at + step) % near.length]);
-const day = new Intl.DateTimeFormat(lang === "en" ? "en-US" : "es-MX", { dateStyle: "long", timeZone: "UTC" });
+const others = [0, 1, 2].slice(0, near.length).map((step) => near[(at + step) % near.length]);
+const day = new Intl.DateTimeFormat(factsOf(lang).locale, { dateStyle: "long", timeZone: "UTC" });
 const meta = {
   paths: pathsOf(guide),
   title: `${guide.title} | Holi`,

@@ -1,4 +1,4 @@
-import { count, t } from "../../lib/i18n";
+import { count, HERE, t } from "../../lib/i18n";
 import { grid, PAPER, parseRows, type PaperName, type Row } from "../../lib/qr/batch";
 import { DEFAULT_DESIGN, PRESETS, readDesign, type Design } from "../../lib/qr/design";
 import { loadEngine, makePaths, outline, sceneOf } from "../../lib/qr/engine";
@@ -25,7 +25,7 @@ const saved = store.read<Partial<State>>(KEY) ?? {};
 let state: State = {
   text: typeof saved.text === "string" ? saved.text : example,
   style: typeof saved.style === "string" ? saved.style : "classic",
-  paper: saved.paper === "a4" ? "a4" : "carta",
+  paper: (saved.paper ?? HERE.paper) === "a4" ? "a4" : "carta",
   columns: [2, 3, 4, 5, 6].includes(saved.columns as number) ? (saved.columns as number) : 3,
   names: saved.names !== false,
   cuts: saved.cuts !== false,

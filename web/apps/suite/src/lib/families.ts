@@ -1,6 +1,6 @@
 import type { Lang, Text } from "./i18n";
-import { pathOf, type PageId } from "./site";
-import { TASKS, type Task } from "./tasks";
+import { has, pathOf, type PageId } from "./site";
+import { TASKS, tasksOf, type Task } from "./tasks";
 import { nameOf, TOOLS, type Tool } from "./tools";
 
 export type FamilyId = "pdf" | "image" | "video" | "audio" | "documents" | "excel" | "compress" | "convert" | "protect";
@@ -29,11 +29,11 @@ export const FAMILIES: Family[] = [
   { id: "convert", name: "Convertir", title: "¿Qué quieres convertir?", summary: "Cambia de formato: HEIC, JPG, PDF, MP3, MP4 y Excel.", page: "convertAll", color: "#c7b8ff", ink: "#17151f", glyph: stroke("M5 9h13M14.500 5.500 18 9l-3.500 3.500M19 15.500H6M9.500 12 6 15.500 9.500 19") },
   { id: "protect", name: "Proteger", title: "¿Qué quieres proteger?", summary: "Pon contraseña, tapa datos y quita lo que no se ve.", page: "protectAll", color: "#b5123f", ink: "#ffffff", glyph: '<path d="M12 3.500l7 2.500v5.500c0 4.500-3 7.500-7 9-4-1.500-7-4.500-7-9V6z" fill="currentColor"/>' },
 ];
-export const tasksIn = (id: FamilyId): Task[] => TASKS.filter((task) => task.families.includes(id));
+export const tasksIn = (id: FamilyId, lang: Lang = "es"): Task[] => tasksOf(lang).filter((task) => task.families.includes(id));
 /** Families and the tools that stand alone: what the home page and the menu show. */
 export const shelf = (lang: Lang, t: (text: Text) => string) => [
-  ...FAMILIES.map((family) => ({ id: family.id as string, look: family, name: t(family.name), summary: family.summary, href: pathOf(family.page, lang), tasks: tasksIn(family.id) })),
-  ...TOOLS.filter((tool) => tool.page && !tool.family).map((tool) => ({ id: tool.id, look: tool, name: nameOf(tool, lang), summary: tool.summary, href: pathOf(tool.page!, lang), tasks: TASKS.filter((task) => task.tool === tool.id) })),
+  ...FAMILIES.map((family) => ({ id: family.id as string, look: family, name: t(family.name), summary: family.summary, href: pathOf(family.page, lang), tasks: tasksIn(family.id, lang) })),
+  ...TOOLS.filter((tool) => tool.page && has(tool.page, lang) && !tool.family).map((tool) => ({ id: tool.id, look: tool, name: nameOf(tool, lang), summary: tool.summary, href: pathOf(tool.page!, lang), tasks: tasksOf(lang).filter((task) => task.tool === tool.id) })),
 ];
 /** Where "back" goes from a page: the list someone came from, if this page is in it, or its main one. */
 export function familyOf(page: PageId, from?: string | null): Family | undefined {

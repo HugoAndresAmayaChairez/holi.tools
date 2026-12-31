@@ -1,9 +1,14 @@
 import type { Worker as Reader } from "tesseract.js";
+import { HERE } from "../i18n";
 import type { Size } from "./geometry";
 import type { Word } from "./pdf";
 
 /** The reader (Tesseract) and its languages are served from this site and load only when someone asks for text. */
-export type Tongue = "spa" | "eng" | "both";
+export type Tongue = string;
+/** Next to English, the other language offered on this page: its own, or Spanish on the English one. */
+export const PAIR: Tongue = HERE.id === "en" ? "spa" : HERE.reader;
+/** One of the two, or "both". */
+export const TONGUES: Tongue[] = [PAIR, "eng", "both"];
 export interface Reading {
   text: string;
   words: Word[];
@@ -19,7 +24,7 @@ async function start(tongue: Tongue): Promise<Reader> {
     import("tesseract.js-core/tesseract-core-simd-lstm.wasm.js?url"),
   ]);
   const full = (path: string) => new URL(path, location.href).href;
-  return createWorker(tongue === "both" ? ["spa", "eng"] : tongue, 1, {
+  return createWorker(tongue === "both" ? [PAIR, "eng"] : tongue, 1, {
     langPath: full("/ocr"),
     workerPath: full(workerPath),
     corePath: full(corePath),

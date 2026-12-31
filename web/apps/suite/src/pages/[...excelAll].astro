@@ -1,0 +1,8 @@
+---
+import { routes } from "../lib/routes";
+import Family from "../views/Family.astro";
+
+export const getStaticPaths = () => routes("excelAll");
+---
+
+<Family lang={Astro.props.lang} id="excel" />

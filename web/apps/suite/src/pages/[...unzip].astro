@@ -1,0 +1,8 @@
+---
+import { routes } from "../lib/routes";
+import Unzip from "../views/Unzip.astro";
+
+export const getStaticPaths = () => routes("unzip");
+---
+
+<Unzip lang={Astro.props.lang} />

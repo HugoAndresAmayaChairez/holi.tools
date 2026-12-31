@@ -1,0 +1,8 @@
+---
+import { routes } from "../lib/routes";
+import Sale from "../views/Sale.astro";
+
+export const getStaticPaths = () => routes("salesNote");
+---
+
+<Sale lang={Astro.props.lang} kind="note" />

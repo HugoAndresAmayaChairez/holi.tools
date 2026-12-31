@@ -1,5 +1,7 @@
 /** A résumé as the person writes it, and the data its designs receive. No browser and no Typst here. */
-export type DocLang = "es" | "en";
+import type { Lang } from "../i18n";
+
+export type DocLang = Lang;
 export type Paper = "us-letter" | "a4";
 export type Kind = "text" | "entries" | "skills" | "languages";
 export type Key = "profile" | "work" | "study" | "skills" | "languages" | "courses" | "projects" | "volunteer" | "own";
@@ -67,12 +69,20 @@ export const KIND: Record<Key, Kind> = {
 export const TITLES: Record<DocLang, Record<Key, string>> = {
   es: { profile: "Perfil", work: "Experiencia", study: "Educación", skills: "Habilidades", languages: "Idiomas", courses: "Cursos y certificados", projects: "Proyectos", volunteer: "Voluntariado", own: "Otra sección" },
   en: { profile: "Profile", work: "Experience", study: "Education", skills: "Skills", languages: "Languages", courses: "Certifications", projects: "Projects", volunteer: "Volunteering", own: "Other" },
+  pt: { profile: "Resumo", work: "Experiência profissional", study: "Formação acadêmica", skills: "Habilidades", languages: "Idiomas", courses: "Cursos e certificados", projects: "Projetos", volunteer: "Trabalho voluntário", own: "Outra seção" },
+  fr: { profile: "Profil", work: "Expérience professionnelle", study: "Formation", skills: "Compétences", languages: "Langues", courses: "Formations et certifications", projects: "Projets", volunteer: "Bénévolat", own: "Autre rubrique" },
+  de: { profile: "Profil", work: "Berufserfahrung", study: "Ausbildung", skills: "Kenntnisse", languages: "Sprachen", courses: "Weiterbildung", projects: "Projekte", volunteer: "Ehrenamt", own: "Weiteres" },
+  it: { profile: "Profilo", work: "Esperienza lavorativa", study: "Istruzione e formazione", skills: "Competenze", languages: "Lingue", courses: "Corsi e certificati", projects: "Progetti", volunteer: "Volontariato", own: "Altra sezione" },
 };
 const MONTHS: Record<DocLang, string[]> = {
   es: ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"],
   en: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  pt: ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"],
+  fr: ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."],
+  de: ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."],
+  it: ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"],
 };
-const NOW: Record<DocLang, string> = { es: "actual", en: "present" };
+const NOW: Record<DocLang, string> = { es: "actual", en: "present", pt: "atual", fr: "aujourd’hui", de: "heute", it: "oggi" };
 
 export const newId = (): string => Math.random().toString(36).slice(2, 9);
 export const newEntry = (some: Partial<Entry> = {}): Entry => ({
@@ -224,7 +234,7 @@ export function readResume(found: unknown, shape: <T>(model: T, from: unknown) =
     section.entries = (Array.isArray(one.entries) ? one.entries : []).slice(0, 60).map((entry) => ({ ...shape(newEntry(), entry), id: newId() }));
     return section;
   });
-  if (!(["es", "en"] as string[]).includes(made.lang)) made.lang = "es";
+  if (!Object.hasOwn(TITLES, made.lang)) made.lang = "es";
   if (!DESIGNS.includes(made.look.design)) made.look.design = "claro";
   if (!/^#[\da-f]{6}$/i.test(made.look.color)) made.look.color = "#4b3fd0";
   if (made.look.paper !== "a4") made.look.paper = "us-letter";

@@ -207,7 +207,7 @@ function plan(options: Options): Plan {
     const hour = Math.floor(minutes / 60);
     const rest = String(minutes % 60).padStart(2, "0");
     if (!chat.half) return `${String(hour).padStart(2, "0")}:${rest}`;
-    return `${hour % 12 || 12}:${rest} ${LANG === "en" ? (hour < 12 ? "AM" : "PM") : hour < 12 ? "a. m." : "p. m."}`;
+    return `${hour % 12 || 12}:${rest} ${LANG === "es" ? (hour < 12 ? "a. m." : "p. m.") : hour < 12 ? "AM" : "PM"}`;
   };
   const messages = chat.messages
     .filter(({ at, who }) => at >= options.from && at <= options.to && (who || options.notices))

@@ -1,7 +1,7 @@
-import { count, LANG, LOCALE, t, type Text } from "../../lib/i18n";
+import { count, HERE, LANG, LOCALE, t, type Text } from "../../lib/i18n";
 import { saveFile } from "../../lib/files";
 import { COUNTRIES, writePhone, type Fixes } from "../../lib/lists/fix";
-import { KINDS, type Kind } from "../../lib/lists/kind";
+import { KINDS, titleKey, type Kind } from "../../lib/lists/kind";
 import type { Info, Out, Shown, Summary, View } from "../../lib/lists/lists.worker";
 import { FRESH, type Recipe } from "../../lib/lists/plan";
 import { takeFiles } from "../files";
@@ -30,12 +30,12 @@ interface Prefs {
 }
 
 /* ---------- what is remembered ---------- */
-const HOME: Record<string, string> = { MX: "MX", US: "US", CA: "US", ES: "ES", CO: "CO", CL: "CL", PE: "PE", GT: "GT", CR: "CR", EC: "EC" };
+const HOME: Record<string, string> = { MX: "MX", US: "US", CA: "US", ES: "ES", CO: "CO", CL: "CL", PE: "PE", GT: "GT", CR: "CR", EC: "EC", BR: "BR", PT: "PT", FR: "FR", DE: "DE", AT: "DE", IT: "IT" };
 function remembered(): Prefs {
   const saved = (store.read<Partial<Prefs>>(KEY) ?? {}) as Partial<Prefs>;
   // An English browser says little about the phones of someone who reads this page in Spanish.
   const own = navigator.languages.find((tag) => tag.startsWith(`${LANG}-`) && HOME[tag.split("-")[1].toUpperCase()]);
-  const region = own ? HOME[own.split("-")[1].toUpperCase()] : LANG === "en" ? "US" : "MX";
+  const region = own ? HOME[own.split("-")[1].toUpperCase()] : HERE.country;
   const base: Fixes = { ...FRESH.fixes, country: region, dates: region === "US" ? "mdy" : "dmy" };
   const from = (saved.fixes ?? {}) as Partial<Fixes>;
   const pick = <K extends keyof Fixes>(key: K, all: readonly Fixes[K][]) => {
@@ -182,7 +182,7 @@ $("#example").addEventListener("click", async () => {
   const { SAMPLE } = await import("../../lib/lists/sample");
   await add(SAMPLE.map(({ name, text }) => new File([text], name, { type: "text/csv" })));
   if (page !== "listClean" && page !== "listMerge") return;
-  setDupes({ by: [LANG === "en" ? "phone" : "telefono"], alike: true });
+  setDupes({ by: [titleKey(t("Teléfono"))], alike: true });
   drawChoices();
 });
 broken.tell = () => {
@@ -290,7 +290,7 @@ dates.addEventListener("change", () => setFixes({ dates: dates.value as Fixes["d
 const toggles = (["emails", "numbers", "codes", "spaces"] as const).map((id) => [id, bindToggle(id, (on) => setFixes({ [id]: on }))] as const);
 function drawPhones(): void {
   const { country: place, phones: chosen } = state.recipe.fixes;
-  const digits = place === "MX" ? "3312345678" : "4155550132899".slice(0, COUNTRIES[place].length[0]);
+  const digits = ({ MX: "3312345678", BR: "11912345678", PT: "912345678", FR: "612345678", DE: "3012345678", IT: "3123456789" } as Record<string, string>)[place] ?? "4155550132899".slice(0, COUNTRIES[place].length[0]);
   const example = (style: Fixes["phones"]) => writePhone({ digits, abroad: "", extension: "" }, place, style);
   phones.replaceChildren(...(["spaced", "world", "plain"] as const).map((style) => el("option", { value: style }, example(style))), el("option", { value: "keep" }, t("Igual")));
   phones.value = chosen;

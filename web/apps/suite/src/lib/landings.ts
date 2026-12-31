@@ -1,7 +1,8 @@
-import type { Lang } from "./i18n";
-import { linkOf, type Task } from "./tasks";
+import { PACKS, type Lang } from "./i18n";
+import { LANGS } from "./i18n/langs";
+import { linkOf, tasksOf, type Task } from "./tasks";
 
-interface Copy {
+export interface Copy {
   path: string;
   /** Title of the search result, without the brand. */
   title: string;
@@ -16,7 +17,7 @@ interface Copy {
  * A page of its own for a task people search for by name. It takes the file and
  * opens the tool with everything ready, so the tool stays in one place.
  */
-export interface Landing extends Record<Lang, Copy> {
+export interface Landing extends Record<"en" | "es", Copy> {
   /** Id of the task in `tasks.ts`. */
   task: string;
   /** Tasks to offer next. */
@@ -558,5 +559,14 @@ export const LANDINGS: Landing[] = [
   },
 ];
 
+/** What the page says in a language, if it has one: the languages after the first two say it in `i18n/<language>/landings.ts`. */
+export const copyOf = (landing: Landing, lang: Lang): Copy | undefined =>
+  !tasksOf(lang).some((task) => task.id === landing.task) ? undefined : lang === "en" || lang === "es" ? landing[lang] : PACKS?.[lang].landings[landing.task];
+/** The same page in each language that has it. */
+export const landingPaths = (landing: Landing): Partial<Record<Lang, string>> =>
+  Object.fromEntries(LANGS.map(({ id }) => [id, copyOf(landing, id)?.path]).filter(([, path]) => path));
 /** Where to send someone who is still looking: the page of the task if it has one, or the tool ready for it. */
-export const hrefOf = (task: Task, lang: Lang): string => LANDINGS.find((item) => item.task === task.id)?.[lang].path ?? linkOf(task, lang);
+export const hrefOf = (task: Task, lang: Lang): string => {
+  const own = LANDINGS.find((item) => item.task === task.id);
+  return (own && copyOf(own, lang)?.path) ?? linkOf(task, lang);
+};

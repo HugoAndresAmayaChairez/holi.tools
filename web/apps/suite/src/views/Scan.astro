@@ -1,5 +1,6 @@
 ---
 import { say, type Lang } from "../lib/i18n";
+import { factsOf, tonguesIn } from "../lib/i18n/langs";
 import Base from "../layouts/Base.astro";
 import Icon from "../components/Icon.astro";
 import Seg from "../components/Seg.astro";
@@ -83,7 +84,7 @@ const lens = "M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0
       </div>
       <div class="sec">
         <h2>{t("Texto")}</h2>
-        <Seg id="tongue" label={t("Idioma de la hoja")} options={[["spa", t("Español")], ["eng", t("Inglés")], ["both", t("Ambos")]]} value={lang === "en" ? "eng" : "spa"} />
+        <Seg id="tongue" label={t("Idioma de la hoja")} options={[...tonguesIn(lang), ["both", t("Ambos")]]} value={factsOf(lang).reader} />
         <button type="button" class="quiet" id="read" disabled>{t("Sacar el texto")}</button>
         <p class="note" id="read-note"></p>
       </div>

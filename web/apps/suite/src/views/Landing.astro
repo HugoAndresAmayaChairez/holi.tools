@@ -5,8 +5,8 @@ import Doc from "../layouts/Doc.astro";
 import { listOf } from "../lib/families";
 import { guidesIn } from "../lib/guides";
 import { say, type Lang } from "../lib/i18n";
-import type { Landing } from "../lib/landings";
-import { LANGS, pathOf } from "../lib/site";
+import { copyOf, landingPaths, type Landing } from "../lib/landings";
+import { pathOf } from "../lib/site";
 import { TASKS, toolOf } from "../lib/tasks";
 import { nameOf } from "../lib/tools";
 import "../styles/learn.css";
@@ -17,7 +17,7 @@ interface Props {
 }
 const { lang, landing } = Astro.props;
 const t = say(lang);
-const page = landing[lang];
+const page = copyOf(landing, lang)!;
 const task = TASKS.find((item) => item.id === landing.task)!;
 const tool = toolOf(task);
 const list = listOf([task]);
@@ -25,7 +25,7 @@ const list = listOf([task]);
 const up = list ? { name: t(list.name), path: pathOf(list.page, lang) } : { name: nameOf(tool, lang), path: pathOf(tool.page!, lang) };
 const guides = guidesIn(lang).filter((guide) => guide.task === task.id || guide.also.includes(task.id));
 const meta = {
-  paths: Object.fromEntries(LANGS.map(({ id }) => [id, landing[id].path])),
+  paths: landingPaths(landing),
   title: `${page.title} | Holi`,
   description: page.description,
   trail: [

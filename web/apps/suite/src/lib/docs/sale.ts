@@ -1,6 +1,8 @@
-import { isEmail, newId, webOf, whole, type DocLang, missing } from "./resume";
+import { isEmail, newId, webOf, whole, missing } from "./resume";
 /** Quotes, receipts and sales notes: what the person writes, the sums and what the design reads. */
 export type SaleKind = "quote" | "receipt" | "note";
+/** Its amounts in words and its legal terms are only written in these two. */
+type SaleLang = "es" | "en";
 export type SalePaper = "us-letter" | "half-letter" | "a4";
 export type Currency = "MXN" | "USD" | "EUR" | "COP" | "ARS" | "CLP" | "PEN" | "GTQ";
 export type Tax = "none" | "add" | "in";
@@ -26,7 +28,7 @@ export interface Sale {
   kind: SaleKind;
   label: string;
   at: number;
-  lang: DocLang;
+  lang: SaleLang;
   from: Side;
   to: Side;
   folio: string;
@@ -50,7 +52,7 @@ export interface Sale {
 }
 const side = (): Side => ({ name: "", tax: "", phone: "", email: "", address: "", web: "" });
 export const newItem = (some: Partial<Item> = {}): Item => ({ id: newId(), text: "", amount: "1", unit: "", price: "", ...some });
-export const newSale = (kind: SaleKind, lang: DocLang, date: string, some: Partial<Sale> = {}): Sale => ({
+export const newSale = (kind: SaleKind, lang: SaleLang, date: string, some: Partial<Sale> = {}): Sale => ({
   id: newId(), kind, label: "", at: Date.now(), lang, from: side(), to: side(), folio: "1", date, until: "",
   items: [newItem()], paid: "", concept: "", method: "", discount: "", tax: "none", rate: "16", currency: "MXN", notes: "", bank: "",
   sign: kind === "receipt", look: { design: "claro", color: "#4b3fd0", paper: kind === "quote" ? "us-letter" : "half-letter", size: 10 }, ...some,
@@ -129,7 +131,7 @@ const MONEY: Record<Currency, { es: [string, string]; en: [string, string]; tail
 };
 export const CURRENCIES = Object.keys(MONEY) as Currency[];
 /** Mil doscientos cincuenta pesos 50/100 M.N. */
-export function inWords(total: number, currency: Currency, lang: DocLang): string {
+export function inWords(total: number, currency: Currency, lang: SaleLang): string {
   const whole = Math.floor(total / 100);
   if (whole >= 1e12) return "";
   const { [lang]: names, tail } = MONEY[currency];
@@ -143,7 +145,7 @@ export const moneyOf = (value: number, sale: Pick<Sale, "currency" | "lang">): s
   const number = (value / 100).toLocaleString("en-US", { minimumFractionDigits: none ? 0 : 2, maximumFractionDigits: 2 });
   return `${{ EUR: "€", PEN: "S/ ", GTQ: "Q " }[sale.currency as string] ?? "$"}${number}`;
 };
-const dayOf = (day: string, lang: DocLang) => {
+const dayOf = (day: string, lang: SaleLang) => {
   const at = new Date(`${day}T00:00:00Z`);
   return Number.isNaN(at.getTime()) ? "" : new Intl.DateTimeFormat(lang === "es" ? "es-MX" : "en-US", { dateStyle: "long", timeZone: "UTC" }).format(at);
 };
@@ -187,7 +189,7 @@ export function cookSale(sale: Sale, preview: boolean) {
 }
 export type CookedSale = ReturnType<typeof cookSale>;
 
-export function sampleSale(kind: SaleKind, lang: DocLang, date: string): Partial<Sale> {
+export function sampleSale(kind: SaleKind, lang: SaleLang, date: string): Partial<Sale> {
   const es = lang === "es";
   const until = new Date(Date.parse(`${date}T00:00:00Z`) + 15 * 86_400_000).toISOString().slice(0, 10);
   return {
@@ -206,7 +208,7 @@ export function sampleSale(kind: SaleKind, lang: DocLang, date: string): Partial
 export const SALE_FONTS: Record<Sale["look"]["design"], string[]> = { claro: ["onest"], clasico: ["garamond"], bloque: ["bricolage", "figtree"] };
 
 /** The next document of someone who already made one: same business, look and terms, new number. */
-export function following(kind: SaleKind, before: Sale | undefined, lang: DocLang, date: string): Sale {
+export function following(kind: SaleKind, before: Sale | undefined, lang: SaleLang, date: string): Sale {
   const fresh = newSale(kind, lang, date);
   if (!before) return fresh;
   const { from, logo, look, currency, tax, rate, bank, folio, notes } = structuredClone(before);

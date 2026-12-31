@@ -1,4 +1,4 @@
-import { t } from "../i18n";
+import { LANG, t, type Lang } from "../i18n";
 import type { Face, Point } from "./faces";
 import type { Mask } from "./matte";
 import type { Size } from "./plan";
@@ -7,7 +7,7 @@ import type { Size } from "./plan";
 export interface Doc {
   id: string;
   name: string;
-  group: "mx" | "world" | "own";
+  group: "mx" | "home" | "world" | "own";
   width: number;
   height: number;
   /** Allowed height of the head, from chin to the top of the hair. */
@@ -22,13 +22,39 @@ export interface Doc {
   strict?: boolean;
   note: string;
 }
+/**
+ * Sizes asked for where each language is spoken, written in it because no other page shows them (checked December 2026).
+ * France only takes photos from an approved photographer or booth, and Germany digital ones since May 2025, so neither offers its passport here.
+ */
+const HOME: Partial<Record<Lang, Doc[]>> = {
+  pt: [
+    { id: "3x4", name: "3 × 4", group: "home", width: 30, height: 40, note: "A mais pedida em escolas, empresas e cadastros. Fundo branco, de frente e sem óculos escuros." },
+    { id: "5x7", name: "5 × 7", group: "home", width: 50, height: 70, note: "Para vistos e alguns documentos. No passaporte brasileiro, a foto costuma ser tirada na hora pela Polícia Federal." },
+    { id: "2x2", name: "2 × 2", group: "home", width: 20, height: 20, note: "Para carteirinhas e crachás." },
+  ],
+  fr: [
+    { id: "identite", name: "Photo d’identité", group: "home", width: 35, height: 45, head: [32, 36], note: "Pour un badge, une carte de transport ou une inscription. Pour la carte d’identité, le passeport ou le permis, la photo doit venir d’un photographe ou d’une cabine agréés." },
+    { id: "cv", name: "Photo de CV", group: "home", width: 40, height: 50, note: "Une taille courante pour un CV imprimé. La photo n’est jamais obligatoire." },
+  ],
+  de: [
+    { id: "passbild", name: "Passbild", group: "home", width: 35, height: 45, head: [32, 36], note: "Für Mitgliedskarten, Schülerausweise und Anträge auf Papier. Für Personalausweis und Reisepass gelten seit Mai 2025 nur noch digitale Fotos vom zertifizierten Studio oder aus dem Amt." },
+    { id: "bewerbung", name: "Bewerbungsfoto", group: "home", width: 45, height: 60, note: "Eine übliche Größe für den Lebenslauf. Ein Foto ist keine Pflicht." },
+  ],
+  it: [
+    { id: "fototessera", name: "Fototessera", group: "home", width: 35, height: 45, head: [32, 36], note: "Per tessere, abbonamenti e documenti. Di fronte, con sfondo bianco o chiaro e senza occhiali scuri. Controlla le regole dell’ufficio." },
+    { id: "curriculum", name: "Foto per il curriculum", group: "home", width: 40, height: 50, note: "Una misura comune per il curriculum stampato. La foto non è obbligatoria." },
+  ],
+};
 /** Sizes published by each office, or customary in photo labs in Mexico (checked December 2026). */
-export const DOCS: Doc[] = [
+const MEXICO: Doc[] = [
   { id: "infantil", name: t("Infantil"), group: "mx", width: 25, height: 30, note: t("La más pedida en escuelas y trabajos.") },
   { id: "credencial", name: t("Credencial"), group: "mx", width: 35, height: 50, note: t("Para credenciales y expedientes. Algunas escuelas piden 3.5 × 4.5 cm.") },
   { id: "pasaporte-mx", name: t("Pasaporte mexicano"), group: "mx", width: 35, height: 45, note: t("De frente, sin lentes y con fondo blanco. En México la oficina suele tomar la foto en la cita; llévala si te la piden.") },
   { id: "diploma", name: t("Diploma"), group: "mx", width: 50, height: 70, note: t("Para certificados y diplomas.") },
   { id: "titulo", name: t("Título, óvalo"), group: "mx", width: 60, height: 90, oval: true, gray: true, note: t("Muchas universidades la piden en blanco y negro y con papel mate. Revisa las reglas de la tuya.") },
+];
+export const DOCS: Doc[] = [
+  ...(HOME[LANG] ?? MEXICO),
   {
     id: "us", name: t("Visa o pasaporte de EE. UU."), group: "world", width: 51, height: 51, head: [25, 35], eyes: [28, 35], file: { least: 600, most: 1200, kb: 240 }, strict: true,
     note: t("EE. UU. rechaza fotos retocadas o editadas con IA. Tómala frente a una pared blanca y aquí solo recórtala."),

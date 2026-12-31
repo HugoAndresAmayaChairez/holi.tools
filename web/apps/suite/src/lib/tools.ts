@@ -1,11 +1,11 @@
-import type { Lang, Text } from "./i18n";
+import { carried, PACKS, type Lang, type Text } from "./i18n";
 import type { FamilyId } from "./families";
 import type { PageId } from "./site";
 
 export interface Tool {
   id: string;
   name: string;
-  /** Only when the name is a word that changes with the language. */
+  /** Only when the name is a word that changes with the language. The other languages say theirs in `i18n/<language>/tools.ts`. */
   es?: string;
   summary: Text;
   /** Absent while the tool is not part of this site yet. */
@@ -221,7 +221,7 @@ export const TOOLS: Tool[] = [
   },
 ];
 
-export const nameOf = (tool: Tool, lang: Lang): string => (lang === "es" && tool.es) || tool.name;
+export const nameOf = (tool: Tool, lang: Lang): string => (lang === "es" ? tool.es : (PACKS ? PACKS[lang].tools : carried?.tools)?.[tool.id]) || tool.name;
 
 export const plain = (text: string): string =>
   text.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();

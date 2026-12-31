@@ -1,0 +1,8 @@
+---
+import { routes } from "../lib/routes";
+import News from "../views/News.astro";
+
+export const getStaticPaths = () => routes("news");
+---
+
+<News lang={Astro.props.lang} />

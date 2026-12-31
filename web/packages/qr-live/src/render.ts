@@ -8,6 +8,10 @@ export const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (ma
 const WORDS = {
   es: { save: "Guardar contacto", tel: "Teléfono", mail: "Correo", web: "Sitio web", place: "Dirección", made: "Página creada con Holi", report: "Reportar", photo: "Foto de {0}" },
   en: { save: "Save contact", tel: "Phone", mail: "Email", web: "Website", place: "Address", made: "Page made with Holi", report: "Report", photo: "Photo of {0}" },
+  pt: { save: "Salvar contato", tel: "Telefone", mail: "E-mail", web: "Site", place: "Endereço", made: "Página criada com o Holi", report: "Denunciar", photo: "Foto de {0}" },
+  fr: { save: "Enregistrer le contact", tel: "Téléphone", mail: "E-mail", web: "Site web", place: "Adresse", made: "Page créée avec Holi", report: "Signaler", photo: "Photo de {0}" },
+  de: { save: "Kontakt speichern", tel: "Telefon", mail: "E-Mail", web: "Website", place: "Adresse", made: "Seite mit Holi erstellt", report: "Melden", photo: "Foto von {0}" },
+  it: { save: "Salva contatto", tel: "Telefono", mail: "E-mail", web: "Sito web", place: "Indirizzo", made: "Pagina creata con Holi", report: "Segnala", photo: "Foto di {0}" },
 } satisfies Record<Lang, Record<string, string>>;
 
 const digits = (text: string) => text.replace(/\D/g, "");

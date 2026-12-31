@@ -216,7 +216,7 @@ function drawChecks() {
 function drawDocs() {
   const list = $("#docs");
   if (!list.children.length) {
-    const names = { mx: t("México"), world: t("Otros países"), own: "" };
+    const names = { mx: t("México"), home: "", world: t("Otros países"), own: "" };
     let group = "";
     for (const item of docs) {
       if (item.group !== group && names[item.group]) list.append(el("h3", {}, names[item.group]));

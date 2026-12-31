@@ -1,4 +1,5 @@
-import { count, LANG, LOCALE, t, type Text } from "../../lib/i18n";
+import Speaker from "../../lib/invoices/invoices.worker.ts?worker";
+import { count, speaker, LOCALE, t, type Text } from "../../lib/i18n";
 import type { Kind } from "../../lib/invoices/cfdi";
 import type { Answers, Ask, Pile, Row, Style } from "../../lib/invoices/invoices.worker";
 import type { Naming } from "../../lib/invoices/names";
@@ -16,10 +17,7 @@ const pending = new Map<number, { done(answer: unknown): void; fail(error: Error
 let progress = (_: number) => {};
 
 function start(): Worker {
-  // The worker takes its language from its name, which the bundler wants written out.
-  const made = LANG === "en"
-    ? new Worker(new URL("../../lib/invoices/invoices.worker.ts", import.meta.url), { type: "module", name: "en" })
-    : new Worker(new URL("../../lib/invoices/invoices.worker.ts", import.meta.url), { type: "module", name: "es" });
+  const made = speaker(Speaker);
   made.onmessage = ({ data }) => {
     if ("progress" in data) return progress(data.progress);
     if ("read" in data) {

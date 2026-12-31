@@ -1,0 +1,8 @@
+---
+import { routes } from "../lib/routes";
+import Drop from "../views/Drop.astro";
+
+export const getStaticPaths = () => routes("drop");
+---
+
+<Drop lang={Astro.props.lang} />

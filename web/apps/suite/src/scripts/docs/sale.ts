@@ -23,7 +23,7 @@ const desk: Desk<Sale> = new Desk<Sale>({
   shelf: "sales",
   mine: (value) => value.kind === kind,
   // The business is the same in every kind of document, so any of them helps to start.
-  fresh: (before): Sale => following(kind, before ?? desk.all[0], LANG, today()),
+  fresh: (before): Sale => following(kind, before ?? desk.all[0], LANG === "en" ? "en" : "es", today()),
   copy: (value) => ({ ...structuredClone(value), id: newId(), at: Date.now(), folio: nextFolio(value.folio), date: today() }),
   isBlank: isBlankSale,
   example: (value) => ({ ...structuredClone(value), ...sampleSale(kind, value.lang, today()) }),

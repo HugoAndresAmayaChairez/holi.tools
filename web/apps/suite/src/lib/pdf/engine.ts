@@ -1,6 +1,7 @@
+import Speaker from "./pdf.worker.ts?worker";
 import type { Ask, Made, MakeJob, Opened, SourceFile, Trouble } from "./pdf.worker";
 import type { Paper } from "./plan";
-import { LANG } from "../i18n";
+import { speaker } from "../i18n";
 
 export type { Art, Made, MakeJob, Opened, SourceFile, Trouble } from "./pdf.worker";
 
@@ -29,10 +30,7 @@ function restart(): void {
 }
 function ask<T>(message: Ask, progress?: (share: number) => void): Promise<T> {
   if (!worker) {
-    // The bundler needs to read each name as it is written.
-    worker = LANG === "en"
-      ? new Worker(new URL("./pdf.worker.ts", import.meta.url), { type: "module", name: "en" })
-      : new Worker(new URL("./pdf.worker.ts", import.meta.url), { type: "module", name: "es" });
+    worker = speaker(Speaker);
     worker.onmessage = ({ data }) => {
       const one = waiting.get(data.id);
       if (!one) return;

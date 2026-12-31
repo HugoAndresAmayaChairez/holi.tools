@@ -1,16 +1,10 @@
 ---
-import type { GetStaticPaths } from "astro";
-import { LANGS, LIVE, pathOf } from "../lib/site";
-import type { Lang } from "../lib/i18n";
+import { routes } from "../lib/routes";
+import { LIVE } from "../lib/site";
 import QrPages from "../views/QrPages.astro";
 
 /** The editor of hosted pages, only in a site that has where to publish them. */
-export const getStaticPaths = (() =>
-  LIVE ? LANGS.map(({ id: lang }) => ({ params: { pages: pathOf("pages", lang).slice(1, -1) }, props: { lang } })) : []) satisfies GetStaticPaths;
-interface Props {
-  lang: Lang;
-}
-const { lang } = Astro.props;
+export const getStaticPaths = () => routes("pages", LIVE);
 ---
 
-<QrPages lang={lang} />
+<QrPages lang={Astro.props.lang} />

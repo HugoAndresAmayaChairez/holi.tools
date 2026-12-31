@@ -1,0 +1,8 @@
+---
+import { routes } from "../lib/routes";
+import Chat from "../views/Chat.astro";
+
+export const getStaticPaths = () => routes("chat");
+---
+
+<Chat lang={Astro.props.lang} />

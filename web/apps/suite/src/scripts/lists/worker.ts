@@ -1,4 +1,5 @@
-import { LANG } from "../../lib/i18n";
+import Speaker from "../../lib/lists/lists.worker.ts?worker";
+import { speaker } from "../../lib/i18n";
 import type { Answers, Ask } from "../../lib/lists/lists.worker";
 
 let worker: Worker | null = null;
@@ -8,10 +9,7 @@ const pending = new Map<number, { done(answer: unknown): void; fail(error: Error
 export const broken: { tell: () => void } = { tell: () => undefined };
 
 function start(): Worker {
-  // The worker takes its language from its name, which the bundler wants written out.
-  const made = LANG === "en"
-    ? new Worker(new URL("../../lib/lists/lists.worker.ts", import.meta.url), { type: "module", name: "en" })
-    : new Worker(new URL("../../lib/lists/lists.worker.ts", import.meta.url), { type: "module", name: "es" });
+  const made = speaker(Speaker);
   made.onmessage = ({ data }) => {
     const one = pending.get(data.id);
     pending.delete(data.id);

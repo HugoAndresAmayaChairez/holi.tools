@@ -1,4 +1,4 @@
-import { count, t } from "../../lib/i18n";
+import { count, HERE, t } from "../../lib/i18n";
 import { askPhoto } from "../../lib/image/ask";
 import { bytes } from "../../lib/image/plan";
 import { isHeic } from "../../lib/image/heic";
@@ -36,7 +36,7 @@ interface State {
   words: string;
 }
 const files = new Map<string, Open>();
-let state: State = { title: "", papers: [], out: "one", paper: "letter", limit: 5000, cover: false, numbers: false, stamp: false, words: "" };
+let state: State = { title: "", papers: [], out: "one", paper: HERE.paper, limit: 5000, cover: false, numbers: false, stamp: false, words: "" };
 let saved = true;
 const history = new History(state, (value) => {
   state = value;

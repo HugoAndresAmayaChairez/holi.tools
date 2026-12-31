@@ -1,8 +1,8 @@
-import type { Lang } from "./i18n";
+import { PACKS, type Lang } from "./i18n";
 import { AGENTS } from "./site";
 
-/** One entry per public release; the first one matches package.json. */
-export const NEWS: { version: string; date: string; items: Record<Lang, string[]> }[] = [
+/** One entry per public release; the first one matches package.json. The languages after the first two say it in `i18n/<language>/news.ts`. */
+export const NEWS: { version: string; date: string; items: Record<"en" | "es", string[]> }[] = [
   {
     version: "1.2.0",
     date: "2026-12-31",
@@ -90,3 +90,10 @@ export const NEWS: { version: string; date: string; items: Record<Lang, string[]
     },
   },
 ];
+
+/** What a language tells: a new one starts with the release that brought it. */
+export const newsIn = (lang: Lang) =>
+  NEWS.flatMap(({ version, date, items }) => {
+    const told = lang === "en" || lang === "es" ? items[lang] : PACKS?.[lang].news[version];
+    return told ? [{ version, date, items: told }] : [];
+  });

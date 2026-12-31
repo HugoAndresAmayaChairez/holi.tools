@@ -1,8 +1,8 @@
-import type { Lang, Text } from "./i18n";
+import { carried, LANG, type Lang, type Text } from "./i18n";
 import type { FamilyId } from "./families";
 import { isArchive } from "./zip/plan";
-import { LIVE, pathOf, type PageId } from "./site";
-import { plain, TOOLS, type Tool } from "./tools";
+import { has, LIVE, pathOf, type PageId } from "./site";
+import { nameOf, plain, TOOLS, type Tool } from "./tools";
 
 /** What a file is, to offer only what can be done with it. */
 export type FileKind = "image" | "video" | "audio" | "pdf" | "chat" | "sheet" | "text" | "archive" | "invoice" | "other";
@@ -17,7 +17,7 @@ export interface Task {
   /** Lists it appears in, as many as someone would look in. The first is where "back" goes for those who arrive from outside. */
   families: FamilyId[];
   name: Text;
-  /** Other words people use for it, in every language and without accents. */
+  /** Other words people use for it, in Spanish and English, without accents. The other languages say theirs in `i18n/<language>/search.ts`. */
   words: string;
   page: PageId;
   /** What the page should have ready, sent after the # of the address. */
@@ -132,6 +132,8 @@ const ALL: Task[] = [
   { id: "meta-place", tool: "metadata", families: ["protect", "image"], name: "Quitar la ubicación de una foto", words: "gps lugar metadatos exif borrar limpiar privacidad carpeta folder location remove clean privacy", page: "metadata", files: ["image", "video"] },
 ];
 export const TASKS = ALL.filter((task) => LIVE || task.page !== "pages");
+/** The ones that exist in a language: those whose page does. */
+export const tasksOf = (lang: Lang): Task[] => TASKS.filter((task) => has(task.page, lang));
 
 export const linkOf = (task: Task, lang: Lang): string => pathOf(task.page, lang) + (task.start ? `#${task.start}` : "");
 export const toolOf = (task: Task): Tool => TOOLS.find((tool) => tool.id === task.tool)!;
@@ -151,7 +153,7 @@ export function fileKind({ name, type }: { name: string; type: string }): FileKi
 }
 /** What can be done with all of these files at once. */
 export function tasksFor(kinds: FileKind[]): Task[] {
-  const fits = TASKS.filter((task) => kinds.length > 0 && kinds.every((kind) => task.files?.includes(kind)));
+  const fits = tasksOf(LANG).filter((task) => kinds.length > 0 && kinds.every((kind) => task.files?.includes(kind)));
   // The most common ones first; the ones that take anything, last.
   const rank = (task: Task) => (task.files === ANY ? 2 : task.top ? 0 : 1);
   return fits.sort((a, b) => rank(a) - rank(b));
@@ -169,11 +171,11 @@ export function tasksAfter(kinds: FileKind[], tool: string): Task[] {
   if (tool === "qr" || tool === "zip" || !kinds.length || kinds.some((kind) => kind !== kinds[0])) return [];
   const ids = AFTER[kinds[0]];
   if (!ids) return [];
-  return [...ids, "drop-files"].map((id) => TASKS.find((task) => task.id === id)!).filter((task) => task.tool !== tool).slice(0, 4);
+  return [...ids, "drop-files"].flatMap((id) => tasksOf(LANG).find((task) => task.id === id) ?? []).filter((task) => task.tool !== tool).slice(0, 4);
 }
 
 /** Words that say nothing about what someone needs. */
-const EMPTY = new Set("a al hacer hago make making con como de del el en la las lo los mi mis o para por que quiero necesito puedo se su sus tu tus un una unos unas y the an and for from how i in into my of on or to want need with".split(" "));
+const EMPTY = new Set("a al hacer hago make making con como de del el en la las lo los mi mis o para por que quiero necesito puedo se su sus tu tus un una unos unas y the an and for from how i in into my of on or to want need with ".concat(carried?.empty ?? "").split(" "));
 const split = (text: string) => plain(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const wordsOf = (text: string) => split(text).filter((word) => !EMPTY.has(word));
 
@@ -199,9 +201,9 @@ export function search(query: string, say: (text: Text) => string): Task[] {
   const all = split(query);
   const asked = all.filter((word, at) => !EMPTY.has(word) || (all.length === 1 && at === 0));
   if (!asked.length) return [];
-  const scored = TASKS.map((task) => {
+  const scored = tasksOf(LANG).map((task) => {
     const tool = toolOf(task);
-    const fields: [string[], number][] = [[wordsOf(say(task.name)), 3], [wordsOf(`${tool.name} ${tool.es ?? ""}`), 2.5], [wordsOf(task.words), 2]];
+    const fields: [string[], number][] = [[wordsOf(say(task.name)), 3], [wordsOf(`${tool.name} ${tool.es ?? ""} ${nameOf(tool, LANG)}`), 2.5], [wordsOf(`${task.words} ${carried?.search[task.id] ?? ""}`), 2]];
     let found = 0;
     let score = 0;
     for (const word of asked) {

@@ -1,0 +1,8 @@
+---
+import { routes } from "../lib/routes";
+import Record from "../views/Record.astro";
+
+export const getStaticPaths = () => routes("record");
+---
+
+<Record lang={Astro.props.lang} />

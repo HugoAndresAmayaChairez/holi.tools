@@ -1,4 +1,4 @@
-import { LANG, t } from "../../lib/i18n";
+import { LANG, LOCALE, t } from "../../lib/i18n";
 import { clock, type Mode } from "../../lib/record/edit";
 import { Recorder } from "../../lib/record/recorder";
 import { hold, put, type Take } from "../../lib/record/takes";
@@ -265,7 +265,7 @@ function countdown(): Promise<boolean> {
   });
 }
 
-const nameNow = () => t("Grabación del {0}", new Intl.DateTimeFormat(LANG === "en" ? "en-US" : "es-MX", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date()));
+const nameNow = () => t("Grabación del {0}", new Intl.DateTimeFormat(LOCALE, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date()));
 
 async function begin() {
   if (busy || live) return;

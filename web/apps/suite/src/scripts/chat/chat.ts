@@ -1,4 +1,5 @@
-import { count, LANG, LOCALE, t } from "../../lib/i18n";
+import Speaker from "../../lib/chat/chat.worker.ts?worker";
+import { count, speaker, LOCALE, t } from "../../lib/i18n";
 import type { Answers, Ask, Options, Plan, Quality, Still, Summary } from "../../lib/chat/chat.worker";
 import type { Order } from "../../lib/chat/parse";
 import { fileName, saveFile } from "../../lib/files";
@@ -13,10 +14,7 @@ const pending = new Map<number, { done(answer: unknown): void; fail(error: Error
 let progress = (_: number) => {};
 
 function start(): Worker {
-  // The worker takes its language from its name, which the bundler wants written out.
-  const made = LANG === "en"
-    ? new Worker(new URL("../../lib/chat/chat.worker.ts", import.meta.url), { type: "module", name: "en" })
-    : new Worker(new URL("../../lib/chat/chat.worker.ts", import.meta.url), { type: "module", name: "es" });
+  const made = speaker(Speaker);
   made.onmessage = async ({ data }) => {
     if ("progress" in data) return progress(data.progress);
     if ("still" in data) {

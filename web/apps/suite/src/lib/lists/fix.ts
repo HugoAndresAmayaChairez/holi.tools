@@ -56,8 +56,9 @@ export const tidy = (text: string): string =>
     .trim();
 
 /* ---------- names ---------- */
-const SMALL = new Set("de del la las los y e da das do dos di du van von der den".split(" "));
-const LOUD = /^(ii|iii|iv|vi|vii|viii|ix|sa|cv|sapi|sab|rl|sc|ac|spr|llc|inc|s\.a\.?|c\.v\.?|r\.l\.?|s\.c\.?|a\.c\.?|s\. ?de|s\.a\.p\.i\.?)$/;
+// In Italy the «De» and «Di» of a surname are written with a capital.
+const SMALL = new Set(LANG === "it" ? [] : "de del la las los y e da das do dos di du van von der den zu".split(" "));
+const LOUD = /^(ii|iii|iv|vi|vii|viii|ix|sa|cv|sapi|sab|rl|sc|ac|spr|llc|inc|sarl|sas|sasu|eurl|ag|kg|srl|spa|s\.a\.?|c\.v\.?|r\.l\.?|s\.c\.?|a\.c\.?|s\. ?de|s\.a\.p\.i\.?)$/;
 const raise = (word: string) => word.replace(/^(\P{L}*)(\p{L})/u, (_, before: string, letter: string) => before + letter.toUpperCase());
 export function nameCase(text: string): string {
   const quiet = text === text.toLowerCase();
@@ -83,6 +84,8 @@ interface Country {
   code: string;
   /** Digits of a whole number, without the country. */
   length: number[];
+  /** What people dial before a number of their own country, and never from abroad. */
+  trunk?: string;
   /** How people write it. */
   groups: (digits: string) => number[];
   /** What people dial before it, from the longest to the shortest. */
@@ -99,7 +102,21 @@ export const COUNTRIES: Record<string, Country> = {
   GT: { code: "502", length: [8], groups: () => [4, 4], before: /^(?:00502|502)(?=\d{8}$)/ },
   CR: { code: "506", length: [8], groups: () => [4, 4], before: /^(?:00506|506)(?=\d{8}$)/ },
   EC: { code: "593", length: [9], groups: () => [2, 3, 4], before: /^(?:00593|593|0)0?(?=\d{9}$)/ },
+  // Every number has two digits of area; since 2016 cell phones have nine more.
+  BR: { code: "55", length: [10, 11], groups: (digits) => (digits.length === 11 ? [2, 5, 4] : [2, 4, 4]), before: /^(?:0055|55|0)(?=\d{10,11}$)/ },
+  PT: { code: "351", length: [9], groups: () => [3, 3, 3], before: /^(?:00351|351)(?=\d{9}$)/ },
+  FR: { code: "33", trunk: "0", length: [9], groups: (digits) => (digits.length === 10 ? [2, 2, 2, 2, 2] : [1, 2, 2, 2, 2]), before: /^(?:0033|33|0)0?(?=\d{9}$)/ },
+  DE: { code: "49", trunk: "0", length: [6, 7, 8, 9, 10, 11], groups: areaDE, before: /^(?:0049|49(?=\d{9})|0)0?(?=\d{6,11}$)/ },
+  // The first zero of an Italian landline is part of the number.
+  IT: { code: "39", length: [8, 9, 10, 11], groups: (digits) => (digits[0] === "3" ? [3, 3, 4] : /^0[26]/.test(digits) ? [2, digits.length - 2] : [3, digits.length - 3]), before: /^(?:0039|39)(?=(?:3\d{8,9}|0\d{5,10})$)/ },
 };
+/** Area codes in Germany have two to five digits. The long ones are not told apart, and go with four. */
+function areaDE(digits: string): number[] {
+  const zero = digits[0] === "0" ? 1 : 0;
+  const bare = digits.slice(zero);
+  const area = /^(30|40|69|89)/.test(bare) ? 2 : /^(1[5-7]|\d\d1|20[2389]|21[24]|228|234|345|3[5-9]5|395|906)/.test(bare) ? 3 : 4;
+  return [area + zero, bare.length - area];
+}
 export interface Phone {
   digits: string;
   /** The country it says it is from, when it is not the one of the list. */
@@ -121,9 +138,10 @@ export function writePhone({ digits, abroad, extension }: Phone, country: string
   const place = COUNTRIES[country];
   const end = extension ? ` ext. ${extension}` : "";
   if (abroad) return `+${digits}${end}`;
-  if (way === "plain") return digits + end;
+  const whole = way === "world" ? digits : (place.trunk ?? "") + digits;
+  if (way === "plain") return whole + end;
   let at = 0;
-  const parts = place.groups(digits).map((size) => digits.slice(at, (at += size)));
+  const parts = place.groups(whole).map((size) => whole.slice(at, (at += size)));
   return `${way === "world" ? `+${place.code} ` : ""}${parts.join(" ")}${end}`;
 }
 
@@ -253,14 +271,17 @@ export function fix(cell: Cell, kind: Kind, fixes: Fixes, { dayFirst: first, com
   if (kind === "zip" && fixes.codes && fixes.country !== "PE") {
     const text = show(cell);
     // Excel eats the zero of 01000.
-    if (/^\d{4}$/.test(text) && /^(MX|US|ES)$/.test(fixes.country)) return { cell: `0${text}` };
-    if (/^\d+$/.test(text)) return { cell: text, doubt: /^(MX|US|ES)$/.test(fixes.country) && text.length !== 5 ? "zip" : undefined };
+    if (/^\d{4}$/.test(text) && FIVE.test(fixes.country)) return { cell: `0${text}` };
+    if (fixes.country === "BR" && /^\d{7,8}$/.test(text)) return { cell: text.padStart(8, "0").replace(/^\d{5}/, "$&-") };
+    if (/^\d+$/.test(text)) return { cell: text, doubt: FIVE.test(fixes.country) && text.length !== 5 ? "zip" : undefined };
   }
   return { cell };
 }
 
+/** Countries whose postal codes have five digits, some with a zero first. */
+const FIVE = /^(MX|US|ES|FR|DE|IT)$/;
 /** Ways to say that there is nothing. */
-export const NOTHING = /^(n\/?[ad]|n\.a\.|-+|\.+|s\/?[ndt]|x+|0+|ningun[oa]?|no|null|none|pendiente|(no|sin) (tiene|hay|aplica|telefono|tel|correo|mail|email|dato|datos))$/;
+export const NOTHING = /^(n\/?[ad]|n\.a\.|-+|\.+|s\/?[ndt]|x+|0+|ningun[oa]?|no|null|none|pendiente|nao( tem)?|nenhum|sem (telefone|e ?mail)|aucune?|neant|non|keine?|nein|nessuno|(no|sin) (tiene|hay|aplica|telefono|tel|correo|mail|email|dato|datos))$/;
 /** What two cells share when they say the same, or "" when they say nothing. */
 export function keyOf(cell: Cell, kind: Kind, country: string): string {
   if (isBlank(cell)) return "";

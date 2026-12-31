@@ -1,5 +1,6 @@
 ---
 import { say, type Lang } from "../lib/i18n";
+import { factsOf } from "../lib/i18n/langs";
 import Base from "../layouts/Base.astro";
 import Icon from "../components/Icon.astro";
 import Seg from "../components/Seg.astro";
@@ -75,7 +76,7 @@ const steps = {
         </div>
         <div class="sec">
           <h2>{t("Página")}</h2>
-          <Seg id="paper" label={t("Tamaño de hoja")} value="letter" options={[["letter", t("Carta")], ["a4", "A4"]]} />
+          <Seg id="paper" label={t("Tamaño de hoja")} value={factsOf(lang).paper === "a4" ? "a4" : "letter"} options={[["letter", t("Carta")], ["a4", "A4"]]} />
           <span class="h">{t("Tamaño de letra")}</span>
           <Seg id="size" label={t("Tamaño de letra")} value="10" options={[["8.5", t("Chica")], ["10", t("Normal")], ["12.5", t("Grande")]]} />
           <span class="h">{t("Color")}</span>

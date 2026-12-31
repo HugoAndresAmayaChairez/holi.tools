@@ -19,4 +19,5 @@ export const learn = {
   "Cerrar sugerencias": "Close suggestions",
   "Pasarlo a otro equipo": "Send it to another device",
   "{0} archivos": "{0} files",
+  "Esta página no existe. Todas las herramientas están en la portada.": "This page does not exist. All the tools are on the home page.",
 } as const;

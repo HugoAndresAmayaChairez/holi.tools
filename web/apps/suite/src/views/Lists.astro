@@ -1,5 +1,6 @@
 ---
 import { say, type Lang, type Text } from "../lib/i18n";
+import { factsOf } from "../lib/i18n/langs";
 import Base from "../layouts/Base.astro";
 import Icon from "../components/Icon.astro";
 import Seg from "../components/Seg.astro";
@@ -22,7 +23,7 @@ const invite: Record<ListPage, [title: Text, text: Text]> = {
   listCompare: ["Compara dos listas", "Suelta aquí los dos archivos de Excel o CSV, o tócame para elegirlos. No salen de tu equipo."],
   listContacts: ["De Excel a los contactos de tu celular", "Suelta aquí tu lista con nombres y teléfonos, o tócame para elegirla. No sale de tu equipo."],
 };
-const regions = new Intl.DisplayNames(lang === "en" ? "en" : "es-MX", { type: "region" });
+const regions = new Intl.DisplayNames(lang === "en" ? "en" : factsOf(lang).locale, { type: "region" });
 const countries = Object.keys(COUNTRIES).map((id) => [id, id === "US" ? t("Estados Unidos y Canadá") : regions.of(id)!] as const);
 const toggle = (id: string, name: Text, on = true) => ({ id, name, on });
 const ACCEPT = ".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.txt";

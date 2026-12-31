@@ -1,5 +1,5 @@
 import { countWords, fromText, unlabel, type Block, type Notice, type Paper } from "./blocks";
-import { LANG } from "../i18n";
+import { HERE, LANG } from "../i18n";
 import type { WordFile } from "./word";
 
 export type Trouble = "old-word" | "kind" | "empty" | "broken" | "locked" | "password";
@@ -53,7 +53,7 @@ function unrule(canvas: HTMLCanvasElement): void {
 }
 
 /** Spanish has the accents that English lacks; reading both at once loses some. */
-const TONGUE = LANG === "es" ? "spa" : "both";
+const TONGUE = LANG === "en" ? "both" : HERE.reader;
 
 let last = 0;
 async function openPdf(file: File, password: string | undefined, progress: Progress, stopped: () => boolean): Promise<{ blocks: Block[]; notices: Notice[]; pages: number }> {

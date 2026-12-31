@@ -1,0 +1,8 @@
+---
+import { routes } from "../lib/routes";
+import Qr from "../views/Qr.astro";
+
+export const getStaticPaths = () => routes("qr");
+---
+
+<Qr lang={Astro.props.lang} />

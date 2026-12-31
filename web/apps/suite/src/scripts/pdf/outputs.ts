@@ -2,7 +2,7 @@ import { joinPictures, joinRows, bodySize, layPage, type PageParts } from "../..
 import type { PageOut, Shot } from "../../lib/pdf/docx";
 import { insideOf, textOf } from "../../lib/pdf/inside";
 import { drawPage, forget, pageSize, type Viewable } from "../../lib/pdf/view";
-import { LANG } from "../../lib/i18n";
+import { LOCALE } from "../../lib/i18n";
 import { blobOf } from "./readings";
 
 /** A finished PDF as pictures or as a Word file. It starts from the result, so what was covered is no longer there. */
@@ -73,7 +73,7 @@ export async function wordOf(pdf: Blob, pages: number, progress: (share: number)
     });
     const { wordFile } = await import("../../lib/pdf/docx");
     const out: PageOut[] = parts.map((one, at) => ({ sheet: layPage(one, body), shots: shots[at] }));
-    return new Blob([wordFile(out, LANG === "en" ? "en-US" : "es-MX") as BlobPart], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+    return new Blob([wordFile(out, LOCALE) as BlobPart], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
   } finally {
     forget(file.id);
   }

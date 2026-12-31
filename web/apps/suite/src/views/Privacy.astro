@@ -1,14 +1,15 @@
 ---
 import Doc from "../layouts/Doc.astro";
-import type { Lang } from "../lib/i18n";
+import { PACKS, type Lang } from "../lib/i18n";
+import type { Policy } from "../lib/i18n/types";
 import { AGENTS, DROP_TURN, LIVE, REPORT } from "../lib/site";
 
 interface Props {
   lang: Lang;
 }
 const { lang } = Astro.props;
-/** Keep this in step with what the tools really do. */
-const copy = {
+/** Keep this in step with what the tools really do. The other languages say it in `i18n/<language>/privacy.ts`. */
+const own: Record<"en" | "es", Policy> = {
   en: {
     title: "Your files stay with you",
     lead: LIVE
@@ -41,6 +42,7 @@ const copy = {
     ask: "Questions or something that does not match? ",
     report: "Tell us here",
     note: "Reports on GitHub are public, so do not include private data.",
+    licenses: "Open source licenses",
   },
   es: {
     title: "Tus archivos se quedan contigo",
@@ -74,8 +76,10 @@ const copy = {
     ask: "¿Tienes dudas o algo no coincide? ",
     report: "Cuéntanos aquí",
     note: "Los reportes en GitHub son públicos, así que no incluyas datos privados.",
+    licenses: "Licencias de código abierto",
   },
-}[lang];
+};
+const copy = lang === "en" || lang === "es" ? own[lang] : PACKS![lang].privacy;
 ---
 
 <Doc lang={lang} page="privacy">
@@ -83,5 +87,5 @@ const copy = {
   <p class="lead">{copy.lead}</p>
   {copy.parts.map(([title, text]) => <section><h2>{title}</h2><p>{text}</p></section>)}
   <p style="margin-top:40px">{copy.ask}<a href={REPORT}>{copy.report}</a>. {copy.note}</p>
-  <p class="when"><a href="/licenses.txt">{lang === "en" ? "Open source licenses" : "Licencias de código abierto"}</a></p>
+  <p class="when"><a href="/licenses.txt">{copy.licenses}</a></p>
 </Doc>

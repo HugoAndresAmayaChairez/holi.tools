@@ -2,7 +2,7 @@
 import Glyph from "./Glyph.astro";
 import { say, type Lang } from "../lib/i18n";
 import { hrefOf } from "../lib/landings";
-import { TASKS, toolOf } from "../lib/tasks";
+import { tasksOf, toolOf } from "../lib/tasks";
 import { nameOf } from "../lib/tools";
 
 /** Cards of other tasks, by id. */
@@ -12,7 +12,7 @@ interface Props {
 }
 const { lang, tasks } = Astro.props;
 const t = say(lang);
-const list = tasks.flatMap((id) => TASKS.find((task) => task.id === id) ?? []);
+const list = tasks.flatMap((id) => tasksOf(lang).find((task) => task.id === id) ?? []);
 ---
 
 <ul class="also">

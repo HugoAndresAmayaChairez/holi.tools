@@ -1,6 +1,11 @@
-import type { Lang, Text } from "./i18n";
+import { carried, PACKS, type Lang, type Text } from "./i18n";
+import { AGENTS, LIVE } from "./flags";
+import { LANGS } from "./i18n/langs";
 
-interface Words {
+export { LANGS };
+export { ACCOUNT_PREVIEW, AGENTS, DROP_TURN, LIVE } from "./flags";
+
+export interface Words {
   path: string;
   title: string;
   description: string;
@@ -15,7 +20,10 @@ export interface Meta {
   updated?: string;
   trail?: { name: string; path: string }[];
 }
-/** Every page, in every language. Menus, canonical links and the sitemap read this list. */
+/**
+ * Every page, in the two first languages. The others say theirs in `i18n/<language>/pages.ts` and may leave some out.
+ * Menus, canonical links and the sitemap read this list through `pageOf`, `has` and `pathOf`.
+ */
 export const PAGES = {
   home: {
     en: { path: "/", title: "Holi: free tools, truly free", description: "Free tools that work in your browser: PDF, photos, video, scanning, recording and QR codes. No sign-up, no ads, no watermarks." },
@@ -254,24 +262,23 @@ export const PAGES = {
     en: { path: "/news/", title: "What’s new | Holi", description: "What changed in each version of Holi." },
     es: { path: "/es/novedades/", title: "Novedades | Holi", description: "Qué cambió en cada versión de Holi." },
   },
-} as const satisfies Record<string, Record<Lang, Words>>;
+} as const satisfies Record<string, Record<"en" | "es", Words>>;
 
 export type PageId = keyof typeof PAGES;
-/** Editable codes and hosted pages need their server; without its address the site leaves them out. */
-/** The room server can pass data along when two devices cannot connect directly. */
-export const DROP_TURN = import.meta.env.PUBLIC_DROP_TURN === "on";
-/** Editable codes and pages. */
-export const LIVE = !!(import.meta.env.PUBLIC_QR_API && import.meta.env.PUBLIC_QR_LINKS);
-/** Server for AI assistants, which works on the editable codes. */
-export const AGENTS = LIVE ? (import.meta.env.PUBLIC_AGENTS ?? "").replace(/\/$/, "") : "";
-/** Screens of the account that is not connected yet, only in test versions. */
-export const ACCOUNT_PREVIEW = LIVE && import.meta.env.PUBLIC_QR_ACCOUNT === "preview";
 export const PAGE_IDS = (Object.keys(PAGES) as PageId[]).filter((page) => (LIVE || page !== "pages") && (AGENTS || page !== "agents") && page !== "connect");
-export const LANGS: { id: Lang; name: string }[] = [
-  { id: "en", name: "English" },
-  { id: "es", name: "Español" },
-];
-export const pathOf = (page: PageId, lang: Lang): string => PAGES[page][lang].path;
+const first = (lang: Lang) => lang === "en" || lang === "es";
+/** Address, title and description, while building. Nothing if this language does not have the page. */
+export const pageOf = (page: PageId, lang: Lang): Words | undefined => (lang === "en" || lang === "es" ? PAGES[page][lang] : PACKS?.[lang].pages[page]);
+const find = (page: PageId, lang: Lang) => (first(lang) || PACKS ? pageOf(page, lang)?.path : carried?.paths[page]);
+/** Some tools are only for one country, or wait until they work well in a language. */
+export const has = (page: PageId, lang: Lang): boolean => find(page, lang) !== undefined;
+export const pathOf = (page: PageId, lang: Lang): string => {
+  const path = find(page, lang);
+  if (path === undefined) throw new Error(`"${page}" does not exist in "${lang}": ask with has() before linking to it`);
+  return path;
+};
+/** The same page in each language that has it. */
+export const pathsIn = (page: PageId): Partial<Record<Lang, string>> => Object.fromEntries(LANGS.filter(({ id }) => has(page, id)).map(({ id }) => [id, pathOf(page, id)]));
 
 export const DONATE = "https://ko-fi.com/holitools";
 export const REPORT = "https://github.com/HugoAndresAmayaChairez/holi.tools/issues/new";

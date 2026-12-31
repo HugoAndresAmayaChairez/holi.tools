@@ -1,7 +1,9 @@
 import { newEntry, newSection, type DocLang, type Person, type Section } from "./resume";
+import { SOMEONE, type Someone } from "./samples";
 
 /** An invented person, to show the designs before anything is written. */
 export function sample(lang: DocLang): { person: Person; sections: Section[] } {
+  if (lang !== "es" && lang !== "en") return from(SOMEONE[lang]);
   const es = lang === "es";
   const work = (title: string, org: string, place: string, dates: [number, string, number, string, boolean?], text: string) =>
     newEntry({ title, org, place, fromMonth: dates[0], fromYear: dates[1], toMonth: dates[2], toYear: dates[3], now: !!dates[4], text });
@@ -48,6 +50,21 @@ export function sample(lang: DocLang): { person: Person; sections: Section[] } {
           ? [newEntry({ title: "Español", org: "Lengua materna" }), newEntry({ title: "Inglés", org: "Intermedio alto (B2)" })]
           : [newEntry({ title: "Spanish", org: "Native" }), newEntry({ title: "English", org: "Upper intermediate (B2)" })],
       }),
+    ],
+  };
+}
+function from({ person, profile, work, study, skills, languages }: Someone): { person: Person; sections: Section[] } {
+  const [name, role, email, phone, place, links] = person;
+  const entries = (jobs: Someone["work"]) => jobs.map(([title, org, place, [fromMonth, fromYear], to, text]) =>
+    newEntry({ title, org, place, fromMonth, fromYear, toMonth: to?.[0] ?? 0, toYear: to?.[1] ?? "", now: !to, text }));
+  return {
+    person: { name, role, email, phone, place, links },
+    sections: [
+      newSection("profile", { text: profile }),
+      newSection("work", { entries: entries(work) }),
+      newSection("study", { entries: entries(study) }),
+      newSection("skills", { text: skills }),
+      newSection("languages", { entries: languages.map(([title, org]) => newEntry({ title, org })) }),
     ],
   };
 }

@@ -59,7 +59,7 @@ const desk = new Desk<Resume>({
   isBlank,
   example: (value) => ({ ...structuredClone(value), ...sample(value.lang) }),
   nameOf: (value) => nameOf(value),
-  file: ({ person, lang }) => [lang === "es" ? "Curriculum" : "Resume", person.name].filter((part) => part.trim()).join(" "),
+  file: ({ person, lang }) => [{ es: "Curriculum", en: "Resume", pt: "Curriculo", fr: "CV", de: "Lebenslauf", it: "Curriculum" }[lang], person.name].filter((part) => part.trim()).join(" "),
   job: async (value, preview) => ({
     design: value.look.design,
     fonts: FONTS[value.look.design],

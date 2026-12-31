@@ -3,7 +3,7 @@ import Doc from "../layouts/Doc.astro";
 import Glyph from "../components/Glyph.astro";
 import { say, type Lang } from "../lib/i18n";
 import { AGENTS, pathOf, REPORT } from "../lib/site";
-import { TASKS } from "../lib/tasks";
+import { tasksOf } from "../lib/tasks";
 import { hrefOf } from "../lib/landings";
 import { shelf } from "../lib/families";
 import "../styles/all.css";
@@ -19,7 +19,7 @@ const lists = shelf(lang, t);
 <Doc lang={lang} page="all">
   <div class="all">
     <h1>{t("Todo lo que puedes hacer")}</h1>
-    <p class="lead">{t("{0} tareas. Todas gratis, sin registro y sin marca de agua. Algunas salen en varias listas, para que las encuentres donde las busques.", TASKS.length)}</p>
+    <p class="lead">{t("{0} tareas. Todas gratis, sin registro y sin marca de agua. Algunas salen en varias listas, para que las encuentres donde las busques.", tasksOf(lang).length)}</p>
     {
       lists.map((list) => (
         <section>

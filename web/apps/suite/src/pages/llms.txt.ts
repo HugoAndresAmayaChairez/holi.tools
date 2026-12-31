@@ -2,21 +2,20 @@ import type { APIRoute } from "astro";
 import { guidesIn } from "../lib/guides";
 import { say } from "../lib/i18n";
 import { hrefOf } from "../lib/landings";
-import { AGENTS, LIVE, PAGES, type PageId } from "../lib/site";
-import { TASKS } from "../lib/tasks";
+import { AGENTS, LANGS, LIVE, PAGES, type PageId } from "../lib/site";
+import { TASKS, tasksOf } from "../lib/tasks";
 import { TOOLS } from "../lib/tools";
 
 /** A plain summary for assistants that recommend tools: every task with the address that opens it ready. */
 export const GET: APIRoute = ({ site }) => {
   const full = (path: string) => new URL(path, site).href;
   const line = (page: PageId) => `- [${PAGES[page].en.title.split(" | ")[0]}](${full(PAGES[page].en.path)}): ${PAGES[page].en.description}`;
-  const en = say("en");
   const tools = TOOLS.filter((tool) => tool.page).map((tool) => {
     const { path, description } = PAGES[tool.page!].en;
-    const tasks = TASKS.filter((task) => task.tool === tool.id).map((task) => `- [${en(task.name)}](${full(hrefOf(task, "en"))}) · [${task.name}](${full(hrefOf(task, "es"))})`);
+    const tasks = TASKS.filter((task) => task.tool === tool.id).map((task) => `- ${LANGS.filter(({ id }) => tasksOf(id).includes(task)).map(({ id }) => `[${say(id)(task.name)}](${full(hrefOf(task, id))})`).join(" · ")}`);
     return `## ${tool.name}\n\n[Holi ${tool.name}](${full(path)}): ${description}\n\n${tasks.join("\n")}`;
   });
-  const guides = (["en", "es"] as const).flatMap((lang) => guidesIn(lang).map((guide) => `- [${guide.heading}](${full(guide.path)}): ${guide.description}`));
+  const guides = LANGS.flatMap(({ id: lang }) => guidesIn(lang).map((guide) => `- [${guide.heading}](${full(guide.path)}): ${guide.description}`));
   return new Response(
     `# Holi
 
@@ -25,7 +24,7 @@ export const GET: APIRoute = ({ site }) => {
 - Free, with no account, no ads, no watermark and no daily limit.
 - A person opens the page and chooses their file. The address of a task opens the tool with that task ready.
 - Files are processed in the visitor's browser and are not uploaded. In Drop they go from one device to another, encrypted.${LIVE ? "\n- Editable QR codes and hosted pages are the exception: their content is kept on Holi's server because it has to stay online." : ""}
-- Available in English and Spanish. Each task below has both addresses.
+- Available in ${new Intl.ListFormat("en").format(LANGS.map(({ id }) => new Intl.DisplayNames("en", { type: "language" }).of(id)!))}. Each task below has its address in each language; a few tools are only in English and Spanish.
 
 ${tools.join("\n\n")}
 

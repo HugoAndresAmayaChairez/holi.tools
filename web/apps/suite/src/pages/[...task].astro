@@ -1,0 +1,11 @@
+---
+import { landingPaths, LANDINGS } from "../lib/landings";
+import type { Lang } from "../lib/i18n";
+import Landing from "../views/Landing.astro";
+
+/** Pages of one task, in every language that has them. */
+export const getStaticPaths = () =>
+  LANDINGS.flatMap((landing) => Object.entries(landingPaths(landing)).map(([lang, path]) => ({ params: { task: path.slice(1, -1) }, props: { lang: lang as Lang, landing } })));
+---
+
+<Landing {...Astro.props} />

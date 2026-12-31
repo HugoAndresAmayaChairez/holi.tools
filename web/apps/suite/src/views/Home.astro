@@ -1,10 +1,11 @@
 ---
 import { say, type Lang } from "../lib/i18n";
 import Base from "../layouts/Base.astro";
+import Languages from "../components/Languages.astro";
 import Icon from "../components/Icon.astro";
-import { linkOf, TASKS } from "../lib/tasks";
+import { linkOf, tasksOf } from "../lib/tasks";
 import { shelf } from "../lib/families";
-import { DONATE, LANGS, pathOf, REPORT } from "../lib/site";
+import { DONATE, pathOf, REPORT } from "../lib/site";
 import "../styles/home.css";
 
 interface Props {
@@ -19,7 +20,7 @@ const t = say(lang);
     <header>
       <h1 class="u">{t("Herramientas gratis, de verdad")}</h1>
       <nav class="corner" aria-label={t("Más sobre Holi")}>
-        {LANGS.filter((item) => item.id !== lang).map((item) => <a href={pathOf("home", item.id)} class="plain" lang={item.id} hreflang={item.id} data-lang={item.id}>{item.name}</a>)}
+        <Languages lang={lang} page="home" />
         <a href={DONATE} class="key donate">{t("Donar")}</a>
       </nav>
     </header>
@@ -49,8 +50,8 @@ const t = say(lang);
         <p class="help" id="find-help">{t("Escribe lo que necesitas. O abre o suelta un archivo y te digo qué puedes hacer con él.")}</p>
         <div class="given" id="given" hidden><b id="given-name"></b><button type="button" class="plain" id="given-none">{t("Quitar archivo")}</button></div>
         <nav class="chips" id="chips" aria-label={t("Atajos")}>
-          {TASKS.filter((task) => task.top).map((task) => <a href={linkOf(task, lang)}>{t(task.name)}</a>)}
-          <a href={pathOf("all", lang)} class="every">{t("Ver las {0} tareas", TASKS.length)}</a>
+          {tasksOf(lang).filter((task) => task.top).map((task) => <a href={linkOf(task, lang)}>{t(task.name)}</a>)}
+          <a href={pathOf("all", lang)} class="every">{t("Ver las {0} tareas", tasksOf(lang).length)}</a>
         </nav>
         <p class="sr" id="found-count" role="status"></p>
         <div class="found" id="found" hidden></div>

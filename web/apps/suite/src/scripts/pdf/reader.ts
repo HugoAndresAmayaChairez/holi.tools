@@ -1,7 +1,7 @@
-import { readPage, type Tongue } from "../../lib/scan/read";
+import { readPage, TONGUES, type Tongue } from "../../lib/scan/read";
 import { addTurn, type Item } from "../../lib/pdf/plan";
 import { sense } from "../../lib/pdf/text";
-import { count, LANG, t } from "../../lib/i18n";
+import { count, HERE, t } from "../../lib/i18n";
 import { $, bindSeg, el, store, toast } from "../ui";
 import { blobOf, isScan, keepReading, pageKey, pageText, readingOf, shoot, unread } from "./readings";
 import { app, busy, changed, docs, editItems, itemOf, set } from "./state";
@@ -9,7 +9,7 @@ import { app, busy, changed, docs, editItems, itemOf, set } from "./state";
 /** Turn the pictures of scanned pages into text that can be searched, copied and edited. */
 const TONGUE = "holi.pdf.tongue";
 const saved = store.read<string>(TONGUE);
-let tongue: Tongue = saved === "spa" || saved === "eng" || saved === "both" ? saved : LANG === "en" ? "eng" : "spa";
+let tongue: Tongue = saved && TONGUES.includes(saved) ? saved : HERE.reader;
 let state: { done: number; all: number; share: number; stop: boolean } | null = null;
 export const reading = () => state;
 

@@ -1,9 +1,0 @@
----
-import { guidesIn, slugOf } from "../../../lib/guides";
-import Guide from "../../../views/Guide.astro";
-
-export const getStaticPaths = () => guidesIn("es").map((guide) => ({ params: { guide: slugOf(guide.path) }, props: { guide } }));
-const { guide } = Astro.props;
----
-
-<Guide guide={guide} />

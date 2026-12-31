@@ -1,10 +1,10 @@
 import { fileName, saveFile } from "../../lib/files";
-import { count, LOCALE, t } from "../../lib/i18n";
+import { count, HERE, LOCALE, t } from "../../lib/i18n";
 import { Helper } from "../../lib/scan/ask";
 import { LOOKS, type Look } from "../../lib/scan/clean";
 import { FULL, moveCorner, moveSide, turnQuad, type Paper, type Point, type Quad, type Size } from "../../lib/scan/geometry";
 import { buildPdf, type Leaf } from "../../lib/scan/pdf";
-import { readPage, type Reading, type Tongue } from "../../lib/scan/read";
+import { readPage, TONGUES, type Reading, type Tongue } from "../../lib/scan/read";
 import type { Opened, Sheet } from "../../lib/scan/scan.worker";
 import { saveAll, takeFiles } from "../files";
 import { $, bindSeg, bindToggle, el, History, line, store, toast, work } from "../ui";
@@ -64,7 +64,7 @@ function readSettings(from: unknown): Settings {
     look: one(old.look, LOOKS, "color"),
     force: typeof old.force === "number" && old.force >= 0 && old.force <= 100 ? old.force : 50,
     paper: one(old.paper, ["auto", "letter", "legal", "a4"], "auto"),
-    tongue: one(old.tongue, ["spa", "eng", "both"], LOCALE.startsWith("en") ? "eng" : "spa"),
+    tongue: one(old.tongue, TONGUES, HERE.reader),
     format: one(old.format, ["pdf", "jpg"], "pdf"),
     weight: one(old.weight, ["light", "normal", "most"], "normal"),
     search: old.search === true,

@@ -1,0 +1,8 @@
+---
+import { routes } from "../lib/routes";
+import Pack from "../views/Pack.astro";
+
+export const getStaticPaths = () => routes("pdfPack");
+---
+
+<Pack lang={Astro.props.lang} />

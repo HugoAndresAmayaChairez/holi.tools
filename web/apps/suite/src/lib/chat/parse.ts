@@ -48,12 +48,12 @@ const ATTACHED = /^(?:archivo adjunto|file attached|arquivo anexado|ficheiro ane
 const LEFT_OUT: [RegExp, Kind][] = [
   [/^<?(?:multimedia omitido|archivo omitido|media omitted|mídia oculta|arquivo de mídia oculto|médias omis|medien ausgeschlossen|media omessi|media weggelaten)>?$/i, "doc"],
   [/^(?:imagen omitida|image omitted|imagem ocultada|image absente|bild weggelassen|immagine omessa)$/i, "photo"],
-  [/^(?:sticker omitido|sticker omitted|figurinha omitida|sticker weggelassen|sticker omesso)$/i, "sticker"],
-  [/^(?:video omitido|video omitted|vídeo omitido|vidéo absente|video weggelassen|video omesso|gif omitido|gif omitted)$/i, "video"],
+  [/^(?:sticker omitido|sticker omitted|figurinha omitida|sticker omis|sticker weggelassen|sticker omesso)$/i, "sticker"],
+  [/^(?:video omitido|video omitted|vídeo omitido|vidéo absente|video weggelassen|video omesso|gif omitido|gif omitted|gif retiré|gif weggelassen|gif esclusa)$/i, "video"],
   [/^(?:audio omitido|audio omitted|áudio ocultado|audio omis|audio weggelassen|audio omesso)$/i, "voice"],
-  [/^(?:tarjeta de contacto omitida|contact card omitted|cartão do contato omitido)$/i, "contact"],
+  [/^(?:tarjeta de contacto omitida|contact card omitted|cartão do contato omitido|fiche contact omise|kontaktkarte ausgelassen|scheda contatto omessa)$/i, "contact"],
   // iPhones write the name before it: "Plan.pdf • 3 pages document omitted".
-  [/^(?:[^\n]{1,200}\.\w{1,5}(?:\s*•[^\n]*)?\s)?(?:documento omitido|document omitted|documento omesso)$/i, "doc"],
+  [/^(?:[^\n]{1,200}\.\w{1,5}(?:\s*•[^\n]*)?\s)?(?:documento omitido|document omitted|documento omesso|document manquant|dokument weggelassen)$/i, "doc"],
 ];
 const LOCKED = /cifrad|encrypt|criptograf|chiffr|verschlüssel|crittograf|versleuteld/i;
 /** Words of a notice such as: Ana changed the subject to "Trip: Oaxaca". */

@@ -1,4 +1,5 @@
-export type Lang = "en" | "es";
+export const LANGS = ["en", "es", "pt", "fr", "de", "it"] as const;
+export type Lang = (typeof LANGS)[number];
 export type PageKind = "links" | "menu" | "card";
 
 /** One line of a page. In a menu `b` is the price; in links it is the address. */
@@ -58,7 +59,7 @@ export function readPage(raw: unknown): Page {
   const photo = words(page.photo, LIMITS.photo + 1);
   return {
     kind: page.kind === "menu" || page.kind === "card" ? page.kind : "links",
-    lang: page.lang === "en" ? "en" : "es",
+    lang: LANGS.includes(page.lang as Lang) ? (page.lang as Lang) : "es",
     title: words(page.title, LIMITS.title),
     about: words(page.about, LIMITS.about),
     photo: photo.length <= LIMITS.photo && PHOTO.test(photo) ? photo : "",

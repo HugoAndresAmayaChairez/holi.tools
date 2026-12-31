@@ -40,7 +40,7 @@ export function moment(n: number) {
 }
 export const serial = (year: number, month: number, day: number): number => Date.UTC(year, month - 1, day) / 86_400_000 + 25569;
 
-const TRUTH = LANG === "en" ? ["FALSE", "TRUE"] : ["FALSO", "VERDADERO"];
+const TRUTH = { en: ["FALSE", "TRUE"], es: ["FALSO", "VERDADERO"], pt: ["FALSO", "VERDADEIRO"], fr: ["FAUX", "VRAI"], de: ["FALSCH", "WAHR"], it: ["FALSO", "VERO"] }[LANG];
 const plainNumber = (n: number) => (Math.abs(n) >= 1e21 || (n !== 0 && Math.abs(n) < 1e-6) ? String(n) : String(Number(n.toPrecision(15))));
 const money = new Map<string, Intl.NumberFormat>();
 /** The text a person sees in a cell. */
@@ -67,7 +67,7 @@ export function show(cell: Cell): string {
   const group = /[#0],[#0]/.test(code);
   const key = `${digits}${group}`;
   if (!money.has(key)) money.set(key, new Intl.NumberFormat("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits, useGrouping: group }));
-  const sign = /\[\$([^\]-]*)|"([^"]*)"|([$€£])/.exec(code);
+  const sign = /\[\$([^\]-]*)|"([^"]*)"|(R\$|[$€£])/.exec(code);
   const mark = sign ? (sign[1] ?? sign[2] ?? sign[3]).trim() : "";
-  return `${n < 0 ? "-" : ""}${/^[$€£¥]$/.test(mark) ? mark : ""}${money.get(key)!.format(Math.abs(n))}`;
+  return `${n < 0 ? "-" : ""}${/^(R?\$|[€£¥])$/.test(mark) ? mark : ""}${money.get(key)!.format(Math.abs(n))}`;
 }
