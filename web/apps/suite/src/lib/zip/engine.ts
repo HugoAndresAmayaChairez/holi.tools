@@ -232,7 +232,9 @@ export async function run(job: Job): Promise<Outcome> {
   FS.chdir("/in");
   let code: number;
   try {
-    code = seven.callMain([...job.args]) ?? 0;
+    // One thread: this build has no others, and asking for them ends in a crash.
+    const [command, ...rest] = job.args;
+    code = seven.callMain([command, "-mmt=off", ...rest]) ?? 0;
   } catch (error) {
     // The engine stops this way when it asks for more memory than there is.
     errors.push(`CRASH ${String(error)}`);

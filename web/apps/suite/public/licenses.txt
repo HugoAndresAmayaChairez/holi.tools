@@ -44,9 +44,20 @@ Whisper base and small (Apache-2.0), by OpenAI: turn speech into text. ONNX vers
   https://huggingface.co/Xenova/whisper-base and https://huggingface.co/Xenova/whisper-small
 Transformers.js (Apache-2.0): https://github.com/huggingface/transformers.js
 ONNX Runtime Web (MIT): https://github.com/microsoft/onnxruntime
+FFmpeg (GPL-2.0-or-later), as the separate program @ffmpeg/core 0.13.0: converts recordings that
+  browsers cannot read. Served unmodified, only compressed, at /models/media/ffmpeg-1/ and used
+  only when one of those files is opened. Source and build steps:
+  https://github.com/ffmpegwasm/ffmpeg.wasm and https://ffmpeg.org/download.html
+  License: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 Spleeter 2stems (MIT, Copyright (c) 2019-present Deezer SA): splits voice and music. Converted to
   ONNX by the sherpa-onnx project (Apache-2.0), with weights stored in 16 bits.
   https://github.com/deezer/spleeter
   https://github.com/k2-fsa/sherpa-onnx
 Twemoji Country Flags font (artwork CC-BY 4.0, by Twitter and contributors), through
   country-flag-emoji-polyfill (MIT): https://github.com/talkjs/country-flag-emoji-polyfill
+7-Zip 26.06, Copyright (C) 1999-2026 Igor Pavlov (LGPL-2.1-or-later with the unRAR license restriction,
+  and BSD parts), compiled to WebAssembly by sevenzip-wasm 26.6.0: opens and makes compressed files.
+  Served unmodified and used only in the ZIP tool. Its RAR code may not be used to develop a RAR
+  (WinRAR) compatible archiver.
+  Source: https://github.com/arktronic/sevenzip-wasm and https://www.7-zip.org
+  License: /licenses-7zip.txt

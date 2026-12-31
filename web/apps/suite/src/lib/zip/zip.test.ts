@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { zipBlobs } from "../video/zip";
 import { put, run, words, type Made, type Outcome, type Piece, type Source, type Tape } from "./engine";
 import { FIXTURES } from "./fixtures";
-import { baseName, cleanPath, group, inner, isArchive, isWrap, parse, passes, safeName, selection, trouble, unique, type Recipe } from "./plan";
+import { baseName, cleanPath, group, inner, isArchive, isWrap, parse, passes, safeName, selection, trouble, unique, wordFits, type Recipe } from "./plan";
 
 const compiled = readFile(createRequire(import.meta.url).resolve("sevenzip-wasm/sevenzip-wasm.wasm")).then((code) => WebAssembly.compile(code));
 const engine = () => compiled;
@@ -97,7 +97,7 @@ describe("opening", () => {
     for (const name of ["locked.rar", "aes.zip"]) {
       const { listing } = await list([name]);
       expect(files(listing).every(({ locked }) => locked)).toBe(true);
-      expect(trouble((await extract([name], "mal")).errors)).toBe("password");
+      for (const word of ["mal", "ñandú"]) expect(trouble((await extract([name], word)).errors)).toBe("password");
     }
     expect((await list(["vol.part1.rar"])).listing.missing).toBe("vol.part2.rar");
     expect(trouble((await extract(["vol.part1.rar"])).errors)).toBe("missing");
@@ -182,6 +182,7 @@ describe("decisions", () => {
     expect(cleanPath("..\\a/./b//c")).toBe("a/b/c");
     expect(unique(["a.txt", "A.txt", "b/c", "b/c"])).toEqual(["a.txt", "A (2).txt", "b/c", "b/c (2)"]);
     expect(safeName(" Año: 2024?. ")).toBe("Año- 2024-");
+    expect([wordFits("zip", "Abc 12#"), wordFits("zip", "ñ"), wordFits("7z", "ñ")]).toEqual([true, false, true]);
     expect(isArchive("a.RAR") && isArchive("a.7z.001") && !isArchive("a.pdf")).toBe(true);
   });
 });

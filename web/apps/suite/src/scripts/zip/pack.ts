@@ -4,8 +4,8 @@ import { bytes } from "../../lib/image/plan";
 import { leave } from "../../lib/pass";
 import { pathOf as page } from "../../lib/site";
 import { fileKind, TASKS, toolOf, type FileKind } from "../../lib/tasks";
-import type { Got } from "../../lib/zip/ask";
-import { baseName, isArchive, safeName, unique, type Format, type Level, type Recipe } from "../../lib/zip/plan";
+import { cut } from "../../lib/zip/ask";
+import { baseName, isArchive, safeName, unique, wordFits, type Format, type Level, type Recipe } from "../../lib/zip/plan";
 import { takeFiles } from "../files";
 import { pathOf } from "../folders";
 import { startWith } from "../start";
@@ -18,7 +18,7 @@ interface Item {
   file: File;
 }
 let items: Item[] = [];
-let done: { files: Got[]; from: number } | null = null;
+let done: { files: File[]; from: number } | null = null;
 let format: Format = "zip";
 let level: Level = "normal";
 let hide = true;
@@ -120,16 +120,16 @@ function drawSum() {
     return;
   }
   const { files, from } = done;
-  const size = files.reduce((all, { file }) => all + file.size, 0);
+  const size = files.reduce((all, file) => all + file.size, 0);
   const less = Math.round((1 - size / (from || 1)) * 100);
   const most = Math.max(from, size);
   box.replaceChildren(
     el("p", { class: "big" }, less >= 1 ? t("{0} % menos", less) : t("Listo")),
     el("div", { class: "bars" }, bar(t("Antes"), from, most, "old"), bar(t("Ahora"), size, most, "new")),
-    el("p", { class: "note" }, files.length > 1 ? t("{0} partes. Guárdalas en la misma carpeta y abre la primera.", files.length) : files[0].file.name),
+    el("p", { class: "note" }, files.length > 1 ? t("{0} partes. Guárdalas en la misma carpeta y abre la primera.", files.length) : files[0].name),
     el("div", { class: "acts-row" },
       el("button", { type: "button", class: "quiet", onclick: () => void save(files) }, t("Descargar otra vez")),
-      el("button", { type: "button", class: "quiet", onclick: () => void carry(files.map(({ file }) => file), TASKS.find(({ id }) => id === "drop-files")!, true).catch(console.error) }, t("Pasarlo a otro equipo")),
+      el("button", { type: "button", class: "quiet", onclick: () => void carry(files, TASKS.find(({ id }) => id === "drop-files")!, true).catch(console.error) }, t("Pasarlo a otro equipo")),
     ),
     (less < 10 && lighter()) || "",
   );
@@ -147,15 +147,18 @@ function drawOptions() {
   const locked = !!word.value;
   $("#hide-row").hidden = !locked || format !== "7z";
   $("#word-note").hidden = !locked;
-  $("#word-note").textContent = `${t("Cifrado AES-256. Si pierdes la contraseña, nadie puede recuperarla.")}${format === "zip" ? ` ${t("En un ZIP los nombres de los archivos sí se ven, y Windows puede pedir 7-Zip o WinRAR para abrirlo.")}` : ""}`;
+  const fits = wordFits(format, word.value);
+  word.setAttribute("aria-invalid", String(!fits));
+  $("#word-note").classList.toggle("bad", !fits);
+  $("#word-note").textContent = !fits ? t("En un ZIP la contraseña no puede llevar acentos, ñ ni emojis. Cámbiala o usa 7z.") : `${t("Cifrado AES-256. Si pierdes la contraseña, nadie puede recuperarla.")}${format === "zip" ? ` ${t("En un ZIP los nombres de los archivos sí se ven, y Windows puede pedir 7-Zip o WinRAR para abrirlo.")}` : ""}`;
   $("#own-row").hidden = part.value !== "own";
   $("#part-note").hidden = part.value === "0";
   $("span", go).textContent = t("Comprimir en {0}", format === "zip" ? "ZIP" : "7z");
 }
 
 /* ---------- making it ---------- */
-async function save(files: Got[]) {
-  for (const { file } of files) {
+async function save(files: File[]) {
+  for (const file of files) {
     await saveFile(file.name, file);
     // Browsers drop downloads that start at the same instant.
     if (files.length > 1) await new Promise((resolve) => setTimeout(resolve, 400));
@@ -165,12 +168,14 @@ async function make() {
   const total = weigh(items);
   const recipe: Recipe = { format, level, password: word.value, hide, part: partSize() };
   if (recipe.part && total / recipe.part > 200) return toast(t("Saldrían demasiadas partes. Elige un tamaño más grande."));
+  if (!wordFits(format, word.value)) return word.focus();
   const title = `${safeName(name.value.replace(new RegExp(`\\.${format}$`, "i"), "")) || t("archivos")}.${format}`;
   const list = items;
   try {
-    const { files } = await busy(t("Comprimiendo…"), (tell) =>
+    const { whole, files: made } = await busy(t("Comprimiendo…"), (tell) =>
       zipper.ask({ do: "pack", files: list, name: title, recipe }, (read) => tell(read, total)));
     if (list !== items) return;
+    const files = made.map((one) => cut(whole, one, one.path));
     done = { files, from: total };
     drawSum();
     await save(files);

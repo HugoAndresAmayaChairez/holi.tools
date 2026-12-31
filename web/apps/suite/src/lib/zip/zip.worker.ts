@@ -1,8 +1,19 @@
 import wasm from "sevenzip-wasm/sevenzip-wasm.wasm?url";
 import { zipBlobs, ZIP_LIMIT } from "../video/zip";
-import { ArchiveError, type Answer, type Ask, type Extracted, type Reply } from "./ask";
-import { run, type Made, type Outcome, type Source, type Tape } from "./engine";
+import { ArchiveError, cut, type Answer, type Ask, type Extracted, type Item, type Reply } from "./ask";
+import { run, type Outcome, type Source, type Tape } from "./engine";
 import { cleanPath, isTight, parse, passes, trouble } from "./plan";
+
+/* Only workers have these, and the types of the site are those of a page. */
+declare class FileReaderSync {
+  readAsArrayBuffer(blob: Blob): ArrayBuffer;
+}
+interface SyncHandle {
+  read(data: Uint8Array, options: { at: number }): number;
+  write(data: Uint8Array, options: { at: number }): number;
+  flush(): void;
+  close(): void;
+}
 
 const post = (reply: Reply) => postMessage(reply);
 
@@ -39,8 +50,8 @@ function sourceOf(file: Blob, date = 0): Source {
 
 /* ---------- writing what comes out ---------- */
 interface Reel extends Tape {
-  /** Close it and give a way to cut files from it. */
-  done(): Promise<(place: number, length: number) => Blob>;
+  /** Close it and give everything written. */
+  done(): Promise<Blob>;
 }
 const SMALL = 48e6;
 function memoryReel(): Reel {
@@ -60,7 +71,7 @@ function memoryReel(): Reel {
     async done() {
       const whole = new Blob([data.subarray(0, end)]);
       data = new Uint8Array(0);
-      return (place, length) => whole.slice(place, place + length);
+      return whole;
     },
   };
 }
@@ -70,12 +81,12 @@ async function reelFor(size: number | null, page: string): Promise<Reel> {
   const { quota = Infinity, usage = 0 } = (await navigator.storage?.estimate?.()) ?? {};
   if ((size ?? 0) > quota - usage) throw new ArchiveError("space");
   let handle: FileSystemFileHandle;
-  let disk: FileSystemSyncAccessHandle;
+  let disk: SyncHandle;
   try {
     const root = await navigator.storage.getDirectory();
     const folder = await (await root.getDirectoryHandle("holi-zip", { create: true })).getDirectoryHandle(page, { create: true });
     handle = await folder.getFileHandle(crypto.randomUUID(), { create: true });
-    disk = await handle.createSyncAccessHandle();
+    disk = await (handle as unknown as { createSyncAccessHandle(): Promise<SyncHandle> }).createSyncAccessHandle();
   } catch (error) {
     // Private windows may have no disk.
     console.error(error);
@@ -84,7 +95,7 @@ async function reelFor(size: number | null, page: string): Promise<Reel> {
   return {
     write(data, at) {
       for (let done = 0; done < data.length; ) {
-        const wrote = disk.write(data.subarray(done) as Uint8Array<ArrayBuffer>, { at: at + done });
+        const wrote = disk.write(data.subarray(done), { at: at + done });
         if (!wrote) throw new DOMException("Full", "QuotaExceededError");
         done += wrote;
       }
@@ -97,32 +108,10 @@ async function reelFor(size: number | null, page: string): Promise<Reel> {
     async done() {
       disk.flush();
       disk.close();
-      const file = await handle.getFile();
-      return (place, length) => file.slice(place, place + length);
+      return handle.getFile();
     },
   };
 }
-const TYPES: Record<string, string> = {
-  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", avif: "image/avif", svg: "image/svg+xml", bmp: "image/bmp", heic: "image/heic",
-  mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm", mkv: "video/x-matroska",
-  mp3: "audio/mpeg", m4a: "audio/mp4", ogg: "audio/ogg", opus: "audio/ogg", wav: "audio/wav", flac: "audio/flac", aac: "audio/aac",
-  pdf: "application/pdf", zip: "application/zip", txt: "text/plain", csv: "text/csv",
-};
-/** A file made of the pieces it has on the tape. */
-function cut({ size, date, pieces }: Made, path: string, slice: (place: number, length: number) => Blob): File {
-  const parts: BlobPart[] = [];
-  let at = 0;
-  const blank = (to: number) => to > at && parts.push(new Uint8Array(to - at));
-  for (const piece of pieces) {
-    blank(piece.at);
-    parts.push(slice(piece.place, piece.length));
-    at = piece.at + piece.length;
-  }
-  blank(size);
-  const name = path.slice(path.lastIndexOf("/") + 1);
-  return new File(parts, name, { lastModified: date, type: TYPES[name.slice(name.lastIndexOf(".") + 1).toLowerCase()] ?? "" });
-}
-
 /* ---------- jobs ---------- */
 async function work(what: Ask, page: string, moved: (read: number, wrote: number) => void): Promise<Answer> {
   if (what.do === "pack") return pack(what, page, moved);
@@ -140,14 +129,14 @@ async function work(what: Ask, page: string, moved: (read: number, wrote: number
   const reel = await reelFor(what.size, page);
   const pick = what.paths ? ["-i@/list/pick"] : [];
   let done: Outcome;
-  let slice: (place: number, length: number) => Blob;
+  let whole: Blob;
   try {
     done = await run({
       args: ["x", ...common, "-aou", "-o/out", "-scsUTF-8", ...pick, "--", first.name],
       give, tape: reel, moved, engine, lists: { pick: (what.paths ?? []).join("\n") },
     });
   } finally {
-    slice = await reel.done();
+    whole = await reel.done();
   }
   const { code, errors, made } = done;
   const why = code ? trouble(errors, first.name) : null;
@@ -156,31 +145,46 @@ async function work(what: Ask, page: string, moved: (read: number, wrote: number
     throw new ArchiveError(why, /Missing volume : (.+)/.exec(errors.join("\n"))?.[1]);
   }
   const bad = errors.flatMap((line) => /^ERROR: [^:]+ : (.+)$/.exec(line)?.[1] ?? []).map(cleanPath);
-  return { files: made.map((file) => ({ path: file.path, file: cut(file, file.path, slice) })), bad };
+  return { whole, files: made, bad };
 }
 
-async function pack({ files, name, recipe }: Extract<Ask, { do: "pack" }>, page: string, moved: (read: number, wrote: number) => void): Promise<Extracted> {
-  const total = files.reduce((sum, { file }) => sum + file.size, 0);
+/** What each item holds. Cuts of a small whole are read once, all together. */
+async function contents(files: Item[], wholes: Blob[]): Promise<Map<string, { blob: Blob | Uint8Array<ArrayBuffer>; size: number; date: number }>> {
+  const held = await Promise.all(wholes.map(async (whole) => (whole.size < SMALL ? new Uint8Array(await whole.arrayBuffer()) : null)));
+  return new Map(files.map((item) => {
+    if ("file" in item) return [item.path, { blob: item.file, size: item.file.size, date: item.file.lastModified }];
+    const { size, date, pieces } = item.cut;
+    const bytes = held[item.whole];
+    const [piece] = pieces;
+    const simple = !!bytes && pieces.length === 1 && piece.length === size;
+    return [item.path, { blob: simple ? bytes.subarray(piece.place, piece.place + size) : cut(wholes[item.whole], item.cut, item.path), size, date }];
+  }));
+}
+async function pack({ files, wholes = [], name, recipe }: Extract<Ask, { do: "pack" }>, page: string, moved: (read: number, wrote: number) => void): Promise<Extracted> {
+  const sources = await contents(files, wholes);
+  const total = [...sources.values()].reduce((sum, { size }) => sum + size, 0);
   const plain = recipe.format === "zip" && recipe.level !== "max" && !recipe.password && !recipe.part;
   if (plain && total < ZIP_LIMIT * 0.98 && files.length < 65_000 && "CompressionStream" in self) {
     // The browser's own compressor is several times faster, and photos and videos are not even copied.
     const blob = await zipBlobs(
-      files.map(({ path, file }) => ({ name: path, blob: file, date: file.lastModified, press: recipe.level === "normal" && !isTight(path) })),
+      [...sources].map(([path, { blob, date }]) => ({ name: path, blob, date, press: recipe.level === "normal" && !isTight(path) })),
       undefined,
       (read) => moved(read, 0),
     );
-    return { files: [{ path: name, file: new File([blob], name, { type: "application/zip" }) }], bad: [] };
+    return { whole: blob, files: [{ path: name, size: blob.size, date: Date.now(), pieces: [{ at: 0, place: 0, length: blob.size }] }], bad: [] };
   }
   const reel = await reelFor(total, page);
-  const sources = new Map(files.map(({ path, file }) => [path, file]));
   let last: Outcome | undefined;
-  let slice: (place: number, length: number) => Blob;
+  let whole: Blob;
   let before = 0;
   try {
     for (const { args, paths } of passes([...sources.keys()], recipe)) {
       last = await run({
         args: ["a", "-y", "-bd", ...args, "--", `/out/${name}`, "*"],
-        give: paths.map((path) => ({ path, source: sourceOf(sources.get(path)!, sources.get(path)!.lastModified) })),
+        give: paths.map((path) => {
+          const { blob, date } = sources.get(path)!;
+          return { path, source: sourceOf(blob instanceof Blob ? blob : new Blob([blob]), date) };
+        }),
         onto: last?.made[0],
         from: last?.end,
         tape: reel, engine,
@@ -190,12 +194,12 @@ async function pack({ files, name, recipe }: Extract<Ask, { do: "pack" }>, page:
       before += paths.reduce((sum, path) => sum + sources.get(path)!.size, 0);
     }
   } finally {
-    slice = await reel.done();
+    whole = await reel.done();
   }
   const { made } = last!;
   // Everything fit in one part, so it is a whole archive.
   if (made.length === 1) made[0].path = name;
-  return { files: made.map((one) => ({ path: one.path, file: cut(one, one.path, slice) })), bad: [] };
+  return { whole, files: made, bad: [] };
 }
 
 self.onmessage = async ({ data: { at, page, what } }: MessageEvent<{ at: number; page: string; what: Ask }>) => {
@@ -211,6 +215,8 @@ self.onmessage = async ({ data: { at, page, what } }: MessageEvent<{ at: number;
   } catch (error) {
     if (error instanceof ArchiveError) return post({ at, trouble: error.trouble, missing: error.missing });
     console.error(error);
-    post({ at, trouble: error instanceof RangeError ? "memory" : "unknown" });
+    // Files that moved or changed after they were chosen; streams only say "network error".
+    const gone = error instanceof DOMException ? /^Not(Readable|Found)Error$/.test(error.name) : error instanceof TypeError && /network|load failed|input stream/i.test(error.message);
+    post({ at, trouble: error instanceof RangeError ? "memory" : gone ? "unreadable" : "unknown" });
   }
 };

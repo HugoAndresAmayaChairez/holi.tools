@@ -1,15 +1,21 @@
+import { agents } from "./agents";
 import { chat } from "./chat";
 import { enLive } from "./en-live";
 import { scan } from "./scan";
 import { tasks } from "./tasks";
+import { families } from "./families";
 import { voice } from "./voice";
+import { zip } from "./zip";
 
 /** Every text people read. The Spanish text is its own key. `{0}` marks a value. */
 export const en = {
+  ...agents,
   ...chat,
   ...scan,
   ...tasks,
+  ...families,
   ...voice,
+  ...zip,
   ...enLive,
   "Volver al inicio de Holi": "Back to the Holi home page",
   "Todavía no hay una herramienta para eso.": "There is no tool for that yet.",

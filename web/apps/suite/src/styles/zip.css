@@ -28,6 +28,7 @@
 #crumbs button:hover { background: #17151f0f; color: #17151f; }
 #crumbs button[aria-current] { color: #17151f; font-weight: 700; }
 #crumbs svg { flex: none; color: #77728a; }
+.zip .drop b { text-wrap: balance; }
 #find { width: 220px; min-height: 44px; padding: 0 14px; border: 1px solid #cfccda; border-radius: 12px; background: #fff; font-size: 16px; }
 .warn { margin: 0 16px 10px; padding: 11px 15px; border-radius: 12px; background: #ffd23f; font-size: 15px; line-height: 1.4; }
 .line { display: grid; grid-template-columns: 44px minmax(0, 1fr) 92px 116px; align-items: center; min-height: 52px; padding-right: 14px; border-radius: 12px; }
@@ -145,3 +146,4 @@ progress:indeterminate { animation: pulse 0.9s infinite alternate; }
 @media (prefers-reduced-motion: reduce) {
   .bar-row i, .card, .frame img { animation: none; }
 }
+.note.bad { color: #a5310b; font-weight: 600; }

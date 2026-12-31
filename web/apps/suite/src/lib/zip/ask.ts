@@ -1,16 +1,17 @@
+import type { Made } from "./engine";
 import type { Listing, Recipe, Trouble } from "./plan";
 
 /** What the page asks the worker for. `files` are the parts of the archive, the first one first. */
 export type Ask =
   | { do: "list"; files: File[]; password: string }
   | { do: "extract"; files: File[]; password: string; paths: string[] | null; size: number | null }
-  | { do: "pack"; files: { path: string; file: File }[]; name: string; recipe: Recipe };
-export interface Got {
-  path: string;
-  file: File;
-}
+  | { do: "pack"; files: Item[]; /** What the cuts are taken from. */ wholes?: Blob[]; name: string; recipe: Recipe };
+/** A file to pack: one the person chose, or a cut of something already extracted. */
+export type Item = { path: string } & ({ file: File } | { cut: Made; whole: number });
 export interface Extracted {
-  files: Got[];
+  /** Everything that came out, one file after another. Making a File for each would take a while with thousands. */
+  whole: Blob;
+  files: Made[];
   /** Paths of what came out damaged. */
   bad: string[];
 }
@@ -21,6 +22,26 @@ export class ArchiveError extends Error {
   constructor(readonly trouble: Trouble, readonly missing = "") {
     super(trouble);
   }
+}
+
+const TYPES: Record<string, string> = {
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", avif: "image/avif", svg: "image/svg+xml", bmp: "image/bmp", heic: "image/heic",
+  mp4: "video/mp4", m4v: "video/mp4", mov: "video/quicktime", webm: "video/webm", mkv: "video/x-matroska",
+  mp3: "audio/mpeg", m4a: "audio/mp4", ogg: "audio/ogg", opus: "audio/ogg", wav: "audio/wav", flac: "audio/flac", aac: "audio/aac",
+  pdf: "application/pdf", zip: "application/zip", txt: "text/plain", csv: "text/csv",
+};
+/** One file out of everything that came out, without copying it. */
+export function cut(whole: Blob, { size, date, pieces }: Made, name: string): File {
+  const parts: BlobPart[] = [];
+  let at = 0;
+  const blank = (to: number) => to > at && parts.push(new Uint8Array(to - at));
+  for (const piece of pieces) {
+    blank(piece.at);
+    parts.push(whole.slice(piece.place, piece.place + piece.length));
+    at = piece.at + piece.length;
+  }
+  blank(size);
+  return new File(parts, name, { lastModified: date, type: TYPES[name.slice(name.lastIndexOf(".") + 1).toLowerCase()] ?? "" });
 }
 
 /** Where big results wait in this browser's private disk, one folder for each open page. */

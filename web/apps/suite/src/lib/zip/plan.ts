@@ -25,7 +25,7 @@ export interface Listing {
   missing: string;
   damaged: boolean;
 }
-export type Trouble = "password" | "missing" | "damaged" | "unknown" | "space" | "memory";
+export type Trouble = "password" | "missing" | "damaged" | "unknown" | "space" | "memory" | "unreadable";
 
 /** Without the pieces that could lead out of the folder where it is saved. */
 export const cleanPath = (path: string): string =>
@@ -44,7 +44,7 @@ const NAMES: Record<string, string> = { zip: "ZIP", "7z": "7z", rar: "RAR", rar5
 export function parse(out: string[], errors: string[], name: string): Listing {
   const start = out.indexOf("----------");
   const facts = start < 0 ? out : out.slice(0, start);
-  const about = (key: string) => facts.findLast((line) => line.startsWith(`${key} = `))?.slice(key.length + 3) ?? "";
+  const about = (key: string) => facts.filter((line) => line.startsWith(`${key} = `)).pop()?.slice(key.length + 3) ?? "";
   const entries: Entry[] = [];
   let now: Record<string, string> = {};
   const close = () => {
@@ -52,6 +52,11 @@ export function parse(out: string[], errors: string[], name: string): Listing {
     const raw = now.Path ?? inner(name);
     const mode = now.Attributes ?? "";
     const folder = now.Folder === "+" || /^D/.test(mode);
+    if (folder && !cleanPath(raw)) {
+      // "./", the folder where a TAR was made.
+      now = {};
+      return;
+    }
     entries.push({
       id: entries.length,
       raw,
@@ -156,6 +161,8 @@ export interface Recipe {
   /** Bytes of each part, or 0. */
   part: number;
 }
+/** ZIP only takes passwords with plain letters, digits and signs; 7z takes any. */
+export const wordFits = (format: Format, word: string): boolean => format === "7z" || /^[ -~]{0,99}$/.test(word);
 /** Kinds that are already compressed: pressing them again costs time and gains nothing. */
 const TIGHT = /\.(jpe?g|webp|heic|heif|avif|gif|mp4|m4v|mov|mkv|webm|avi|wmv|mp3|m4a|aac|ogg|opus|flac|zipx?|rar|7z|t?gz|bz2|xz|zst|docx|xlsx|pptx|odt|ods|epub|apk|jar)$/i;
 export const isTight = (name: string): boolean => TIGHT.test(name);

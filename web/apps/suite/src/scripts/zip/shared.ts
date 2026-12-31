@@ -15,6 +15,7 @@ const WHY: Record<Trouble, string> = {
   damaged: t("El archivo está dañado o se descargó incompleto. Vuelve a descargarlo."),
   unknown: t("No parece un archivo comprimido, o es de un tipo que no conocemos."),
   space: t("No cabe en el espacio que tiene tu navegador. Libera espacio en el disco o saca menos archivos a la vez."),
+  unreadable: t("No pudimos leer un archivo. Tal vez se movió, cambió o no tienes permiso. Elígelo de nuevo."),
   memory: t("No alcanzó la memoria. Cierra otras pestañas o prueba en una computadora."),
 };
 export function why(error: unknown): string {

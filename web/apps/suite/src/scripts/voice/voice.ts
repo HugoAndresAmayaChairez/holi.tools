@@ -6,12 +6,14 @@ import { drawCaption, FONT, PLAIN, type Look, type Style } from "../../lib/voice
 import { at as cueAt, grow, join, newId, reshape, rewrite, SHAPES, shift, split, textOf, toSrt, toText, toVtt, type Cue, type Length } from "../../lib/voice/cues";
 import { SPOKEN, WEIGHS, type EngineId } from "../../lib/voice/engine";
 import { hasModel } from "../../lib/voice/store";
-import type { Ask, ForJob, Reply, VoiceTrouble } from "../../lib/voice/voice.worker";
-import { takeFiles } from "../files";
+import type { MediaAsk, MediaReply, VoiceTrouble } from "../../lib/voice/media.worker";
+import type { Ask, Reply } from "../../lib/voice/voice.worker";
+import { saveAll, takeFiles } from "../files";
 import { startWith } from "../start";
-import { $, bindSeg, bindToggle, el, History, line, store, toast, typing } from "../ui";
+import { $, bindSeg, bindToggle, el, History, line, store, toast, typing, type Memory } from "../ui";
 
 type Out = "video" | "txt" | "srt" | "vtt";
+/** What the screen shows of the file that is picked. */
 type Step = "start" | "ready" | "run" | "done";
 interface Prefs {
   lang: string;
@@ -24,6 +26,35 @@ interface Prefs {
 interface State {
   cues: Cue[];
   length: Length;
+  /** What heard it. Texts kept from before may not know. */
+  by?: EngineId;
+}
+/** One file of the list and everything that is known about it. */
+interface Item {
+  id: number;
+  file: File;
+  /** The same recording in a format the browser knows. */
+  media: File;
+  url: string;
+  source: Source | null;
+  /** Tells this file from another with the same name and size. */
+  mark: string;
+  step: "open" | "bad" | "ready" | "wait" | "run" | "done";
+  /** Transcribe it as soon as it opens. */
+  eager: boolean;
+  engine: EngineId;
+  lang: string;
+  state: State;
+  /** The finished text while another try is running: only a better one replaces it. */
+  before: State | null;
+  memory?: Memory<State>;
+  /** What is happening to it and how much is done. */
+  doing: string;
+  part: number;
+  /** The line over the main button, and the one where the text goes. */
+  said: string;
+  bad: boolean;
+  hint: string;
 }
 
 const KEY = "holi.voice";
@@ -37,17 +68,16 @@ const seek = $<HTMLInputElement>("#seek");
 const sum = $("#sum");
 
 const prefs: Prefs = read(store.read(KEY));
+const items: Item[] = [];
+/** The file on screen. The next three are its own, close at hand. */
+let it: Item | null = null;
 let step: Step = "start";
-let file: File | null = null;
 let source: Source | null = null;
-/** Tells this file from another with the same name and size. */
-let mark = "";
-let worker: Worker | null = null;
-let burning = false;
 let state: State = { cues: [], length: prefs.length };
+let running: Item | null = null;
+let burning: Item | null = null;
+let looking: Item | null = null;
 let here = false;
-/** The finished text while another try is running: only a better one replaces it. */
-let before: State | null = null;
 
 function read(saved: unknown): Prefs {
   const from = (saved && typeof saved === "object" ? saved : {}) as Partial<Prefs>;
@@ -72,293 +102,493 @@ const keep = () => store.write(KEY, prefs);
 
 /* ---------- work in progress ---------- */
 /** The text stays in this browser so that closing the page by accident costs nothing. */
-type Saved = { sign: string; length: Length; cues: [start: number, end: number, words: [string, number, number][]][] };
-const signOf = (one: File) => `${one.name}|${one.size}|${mark}`;
+type Saved = { sign: string; length: Length; by?: EngineId; cues: [start: number, end: number, words: [string, number, number][]][] };
+const KEPT = 12;
+const signOf = ({ file, mark }: Item) => `${file.name}|${file.size}|${mark}`;
 const round = (value: number) => Math.round(value * 1000) / 1000;
 let later = 0;
-let waiting: (() => void) | null = null;
+const waiting = new Set<Item>();
 let warned = false;
 function saveNow(): void {
   clearTimeout(later);
-  waiting?.();
-  waiting = null;
+  if (!waiting.size) return;
+  const fresh = [...waiting].map((item): Saved => ({
+    sign: signOf(item), length: item.state.length, by: item.state.by,
+    cues: item.state.cues.map((cue) => [round(cue.start), round(cue.end), cue.words.map((word) => [word.text, round(word.start), round(word.end)])]),
+  }));
+  waiting.clear();
+  const signs = new Set(fresh.map(({ sign }) => sign));
+  const others = (store.read<Saved[]>(WORK) ?? []).filter(({ sign }) => !signs.has(sign));
+  // Without room for all, the texts being worked on matter most.
+  for (let old = Math.max(0, Math.min(KEPT - fresh.length, others.length)); old >= 0; old--) if (store.write(WORK, [...fresh, ...others.slice(0, old)])) return;
+  if (!warned) toast(t("Este navegador no tiene espacio para guardar tus cambios. Descarga el texto antes de cerrar."));
+  warned = true;
 }
-function saveWork(): void {
+function saveWork(item: Item): void {
   clearTimeout(later);
-  if (!file) return;
-  const sign = signOf(file);
-  const { cues, length } = state;
-  waiting = () => {
-    const others = (store.read<Saved[]>(WORK) ?? []).filter((work) => work.sign !== sign);
-    const mine: Saved = { sign, length, cues: cues.map((cue) => [round(cue.start), round(cue.end), cue.words.map((word) => [word.text, round(word.start), round(word.end)])]) };
-    // Without room for all, the text being worked on matters most.
-    for (let old = Math.min(5, others.length); old >= 0; old--) if (store.write(WORK, [mine, ...others.slice(0, old)])) return;
-    if (!warned) toast(t("Este navegador no tiene espacio para guardar tus cambios. Descarga el texto antes de cerrar."));
-    warned = true;
-  };
+  waiting.add(item);
   later = window.setTimeout(saveNow, 500);
 }
 addEventListener("pagehide", saveNow);
 document.addEventListener("visibilitychange", () => document.hidden && saveNow());
-function oldWork(one: File): State | null {
+function oldWork(item: Item): State | null {
   try {
-    const work = (store.read<Saved[]>(WORK) ?? []).find(({ sign }) => sign === signOf(one));
+    const work = (store.read<Saved[]>(WORK) ?? []).find(({ sign }) => sign === signOf(item));
     if (!work?.cues.length) return null;
-    return { length: work.length in SHAPES ? work.length : "normal", cues: work.cues.map(([start, end, words]) => ({ id: newId(), start, end, words: words.map(([text, from, to]) => ({ text, start: from, end: to })) })) };
+    return {
+      length: work.length in SHAPES ? work.length : "normal", by: work.by,
+      cues: work.cues.map(([start, end, words]) => ({ id: newId(), start, end, words: words.map(([text, from, to]) => ({ text, start: from, end: to })) })),
+    };
   } catch {
     return null;
   }
 }
 
 /* ---------- state ---------- */
-const history = new History(state, (value) => {
+/** The text on screen is always the text of its file. */
+function hold(value: State): void {
   state = value;
+  if (it) it.state = value;
+}
+const history = new History(state, (value) => {
+  if (!it || step !== "done") return;
+  hold(value);
   draw();
-  saveWork();
+  paint();
+  saveWork(it);
 });
 function put(change: Partial<State>, key = ""): void {
   // What is still arriving is not a text to correct yet.
-  if (step !== "done") return;
-  state = { ...state, ...change };
+  if (!it || step !== "done") return;
+  hold({ ...state, ...change });
   history.put(state, key);
   draw();
-  saveWork();
+  saveWork(it);
 }
 const swapCue = (id: number, ...fresh: Cue[]) => state.cues.flatMap((cue) => (cue.id === id ? fresh : [cue]));
 
-function setStep(next: Step): void {
-  step = next;
+const stepOf = (item: Item | null): Step =>
+  !item ? "start" : item.step === "done" ? "done" : item.step === "run" || item.step === "wait" || item.eager ? "run" : "ready";
+const pending = () => items.filter((item) => item.step === "ready" || (item.step === "open" && !item.eager));
+
+/** Everything around the text. */
+function paint(): void {
+  const next = stepOf(it);
+  if (next !== step) {
+    step = next;
+    list.querySelectorAll<HTMLElement>(".say").forEach((box) => editable(box));
+  }
   app.dataset.step = next;
   $("#start").hidden = next !== "start";
   $("#watch").hidden = $("#script").hidden = next === "start";
-  $("#stop").hidden = next !== "run";
+  empty(!it || state.cues.length ? "" : it.hint);
+  sum.textContent = it?.said ?? "";
+  sum.classList.toggle("bad", !!it?.bad);
   paintMain();
-  list.querySelectorAll<HTMLElement>(".say").forEach((box) => editable(box));
+  paintAgain();
+  paintList();
 }
 const bytes = (value: number) => t("{0} MB", Math.round(value / 1e6));
 
 async function paintEngine(): Promise<void> {
   const { engine } = prefs;
-  here = await hasModel(engine === "fast" ? "whisper-base-1" : "whisper-small-1");
+  const got = await hasModel(engine === "fast" ? "whisper-base-1" : "whisper-small-1");
   if (engine !== prefs.engine) return;
+  here = got;
   const what = engine === "fast" ? t("Buena para voces claras.") : t("Se equivoca menos, pero tarda más del doble.");
   $("#engine-note").textContent = here ? `${what} ${t("Ya está descargada.")}` : `${what} ${t("La primera vez descarga {0}.", bytes(WEIGHS[engine]))}`;
 }
+/** With a text on screen, the same controls serve to try again. */
+function paintAgain(): void {
+  const again = $<HTMLButtonElement>("#again");
+  again.hidden = step !== "done";
+  const other = state.by && state.by !== prefs.engine;
+  again.textContent = other ? (prefs.engine === "fine" ? t("Transcribir otra vez con Precisa") : t("Transcribir otra vez con Rápida")) : t("Volver a transcribir");
+  again.classList.toggle("other", !!other);
+}
 const label = (text: string) => ($("span", main).textContent = text);
 function paintMain(): void {
-  const working = step === "run" || burning;
-  main.disabled = step === "start" || (step === "ready" && !source) || (step === "done" && !state.cues.length);
-  $("#stop").hidden = !working && !(step === "ready" && state.cues.length);
-  if (working) main.dataset.state = "run";
-  else {
-    delete main.dataset.state;
-    main.style.removeProperty("--done");
-    label(step !== "done" ? t("Transcribir") : out() === "video" ? t("Descargar video") : t("Descargar {0}", out().toUpperCase()));
+  const burns = !!it && burning === it;
+  const working = step === "run" || burns;
+  const many = pending().length;
+  $("#stop").hidden = !working;
+  $("#alone").hidden = step !== "ready" || it?.step === "bad" || many < 2;
+  main.disabled = step === "start" || (step === "ready" && !many) || (step === "done" && !state.cues.length);
+  if (working) {
+    main.dataset.state = "run";
+    main.style.setProperty("--done", String(it!.part));
+    label(it!.doing);
+    return;
+  }
+  delete main.dataset.state;
+  main.style.removeProperty("--done");
+  label(step !== "done" ? (many > 1 ? t("Transcribir los {0} archivos", many) : t("Transcribir")) : out() === "video" ? t("Descargar video") : t("Descargar {0}", out().toUpperCase()));
+  const ready = done().length;
+  $("#zip").hidden = step !== "done" || ready < 2 || out() === "video";
+  $("#zip").textContent = t("Descargar los {0} textos en un ZIP", ready);
+}
+function empty(text: string): void {
+  $("#empty-text").textContent = text;
+  $("#empty").hidden = !text;
+}
+const done = () => items.filter((item) => item.step === "done" && item.state.cues.length);
+function tell(item: Item, text = "", bad = false): void {
+  item.said = text;
+  item.bad = bad;
+  if (item === it) {
+    sum.textContent = text;
+    sum.classList.toggle("bad", bad);
   }
 }
-function tell(text = "", bad = false): void {
-  sum.textContent = text;
-  sum.classList.toggle("bad", bad);
+/** Progress of one file, on its row and on the button when it is on screen. */
+function progress(item: Item, doing: string, part = item.part): void {
+  item.doing = doing;
+  item.part = part;
+  if (item === it) paintMain();
+  paintRow(item);
 }
 const TROUBLE: Record<VoiceTrouble, string> = {
   open: t("No pudimos abrir ese archivo. Prueba con otro formato, como MP4 o MP3."),
   read: t("Este navegador no puede leer ese formato. Conviértelo a MP4 o MP3 e intenta de nuevo."),
   mute: t("Ese video no tiene sonido, así que no hay nada que transcribir."),
+  converter: t("No se pudo descargar el convertidor para este formato. Revisa tu conexión y vuelve a agregar el archivo."),
   model: t("No se pudo descargar la herramienta de voz. Revisa tu conexión e intenta de nuevo."),
   memory: t("No alcanzó la memoria. Cierra otras pestañas o usa la transcripción rápida."),
   codec: t("Este navegador no puede crear el video. Prueba con Chrome o Edge en una computadora."),
   write: t("Algo falló a la mitad. Intenta de nuevo."),
 };
 
-/* ---------- the engine, in its own thread ---------- */
-function start(): Worker {
-  if (!worker) {
-    worker = new Worker(new URL("../../lib/voice/voice.worker.ts", import.meta.url), { type: "module" });
-    worker.onmessage = ({ data }: MessageEvent<ForJob<Reply>>) => data.job === job && hear(data);
-    worker.onerror = (event) => {
-      event.preventDefault();
-      drop();
-      failed(/memory|allocat/i.test(event.message) ? "memory" : "write");
-    };
-  }
-  return worker;
+/* ---------- threads ---------- */
+/** A thread that answers one request at a time. Answers to anything but the last come too late to matter. */
+function thread<A extends object, R>(make: () => Worker, hear: (reply: R) => void, broke: (trouble: VoiceTrouble) => void) {
+  let worker: Worker | null = null;
+  let job = 0;
+  const drop = () => {
+    job++;
+    worker?.terminate();
+    worker = null;
+  };
+  const ask = (what: A) => {
+    if (!worker) {
+      worker = make();
+      worker.onmessage = ({ data }: MessageEvent<R & { job: number }>) => data.job === job && hear(data);
+      worker.onerror = (event) => {
+        event.preventDefault();
+        drop();
+        broke(/memory|allocat/i.test(event.message) ? "memory" : "write");
+      };
+    }
+    worker.postMessage({ ...what, job: ++job });
+  };
+  return { ask, drop };
 }
-/** Answers to anything but the last request come too late to matter. */
-let job = 0;
-function drop(): void {
-  job++;
-  worker?.terminate();
-  worker = null;
-}
-const ask = (what: Ask) => start().postMessage({ ...what, job: ++job } satisfies ForJob<Ask>);
+const media = () => new Worker(new URL("../../lib/voice/media.worker.ts", import.meta.url), { type: "module" });
 
+/* ---------- listening, one file after another ---------- */
+const ear = thread<Ask, Reply>(() => new Worker(new URL("../../lib/voice/voice.worker.ts", import.meta.url), { type: "module" }), hear, (trouble) => fell(trouble));
 let began = 0;
+let first = 0;
+function transcribe(which: Item[]): void {
+  for (const item of which) {
+    if (item.step === "open") item.eager = true;
+    else if (item.step === "ready") item.step = "wait";
+    else if (item.step === "done") {
+      if (item === it) {
+        item.memory = history.save();
+        history.reset(state);
+      }
+      item.step = "wait";
+    } else continue;
+    item.engine = prefs.engine;
+    item.lang = prefs.lang;
+    item.part = 0;
+    item.doing = item.step === "open" ? t("Abriendo…") : t("En fila…");
+    item.hint = item.step === "open" ? t("Abriendo…") : t("En fila: empieza cuando termine el anterior.");
+    tell(item);
+  }
+  nextTurn();
+  paint();
+}
+function nextTurn(): void {
+  if (running) return;
+  const item = items.find((other) => other.step === "wait");
+  if (!item) return;
+  running = item;
+  began = first = 0;
+  item.before = item.state.cues.length ? item.state : null;
+  item.state = { cues: [], length: item.before?.length ?? prefs.length, by: item.engine };
+  item.step = "run";
+  item.hint = t("El texto aparecerá aquí conforme escuchamos tu archivo.");
+  item.doing = t("Abriendo…");
+  if (item === it) show(item);
+  else paintRow(item);
+  ear.ask({ file: item.media, engine: item.engine, lang: item.lang });
+}
 function hear(reply: Reply): void {
-  if ("source" in reply) {
-    source = reply.source;
-    mark = reply.mark;
-    app.toggleAttribute("data-sound", !source.video);
-    if (source.video) $("#watch").style.setProperty("--ratio", String(source.video.width / source.video.height));
-    if (prefs.out === "video" && !source.video) paintOut();
-    const old = file && oldWork(file);
-    if (old) {
-      state = old;
-      history.reset(state);
-      setStep("done");
+  const item = running;
+  if (!item) return;
+  if ("stage" in reply) {
+    if (reply.stage === "model" && !here && !item.state.cues.length) {
+      item.hint = t("Descargamos la herramienta de voz a tu navegador. Solo pasa la primera vez.");
+      if (item === it) empty(item.hint);
+    }
+    progress(item, reply.stage === "model" && !here ? t("Descargando…") : t("Abriendo…"));
+  } else if ("bytes" in reply) progress(item, here ? t("Abriendo…") : t("Descargando {0} de {1}", Math.round(reply.bytes / 1e6), bytes(reply.total)), reply.bytes / reply.total);
+  else if ("words" in reply) {
+    if (!began) {
+      began = performance.now();
+      void paintEngine();
+    }
+    const part = Math.min(1, reply.heard / item.source!.duration);
+    item.state = { ...item.state, cues: grow(item.state.cues, reply.words, SHAPES[item.state.length]) };
+    item.hint = t("El texto aparecerá aquí conforme escuchamos tu archivo.");
+    if (item === it) {
+      state = item.state;
+      empty(state.cues.length ? "" : item.hint);
       draw();
-      toast(t("Recuperamos el texto que ya tenías"));
-    } else setStep("ready");
-  } else if ("stage" in reply) {
-    label(reply.stage === "model" ? t("Descargando…") : t("Abriendo…"));
-    if (reply.stage === "model" && !here) empty(t("Descargamos la herramienta de voz a tu navegador. Solo pasa la primera vez."));
-  } else if ("bytes" in reply) {
-    main.style.setProperty("--done", String(reply.bytes / reply.total));
-    label(here ? t("Abriendo…") : t("Descargando {0} de {1}", Math.round(reply.bytes / 1e6), bytes(reply.total)));
-  } else if ("words" in reply) {
-    if (!began) began = performance.now();
-    const part = Math.min(1, reply.heard / source!.duration);
-    main.style.setProperty("--done", String(part));
-    label(t("Transcribiendo {0}%", Math.floor(part * 100)));
-    state = { ...state, cues: grow(state.cues, reply.words, SHAPES[state.length]) };
-    draw();
-    list.scrollTop = list.scrollHeight;
-    pace(reply.heard);
-  } else if ("part" in reply) {
-    main.style.setProperty("--done", String(reply.part));
-    label(t("Creando video {0}%", Math.floor(reply.part * 100)));
-  } else if ("video" in reply) {
-    burning = false;
-    paintMain();
-    tell(t("Listo: {0}", bytes(Math.max(1e6, reply.video.size))));
-    void saveFile(`${title()}-${t("subtitulado")}.${reply.ext}`, reply.video);
-  } else if ("done" in reply) finish();
-  else failed(reply.trouble);
+      list.scrollTop = list.scrollHeight;
+    }
+    progress(item, t("Transcribiendo {0}%", Math.floor(part * 100)), part);
+    pace(item, reply.heard);
+  } else if ("done" in reply) heard();
+  else fell(reply.trouble);
 }
 /** Says how long is left once two pieces have shown the pace. */
-let first = 0;
-function pace(heard: number): void {
+function pace(item: Item, sofar: number): void {
   if (!first) {
-    first = heard;
+    first = sofar;
     return;
   }
-  const speed = (heard - first) / ((performance.now() - began) / 1000);
-  const left = (source!.duration - heard) / speed;
-  if (heard > first && left > 5) tell(left < 90 ? t("Falta menos de {0} minutos", Math.max(2, Math.ceil(left / 60))) : t("Faltan unos {0} minutos", Math.ceil(left / 60)));
+  const speed = (sofar - first) / ((performance.now() - began) / 1000);
+  const left = (item.source!.duration - sofar) / speed;
+  if (sofar > first && left > 5) tell(item, left < 90 ? t("Falta menos de {0} minutos", Math.max(2, Math.ceil(left / 60))) : t("Faltan unos {0} minutos", Math.ceil(left / 60)));
 }
-function finish(): void {
-  tell();
-  if (!state.cues.length) {
-    if (before) {
-      restore();
-      return tell(t("Esta vez no escuchamos voces, así que conservamos tu texto."), true);
-    }
-    empty(t("No escuchamos voces en este archivo. Si las hay, prueba con la transcripción precisa."));
-    return setStep("ready");
+/** The turn of a file is over, for better or worse: keeps the best text there is. */
+function heard(said = "", bad = false): void {
+  const item = running!;
+  running = null;
+  if (item.state.cues.length) {
+    item.step = "done";
+    // Undo brings back the text that this one replaces.
+    item.memory = { past: item.before ? [item.before] : [], next: [] };
+    item.before = null;
+    saveWork(item);
+  } else if (item.before) {
+    item.state = item.before;
+    item.before = null;
+    item.step = "done";
+    said ||= t("Esta vez no escuchamos voces, así que conservamos tu texto.");
+    bad = true;
+  } else {
+    item.step = "ready";
+    item.hint = said ? WAITING : t("No escuchamos voces en este archivo. Si las hay, prueba con la transcripción precisa.");
   }
-  before = null;
-  history.reset(state);
-  setStep("done");
-  draw();
-  saveWork();
-  list.scrollTop = 0;
+  tell(item, said, bad);
+  if (item === it) show(item);
+  nextTurn();
+  paint();
 }
-/** Back to the text there was before this try. */
-function restore(): void {
-  state = before!;
-  before = null;
-  history.reset(state);
-  tell();
-  setStep("done");
-  draw();
+const WAITING = t("Elige el idioma y toca Transcribir.");
+function fell(trouble: VoiceTrouble): void {
+  if (!running) return;
+  // Without the tool the others would fail as well.
+  if (trouble === "model") items.filter((item) => item.step === "wait").forEach(leave);
+  // A failed try is no reason to lose the text there was.
+  if (running.before) running.state = { ...running.state, cues: [] };
+  heard(TROUBLE[trouble], true);
 }
-function failed(trouble: VoiceTrouble): void {
-  if (burning) {
-    burning = false;
-    paintMain();
-  } else if (!source) {
-    file = null;
-    setStep("start");
-    toast(TROUBLE[trouble]);
-    return;
-  } else if (before) restore();
-  else if (state.cues.length) finish();
-  else setStep("ready");
-  tell(TROUBLE[trouble], true);
-}
-function empty(text: string): void {
-  $("#empty-text").textContent = text;
-  $("#empty").hidden = !text;
-}
-
-function transcribe(): void {
-  if (!file || !source) return;
-  began = first = 0;
-  if (state.cues.length) before = state;
-  state = { cues: [], length: before?.length ?? prefs.length };
-  history.reset(state);
-  tell();
-  empty(t("El texto aparecerá aquí conforme escuchamos tu archivo."));
-  setStep("run");
-  label(t("Abriendo…"));
-  draw();
-  ask({ kind: "listen", file, engine: prefs.engine, lang: prefs.lang, duration: source.duration });
+/** Out of the queue, as it was before asking. */
+function leave(item: Item): void {
+  item.eager = false;
+  if (item.step === "wait") item.step = item.state.cues.length ? "done" : "ready";
+  item.hint = WAITING;
+  tell(item);
+  if (item === it) show(item);
 }
 $("#stop").addEventListener("click", () => {
-  if (step === "ready") {
-    tell();
-    return setStep("done");
-  }
-  // Ending the thread is the only sure way to stop a model halfway.
-  drop();
-  if (burning) {
-    burning = false;
-    paintMain();
-    tell();
-    return;
-  }
+  if (!it) return;
+  if (burning === it) {
+    burner.drop();
+    burning = null;
+    tell(it);
+  } else if (running === it) {
+    // Ending the thread is the only sure way to stop a model halfway.
+    ear.drop();
+    const partial = !it.before && it.state.cues.length > 0;
+    // A second try that is cancelled must not cost the first text.
+    if (it.before) it.state = { ...it.state, cues: [] };
+    const old = !!it.before;
+    heard(" ");
+    tell(it);
+    if (partial) toast(t("Nos quedamos con lo que ya estaba"));
+    else if (old) toast(t("Conservamos el texto que ya tenías"));
+  } else leave(it);
   void paintEngine();
-  // A second try that is cancelled must not cost the first text.
-  if (before) restore();
-  else if (state.cues.length) {
-    finish();
-    toast(t("Nos quedamos con lo que ya estaba"));
-  } else {
-    setStep("ready");
-    tell();
-    empty(t("Elige el idioma y toca Transcribir."));
-  }
+  paint();
 });
-$("#again").addEventListener("click", () => {
-  if (burning) return;
-  setStep("ready");
-  tell(t("El texto de ahora se reemplaza al terminar."));
-  void paintEngine();
-});
+$("#again").addEventListener("click", () => it && burning !== it && transcribe([it]));
+$("#alone").addEventListener("click", () => it && transcribe([it]));
 
 /* ---------- opening ---------- */
-let url = "";
+const looker = thread<MediaAsk, MediaReply>(media, looked, (trouble) => looked({ trouble }));
 function open(files: File[]): void {
-  if (step === "run" || burning) return toast(t("Espera a que termine o toca Cancelar"));
-  saveNow();
-  before = null;
-  mark = "";
-  file = files[0];
-  if (files.length > 1) toast(t("Abrimos solo el primero"));
-  source = null;
-  URL.revokeObjectURL(url);
-  player.src = url = URL.createObjectURL(file);
-  $("#file-name").textContent = $("#only").textContent = file.name;
-  state = { cues: [], length: prefs.length };
-  history.reset(state);
-  tell();
-  empty(t("Elige el idioma y toca Transcribir."));
-  setStep("ready");
-  draw();
-  ask({ kind: "look", file });
+  const fresh: Item[] = [];
+  let known: Item | undefined;
+  for (const file of files) {
+    const same = [...items, ...fresh].find((item) => item.file.name === file.name && item.file.size === file.size && item.file.lastModified === file.lastModified);
+    if (same) {
+      known ??= same;
+      continue;
+    }
+    fresh.push({
+      id: ++count, file, media: file, url: "", source: null, mark: "", step: "open", eager: false, engine: prefs.engine, lang: prefs.lang,
+      state: { cues: [], length: prefs.length }, before: null, doing: t("Abriendo…"), part: 0, said: "", bad: false, hint: WAITING,
+    });
+  }
+  items.push(...fresh);
+  pick(fresh[0] ?? known ?? it);
+  lookNext();
 }
+let count = 0;
+function lookNext(): void {
+  if (looking) return;
+  looking = items.find((item) => item.step === "open") ?? null;
+  if (looking) looker.ask({ kind: "look", file: looking.file });
+}
+function looked(reply: MediaReply): void {
+  const item = looking;
+  if (!item) return;
+  if ("bytes" in reply) return progress(item, t("Descargando el convertidor…"), reply.bytes / reply.total);
+  if ("part" in reply) return progress(item, t("Convirtiendo {0}%", Math.floor(reply.part * 100)), reply.part);
+  if ("video" in reply) return;
+  looking = null;
+  if ("trouble" in reply) {
+    item.step = "bad";
+    item.eager = false;
+    item.hint = TROUBLE[reply.trouble];
+  } else {
+    item.source = reply.source;
+    item.mark = reply.mark;
+    item.step = "ready";
+    if (reply.media) {
+      item.media = reply.media;
+      URL.revokeObjectURL(item.url);
+      item.url = "";
+      if (reply.soundOnly) item.said = t("Este formato de video no se puede mostrar aquí. Sí puedes sacar el texto y los subtítulos SRT.");
+    }
+    const old = oldWork(item);
+    if (old) {
+      item.state = old;
+      item.step = "done";
+      if (item === it) toast(t("Recuperamos el texto que ya tenías"));
+    } else if (item.eager) {
+      item.step = "wait";
+      item.doing = t("En fila…");
+      item.hint = t("En fila: empieza cuando termine el anterior.");
+    }
+    item.eager = false;
+  }
+  if (item === it) show(item);
+  lookNext();
+  nextTurn();
+  paint();
+}
+/** Puts a file on screen. */
+function pick(item: Item | null): void {
+  if (item === it) return paint();
+  if (it?.step === "done") it.memory = history.save();
+  show(item);
+}
+function show(item: Item | null): void {
+  if (item !== it) player.pause();
+  it = item;
+  source = item?.source ?? null;
+  state = item?.state ?? { cues: [], length: prefs.length };
+  history.reset(state, item?.step === "done" ? item.memory : undefined);
+  if (item) {
+    item.url ||= URL.createObjectURL(item.media);
+    if (player.src !== item.url) player.src = item.url;
+    $("#file-name").textContent = $("#only").textContent = item.file.name;
+    app.toggleAttribute("data-sound", source ? !source.video : !item.file.type.startsWith("video"));
+    if (source?.video) $("#watch").style.setProperty("--ratio", String(source.video.width / source.video.height));
+  } else {
+    player.removeAttribute("src");
+    player.load();
+    app.removeAttribute("data-sound");
+  }
+  paintOut();
+  paint();
+  draw();
+  list.scrollTop = item?.step === "run" ? list.scrollHeight : 0;
+  wanted.dispatchEvent(new Event("input"));
+}
+function remove(gone: Item[]): void {
+  saveNow();
+  const place = it ? items.indexOf(it) : 0;
+  for (const item of gone) {
+    items.splice(items.indexOf(item), 1);
+    fileRows.get(item.id)?.remove();
+    fileRows.delete(item.id);
+    URL.revokeObjectURL(item.url);
+    if (item === looking) {
+      looker.drop();
+      looking = null;
+    }
+    if (item === burning) {
+      burner.drop();
+      burning = null;
+    }
+    if (item === running) {
+      ear.drop();
+      running = null;
+    }
+  }
+  if (it && gone.includes(it)) show(items[Math.min(place, items.length - 1)] ?? null);
+  lookNext();
+  nextTurn();
+  paint();
+}
+$("#clear").addEventListener("click", () => remove([...items]));
 addEventListener("beforeunload", (event) => {
-  if (step === "run" || burning) event.preventDefault();
+  if (running || burning) event.preventDefault();
 });
+
+/* ---------- the list of files ---------- */
+const fileRows = new Map<number, HTMLElement>();
+function paintList(): void {
+  $("#count").textContent = items.length ? String(items.length) : "";
+  for (const item of items) {
+    if (!fileRows.has(item.id)) {
+      const row = el("div", { class: "ph" },
+        el("button", { type: "button", onclick: () => pick(item) }, el("span", { class: "blank" }), el("span", {}, el("b", { title: item.file.name }, item.file.name), el("small", {}))),
+        el("button", { type: "button", class: "x", "aria-label": t("Quitar {0}", item.file.name), onclick: () => remove([item]) }, line("M6 6l12 12M18 6L6 18", 18)));
+      fileRows.set(item.id, row);
+      $("#list").append(row);
+    }
+    paintRow(item);
+  }
+}
+const SOUND = "M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4";
+const FILM = "M4 6h11v12H4zM15 10.5l5-3v9l-5-3";
+function paintRow(item: Item): void {
+  const row = fileRows.get(item.id);
+  if (!row) return;
+  row.classList.toggle("on", item === it);
+  $("button", row).setAttribute("aria-current", String(item === it));
+  const film = item.source ? !!item.source.video : item.file.type.startsWith("video");
+  const icon = $(".blank", row);
+  if (icon.dataset.film !== String(film)) {
+    icon.dataset.film = String(film);
+    icon.replaceChildren(line(film ? FILM : SOUND, 22));
+  }
+  const busy = item === burning || item.step === "run" || item.step === "wait" || (item.step === "open" && item === looking);
+  const long = item.source ? clock(item.source.duration, false) : bytes(Math.max(1e6, item.file.size));
+  const note = $("small", row);
+  note.textContent = busy ? item.doing : item.step === "bad" ? t("No se pudo abrir") : item.step === "done" ? `${long} · ${t("Listo")}` : item.step === "open" ? t("Abriendo…") : long;
+  row.classList.toggle("ok", item.step === "done" && !busy);
+  row.classList.toggle("bad", item.step === "bad");
+  row.style.setProperty("--done", String(busy && item.step !== "wait" ? item.part : 0));
+}
 
 /* ---------- the text ---------- */
 const rows = new Map<number, { row: HTMLElement; cue: Cue }>();
@@ -398,7 +628,7 @@ function makeRow(id: number): HTMLElement {
     const cue = now() as Cue | undefined;
     // A row that was just joined to the one above loses the focus on its way out.
     if (!cue) return;
-    if (!textOf(cue)) remove(id);
+    if (!textOf(cue)) omit(id);
     else box.textContent = textOf(cue);
   });
   box.addEventListener("paste", (event) => {
@@ -437,13 +667,13 @@ function makeRow(id: number): HTMLElement {
       void player.play();
     } }),
     box,
-    el("button", { type: "button", class: "x", "aria-label": t("Quitar este subtítulo"), title: t("Quitar este subtítulo"), onclick: () => remove(id) }, line("M6 6l12 12M18 6 6 18", 18)),
+    el("button", { type: "button", class: "x", "aria-label": t("Quitar este subtítulo"), title: t("Quitar este subtítulo"), onclick: () => omit(id) }, line("M6 6l12 12M18 6 6 18", 18)),
     el("div", { class: "when" }, time("start"), t("a"), time("end")),
   );
   editable(box);
   return row;
 }
-function remove(id: number): void {
+function omit(id: number): void {
   put({ cues: swapCue(id) });
 }
 function enter(id: number, caret: number): void {
@@ -470,7 +700,6 @@ function seconds(text: string): number | null {
 
 function draw(): void {
   const { cues } = state;
-  if (cues.length) empty("");
   const alive = new Set(cues.map((cue) => cue.id));
   for (const [id, { row }] of rows) if (!alive.has(id)) {
     row.remove();
@@ -611,6 +840,7 @@ lang.addEventListener("change", () => {
 bindSeg("engine", (value) => {
   prefs.engine = value as EngineId;
   keep();
+  paintAgain();
   void paintEngine();
 }).set(prefs.engine);
 void paintEngine();
@@ -661,7 +891,6 @@ function paintOut(): void {
   paintMain();
 }
 outs.forEach((button) => button.addEventListener("click", () => {
-  if (burning) return;
   prefs.out = button.value as Out;
   keep();
   paintOut();
@@ -672,25 +901,53 @@ bindToggle("times", (on) => {
 })(prefs.times);
 paintOut();
 
-const title = () => file!.name.replace(/\.[^.]+$/, "") || "holi";
+const title = (item: Item) => item.file.name.replace(/\.[^.]+$/, "") || "holi";
+const written = ({ state: { cues, length } }: Item, kind: Out) =>
+  new Blob([kind === "txt" ? toText(cues, prefs.times) : kind === "srt" ? toSrt(cues, SHAPES[length]) : toVtt(cues, SHAPES[length])], { type: kind === "vtt" ? "text/vtt" : "text/plain" });
+const burner = thread<MediaAsk, MediaReply>(media, burned, (trouble) => burned({ trouble }));
+function burned(reply: MediaReply): void {
+  const item = burning;
+  if (!item) return;
+  if ("part" in reply) return progress(item, t("Creando video {0}%", Math.floor(reply.part * 100)), reply.part);
+  if (!("video" in reply) && !("trouble" in reply)) return;
+  burning = null;
+  if ("video" in reply) {
+    tell(item, t("Listo: {0}", bytes(Math.max(1e6, reply.video.size))));
+    void saveFile(`${title(item)}-${t("subtitulado")}.${reply.ext}`, reply.video);
+  } else tell(item, TROUBLE[reply.trouble], true);
+  paint();
+}
 main.addEventListener("click", () => {
-  if (step === "ready") return transcribe();
-  if (step !== "done" || burning || !file || !source) return;
-  tell();
-  const { cues } = state;
-  const shape = SHAPES[state.length];
+  if (step === "ready") {
+    // The one on screen goes first.
+    const all = pending();
+    return transcribe(it && all.includes(it) ? [it, ...all.filter((item) => item !== it)] : all);
+  }
+  if (!it?.source || step !== "done" || burning === it) return;
+  tell(it);
   const kind = out();
   if (kind === "video") {
-    burning = true;
-    paintMain();
-    label(t("Creando video {0}%", 0));
+    if (burning) return toast(t("Espera a que termine el otro video"));
+    burning = it;
     player.pause();
-    ask({ kind: "burn", file, source, cues, style: prefs.style, shape, font: new URL(font, location.href).href });
+    burner.ask({ kind: "burn", file: it.media, source: it.source, cues: state.cues, style: prefs.style, shape: SHAPES[state.length], font: new URL(font, location.href).href });
+    progress(it, t("Creando video {0}%", 0), 0);
     return;
   }
-  const text = kind === "txt" ? toText(cues, prefs.times) : kind === "srt" ? toSrt(cues, shape) : toVtt(cues, shape);
-  void saveFile(`${title()}.${kind}`, new Blob([text], { type: kind === "vtt" ? "text/vtt" : "text/plain" }));
+  void saveFile(`${title(it)}.${kind}`, written(it, kind));
   toast(t("Descargado"));
+});
+$("#zip").addEventListener("click", () => {
+  const kind = out();
+  const names = new Set<string>();
+  const files = done().map((item) => {
+    // Two recordings may share a name.
+    let name = title(item);
+    for (let twin = 2; names.has(name); twin++) name = `${title(item)} (${twin})`;
+    names.add(name);
+    return { name: `${name}.${kind}`, blob: written(item, kind) };
+  });
+  void saveAll(files, `${t("transcripciones")}.zip`).then(() => toast(t("Descargado")));
 });
 
 // Last of all: a file or a task may be waiting from the home page.

@@ -135,6 +135,12 @@ export function typing(target: EventTarget | null): boolean {
   return target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable);
 }
 
+/** What can be undone and redone, to put away while another file is on screen. */
+export interface Memory<T> {
+  past: T[];
+  next: T[];
+}
+
 /** Undo and redo over whole snapshots; quick edits of one field count as one. */
 export class History<T> {
   private past: T[] = [];
@@ -158,13 +164,14 @@ export class History<T> {
     });
   }
   /** Start over from a value, for example when another code is opened. */
-  reset(value: T): void {
+  reset(value: T, memory?: Memory<T>): void {
     this.now = value;
-    this.past = [];
-    this.next = [];
+    this.past = [...(memory?.past ?? [])];
+    this.next = [...(memory?.next ?? [])];
     this.key = "";
     this.buttons();
   }
+  save = (): Memory<T> => ({ past: this.past, next: this.next });
   put(value: T, key = ""): void {
     const time = Date.now();
     if (!key || key !== this.key || time - this.at > 1200) {

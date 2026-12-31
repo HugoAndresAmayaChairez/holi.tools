@@ -4,8 +4,9 @@ import { bytes } from "../../lib/image/plan";
 import { leave } from "../../lib/pass";
 import { pathOf } from "../../lib/site";
 import { fileKind, tasksFor, toolOf } from "../../lib/tasks";
-import { ArchiveError } from "../../lib/zip/ask";
-import { baseName, group, isArchive, isWrap, safeName, selection, type Entry, type Listing } from "../../lib/zip/plan";
+import { ArchiveError, cut, type Item } from "../../lib/zip/ask";
+import type { Made } from "../../lib/zip/engine";
+import { baseName, group, isArchive, isWrap, safeName, selection, unique, type Entry, type Listing } from "../../lib/zip/plan";
 import { takeFiles } from "../files";
 import { glyph } from "../tasks";
 import { $, el, line, toast } from "../ui";
@@ -20,7 +21,7 @@ interface Archive {
   /** Only what has content, by its place in the list. */
   entries: Map<number, Entry>;
   /** Already taken out. */
-  got: Map<number, File>;
+  got: Map<number, { whole: Blob; made: Made }>;
   bad: Set<number>;
   /** Folder on screen: "" or "Viaje/Fotos/". */
   folder: string;
@@ -95,9 +96,9 @@ async function open(files: File[], name = files[0].name): Promise<void> {
   const [only] = listing.entries;
   if (isWrap(listing) && /\.tar$/i.test(only.path)) {
     // A ".tar.gz" is one archive inside another: nobody wants to open it twice.
-    const { files: [tar] } = await busy(t("Abriendo {0}…", name), (tell) =>
+    const { whole, files: [tar] } = await busy(t("Abriendo {0}…", name), (tell) =>
       zipper.ask({ do: "extract", files, password: done.word, paths: null, size: null }, (_, wrote) => tell(wrote, null)));
-    if (tar) return open([new File([tar.file], only.path, { lastModified: tar.file.lastModified })], name);
+    if (tar) return open([cut(whole, tar, only.path)], name);
   }
   const entries = new Map(listing.entries.filter((entry) => !entry.folder && !entry.link).map((entry) => [entry.id, entry]));
   const made: Archive = { name, files, password: done.word, listing, entries, got: new Map(), bad: new Set(), folder: "", picked: new Set(), seen: null };
@@ -149,8 +150,8 @@ function show(archive: Archive | null) {
 }
 
 /* ---------- taking things out ---------- */
-/** The files of these entries; the ones already out are not taken out again. Null when the person gives up. */
-async function take(archive: Archive, ids: number[], quiet = false): Promise<{ entry: Entry; file: File }[] | null> {
+/** Take out these entries, except the ones already out. False when the person gives up. */
+async function release(archive: Archive, ids: number[], quiet = false): Promise<boolean> {
   const missing = ids.filter((id) => !archive.got.has(id)).map((id) => archive.entries.get(id)!);
   if (missing.length) {
     const all = [...archive.entries.values()];
@@ -163,22 +164,35 @@ async function take(archive: Archive, ids: number[], quiet = false): Promise<{ e
     const title = missing.length === 1 ? t("Sacando {0}…", lastOf(missing[0].path)) : t("Sacando {0} archivos…", missing.length);
     const done = await withWord(archive.name, archive.password, !archive.password && missing.some(({ locked }) => locked), (word) =>
       quiet ? job()(word) : busy(title, (tell) => job(tell)(word)));
-    if (!done) return null;
+    if (!done) return false;
     archive.password = done.word;
-    const { files, bad } = done.result;
+    const { whole, files, bad } = done.result;
     // They come out in the order of the list, and some names change on the way.
     const inOrder = files.length === wanted.length;
-    const byPath = new Map(files.map(({ path, file }) => [path, file]));
+    const byPath = new Map(files.map((made) => [made.path, made]));
+    const broken = new Set(bad);
     wanted.forEach((entry, at) => {
-      const file = inOrder ? files[at].file : byPath.get(entry.path);
-      const name = lastOf(entry.path);
-      if (file) archive.got.set(entry.id, file.name === name ? file : new File([file], name, { type: file.type, lastModified: file.lastModified }));
-      if (!file || bad.includes(entry.path)) archive.bad.add(entry.id);
+      const made = inOrder ? files[at] : byPath.get(entry.path);
+      if (made) archive.got.set(entry.id, { whole, made });
+      if (!made || broken.has(entry.path)) archive.bad.add(entry.id);
     });
     if (archive.bad.size) drawWarn(archive);
   }
+  return true;
+}
+interface Out {
+  entry: Entry;
+  file: File;
+}
+const fileOf = (archive: Archive, id: number): File | null => {
+  const got = archive.got.get(id);
+  return got ? cut(got.whole, got.made, lastOf(archive.entries.get(id)!.path)) : null;
+};
+/** The same, as files. */
+async function take(archive: Archive, ids: number[], quiet = false): Promise<Out[] | null> {
+  if (!(await release(archive, ids, quiet))) return null;
   return ids.flatMap((id) => {
-    const file = archive.got.get(id);
+    const file = fileOf(archive, id);
     return file ? [{ entry: archive.entries.get(id)!, file }] : [];
   });
 }
@@ -262,20 +276,24 @@ async function toFolder(archive: Archive, into: FileSystemDirectoryHandle): Prom
 }
 async function toDownload(archive: Archive): Promise<void> {
   const ids = chosen(archive);
-  const files = await take(archive, ids);
-  if (!files?.length) return;
-  if (files.length === 1) return saveFile(files[0].file.name, files[0].file);
+  if (!(await release(archive, ids))) return;
+  const out = ids.filter((id) => archive.got.has(id));
+  if (out.length < 2) {
+    const [file] = out.map((id) => fileOf(archive, id)!);
+    return file && saveFile(file.name, file);
+  }
   const place = placed(archive, ids);
-  const total = files.reduce((all, { file }) => all + file.size, 0);
   const name = `${safeName(baseName(archive.name)) || t("archivos")}.zip`;
-  const { unique } = await import("../../lib/zip/plan");
-  const paths = unique(files.map(({ entry }) => place(entry.path)));
-  const { files: [zip] } = await busy(t("Armando el ZIP…"), (tell) =>
-    zipper.ask(
-      { do: "pack", name, files: files.map(({ file }, at) => ({ path: paths[at], file })), recipe: { format: "zip", level: "normal", password: "", hide: false, part: 0 } },
-      (read) => tell(read, total),
-    ));
-  await saveFile(name, zip.file);
+  const paths = unique(out.map((id) => place(archive.entries.get(id)!.path)));
+  const wholes = [...new Set(out.map((id) => archive.got.get(id)!.whole))];
+  const files = out.map((id, at): Item => {
+    const { whole, made } = archive.got.get(id)!;
+    return { path: paths[at], cut: made, whole: wholes.indexOf(whole) };
+  });
+  const total = out.reduce((all, id) => all + archive.got.get(id)!.made.size, 0);
+  const { whole, files: [zip] } = await busy(t("Armando el ZIP…"), (tell) =>
+    zipper.ask({ do: "pack", name, files, wholes, recipe: { format: "zip", level: "normal", password: "", hide: false, part: 0 } }, (read) => tell(read, total)));
+  await saveFile(name, cut(whole, zip, name));
 }
 const lonely = (archive: Archive) => chosen(archive).length === 1;
 go.addEventListener("click", () => void attempt(async () => {
@@ -557,7 +575,7 @@ function drawSeen() {
     ),
   );
   if (!kind) return;
-  const known = archive.got.get(entry.id);
+  const known = fileOf(archive, entry.id);
   if (known) return void paint(known);
   const before = archive.listing.solid ? sum([...archive.entries.values()].filter(({ id }) => id <= entry.id)) : entry.size ?? Infinity;
   if (before <= AUTO && (!entry.locked || archive.password)) {

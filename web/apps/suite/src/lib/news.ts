@@ -1,29 +1,26 @@
 import type { Lang } from "./i18n";
+import { AGENTS } from "./site";
 
 /** One entry per public release; the first one matches package.json. */
 export const NEWS: { version: string; date: string; items: Record<Lang, string[]> }[] = [
   {
-    version: "1.3.0",
-    date: "2026-12-31",
-    items: {
-      en: [
-        "New, ZIP: open RAR, ZIP, 7z, ISO and other compressed files without installing anything. Look inside, preview, and take out one file, a few or everything.",
-        "ZIP also opens files with a password or split in parts, turns a RAR or 7z into a ZIP, and passes what is inside to other Holi tools.",
-        "Put files and folders in a ZIP or 7z, with a password if you want, or split in parts of the size you choose.",
-      ],
-      es: [
-        "Nueva, ZIP: abre archivos RAR, ZIP, 7z, ISO y otros comprimidos sin instalar nada. Mira qué traen, ve una vista previa y saca un archivo, varios o todo.",
-        "ZIP también abre los que tienen contraseña o vienen en partes, convierte un RAR o 7z a ZIP y pasa lo de adentro a otras herramientas de Holi.",
-        "Junta archivos y carpetas en un ZIP o 7z, con contraseña si quieres, o divídelo en partes del tamaño que elijas.",
-      ],
-    },
-  },
-  {
     version: "1.2.0",
     date: "2026-12-31",
     items: {
-      en: ["Metadata: choose or drop a whole folder, with everything inside it, and download it clean with the same folders."],
-      es: ["Metadata: elige o suelta una carpeta entera, con todo lo que tiene dentro, y descárgala limpia con las mismas carpetas."],
+      en: [
+        "New, ZIP: open RAR, ZIP, 7z and ISO files without installing anything, even with a password or in parts. Look inside, take out what you need or turn them into a ZIP. You can also make a ZIP or 7z with a password or split in parts.",
+        "Tools are now in lists: open PDF, Image or Compress and see everything you can do there. A button takes you back to the list.",
+        "Metadata: choose or drop a whole folder, with everything inside it, and download it clean with the same folders.",
+        "Transcribe: open several files at once, add more while one is being written and switch models without losing your text. More video and audio formats open.",
+        ...(AGENTS ? ["QR: connect Holi to Claude, ChatGPT or another assistant, and ask it to create or change your editable codes and pages."] : []),
+      ],
+      es: [
+        "Nueva, ZIP: abre archivos RAR, ZIP, 7z e ISO sin instalar nada, aunque tengan contraseña o vengan en partes. Mira qué traen, saca lo que necesites o conviértelos a ZIP. También crea un ZIP o 7z con contraseña o dividido en partes.",
+        "Las herramientas ahora están en listas: abre PDF, Imagen o Comprimir y mira todo lo que puedes hacer ahí. Un botón te regresa a la lista.",
+        "Metadatos: elige o suelta una carpeta entera, con todo lo que tiene dentro, y descárgala limpia con las mismas carpetas.",
+        "Transcribir: abre varios archivos a la vez, agrega más mientras otro se escribe y cambia de modelo sin perder el texto. También abre más formatos de audio y video.",
+        ...(AGENTS ? ["QR: conecta Holi con Claude, ChatGPT u otro asistente y pídele crear o cambiar tus códigos editables y tus páginas."] : []),
+      ],
     },
   },
   {

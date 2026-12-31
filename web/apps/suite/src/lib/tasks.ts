@@ -1,4 +1,5 @@
 import type { Lang, Text } from "./i18n";
+import type { FamilyId } from "./families";
 import { isArchive } from "./zip/plan";
 import { LIVE, pathOf, type PageId } from "./site";
 import { plain, TOOLS, type Tool } from "./tools";
@@ -13,6 +14,8 @@ export type FileKind = "image" | "video" | "audio" | "pdf" | "chat" | "archive" 
 export interface Task {
   id: string;
   tool: string;
+  /** Lists it appears in, as many as someone would look in. The first is where "back" goes for those who arrive from outside. */
+  families: FamilyId[];
   name: Text;
   /** Other words people use for it, in every language and without accents. */
   words: string;
@@ -28,71 +31,71 @@ export interface Task {
 const ANY: FileKind[] = ["image", "video", "audio", "pdf", "chat", "archive", "other"];
 
 const ALL: Task[] = [
-  { id: "pdf-merge", tool: "pdf", name: "Unir varios PDF en uno", words: "juntar combinar pegar documentos merge join combine", page: "pdf", files: ["pdf"], top: true },
-  { id: "pdf-compress", tool: "pdf", name: "Comprimir un PDF", words: "bajar reducir peso tamano mb ligero tramite sat correo reduce size smaller shrink compress", page: "pdfCompress", files: ["pdf"] },
-  { id: "pdf-sign", tool: "pdf", name: "Firmar un PDF", words: "firma contrato documento rubrica fecha llenar signature sign contract fill", page: "pdfSign", files: ["pdf"], top: true },
-  { id: "pdf-photos", tool: "pdf", name: "Convertir fotos a PDF", words: "imagen imagenes jpg png heic pasar documento image picture photo convert", page: "pdfPhotos", files: ["image"] },
-  { id: "pdf-order", tool: "pdf", name: "Ordenar, girar o quitar páginas de un PDF", words: "eliminar borrar rotar mover hojas reorder rotate delete remove pages", page: "pdf", files: ["pdf"] },
-  { id: "pdf-split", tool: "pdf", name: "Dividir un PDF o sacar páginas", words: "separar cortar extraer hojas split extract separate pages", page: "pdfSplit", files: ["pdf"] },
-  { id: "pdf-lock", tool: "pdf", name: "Poner contraseña a un PDF", words: "proteger clave cifrar bloquear password protect lock encrypt", page: "pdfLock", files: ["pdf"] },
-  { id: "pdf-unlock", tool: "pdf", name: "Quitar la contraseña de un PDF", words: "desbloquear desproteger clave abrir unlock remove password", page: "pdfLock", files: ["pdf"] },
-  { id: "pdf-bank", tool: "pdf", name: "Pasar un estado de cuenta a Excel", words: "banco bbva banorte santander banamex hsbc csv movimientos gastos hoja calculo contabilidad convertir pdf bank statement spreadsheet convert", page: "pdfBank", files: ["pdf"] },
+  { id: "pdf-merge", tool: "pdf", families: ["pdf", "documents"], name: "Unir varios PDF en uno", words: "juntar combinar pegar documentos merge join combine", page: "pdf", files: ["pdf"], top: true },
+  { id: "pdf-compress", tool: "pdf", families: ["pdf", "compress"], name: "Comprimir un PDF", words: "bajar reducir peso tamano mb ligero tramite sat correo reduce size smaller shrink compress", page: "pdfCompress", files: ["pdf"] },
+  { id: "pdf-sign", tool: "pdf", families: ["pdf", "documents"], name: "Firmar un PDF", words: "firma contrato documento rubrica fecha llenar signature sign contract fill", page: "pdfSign", files: ["pdf"], top: true },
+  { id: "pdf-photos", tool: "pdf", families: ["pdf", "convert", "image"], name: "Convertir fotos a PDF", words: "imagen imagenes jpg png heic pasar documento image picture photo convert", page: "pdfPhotos", files: ["image"] },
+  { id: "pdf-order", tool: "pdf", families: ["pdf"], name: "Ordenar, girar o quitar páginas de un PDF", words: "eliminar borrar rotar mover hojas reorder rotate delete remove pages", page: "pdf", files: ["pdf"] },
+  { id: "pdf-split", tool: "pdf", families: ["pdf"], name: "Dividir un PDF o sacar páginas", words: "separar cortar extraer hojas split extract separate pages", page: "pdfSplit", files: ["pdf"] },
+  { id: "pdf-lock", tool: "pdf", families: ["pdf", "protect"], name: "Poner contraseña a un PDF", words: "proteger clave cifrar bloquear password protect lock encrypt", page: "pdfLock", files: ["pdf"] },
+  { id: "pdf-unlock", tool: "pdf", families: ["pdf"], name: "Quitar la contraseña de un PDF", words: "desbloquear desproteger clave abrir unlock remove password", page: "pdfLock", files: ["pdf"] },
+  { id: "pdf-bank", tool: "pdf", families: ["excel", "pdf", "convert", "documents"], name: "Pasar un estado de cuenta a Excel", words: "banco bbva banorte santander banamex hsbc csv movimientos gastos hoja calculo contabilidad convertir pdf bank statement spreadsheet convert", page: "pdfBank", files: ["pdf"] },
 
-  { id: "image-back", tool: "image", name: "Quitar el fondo de una foto", words: "borrar eliminar transparente recortar silueta producto imagen png background remove transparent cutout", page: "image", start: "back", files: ["image"], top: true },
-  { id: "image-light", tool: "image", name: "Comprimir fotos", words: "bajar reducir peso tamano ligero imagen imagenes kb mb reduce size smaller compress image", page: "image", start: "light", files: ["image"] },
-  { id: "image-form", tool: "image", name: "Foto de menos de 500 KB para un trámite", words: "peso maximo limite formulario correo subir imagen kb size limit form upload", page: "image", start: "mail", files: ["image"] },
-  { id: "image-jpg", tool: "image", name: "Convertir fotos HEIC de iPhone a JPG", words: "heif imagen formato apple convert format", page: "image", start: "jpg", files: ["image"] },
-  { id: "image-convert", tool: "image", name: "Convertir fotos a PNG, WebP o AVIF", words: "imagen formato pasar cambiar jpg convert format", page: "image", start: "png", files: ["image"] },
-  { id: "image-id", tool: "image", name: "Foto infantil, para pasaporte o visa", words: "credencial diploma ovalo tamano imprimir documentos carnet id passport photo print official", page: "idphoto", files: ["image"], top: true },
-  { id: "image-crop", tool: "image", name: "Recortar una foto", words: "cortar encuadrar imagen crop cut trim resize", page: "image", start: "crop", files: ["image"] },
-  { id: "image-social", tool: "image", name: "Foto a la medida de Instagram, Facebook o YouTube", words: "redes sociales historia story portada miniatura perfil post tiktok linkedin tamano cover thumbnail profile size", page: "image", start: "crop", files: ["image"] },
-  { id: "image-cover", tool: "image", name: "Tapar caras o datos en una foto", words: "censurar difuminar pixelear ocultar borrar rostro placa ine tarjeta blur censor hide face redact pixelate", page: "image", start: "cover", files: ["image"] },
-  { id: "image-mark", tool: "image", name: "Poner marca de agua a tus fotos", words: "logo firma texto proteger copia ine identificacion watermark protect", page: "image", start: "mark", files: ["image"] },
+  { id: "image-back", tool: "image", families: ["image"], name: "Quitar el fondo de una foto", words: "borrar eliminar transparente recortar silueta producto imagen png background remove transparent cutout", page: "image", start: "back", files: ["image"], top: true },
+  { id: "image-light", tool: "image", families: ["image", "compress"], name: "Comprimir fotos", words: "bajar reducir peso tamano ligero imagen imagenes kb mb reduce size smaller compress image", page: "image", start: "light", files: ["image"] },
+  { id: "image-form", tool: "image", families: ["image", "compress", "documents"], name: "Foto de menos de 500 KB para un trámite", words: "peso maximo limite formulario correo subir imagen kb size limit form upload", page: "image", start: "mail", files: ["image"] },
+  { id: "image-jpg", tool: "image", families: ["image", "convert"], name: "Convertir fotos HEIC de iPhone a JPG", words: "heif imagen formato apple convert format", page: "image", start: "jpg", files: ["image"] },
+  { id: "image-convert", tool: "image", families: ["image", "convert"], name: "Convertir fotos a PNG, WebP o AVIF", words: "imagen formato pasar cambiar jpg convert format", page: "image", start: "png", files: ["image"] },
+  { id: "image-id", tool: "image", families: ["image", "documents"], name: "Foto infantil, para pasaporte o visa", words: "credencial diploma ovalo tamano imprimir documentos carnet id passport photo print official", page: "idphoto", files: ["image"], top: true },
+  { id: "image-crop", tool: "image", families: ["image"], name: "Recortar una foto", words: "cortar encuadrar imagen crop cut trim resize", page: "image", start: "crop", files: ["image"] },
+  { id: "image-social", tool: "image", families: ["image"], name: "Foto a la medida de Instagram, Facebook o YouTube", words: "redes sociales historia story portada miniatura perfil post tiktok linkedin tamano cover thumbnail profile size", page: "image", start: "crop", files: ["image"] },
+  { id: "image-cover", tool: "image", families: ["image", "protect"], name: "Tapar caras o datos en una foto", words: "censurar difuminar pixelear ocultar borrar rostro placa ine tarjeta blur censor hide face redact pixelate", page: "image", start: "cover", files: ["image"] },
+  { id: "image-mark", tool: "image", families: ["image", "protect"], name: "Poner marca de agua a tus fotos", words: "logo firma texto proteger copia ine identificacion watermark protect", page: "image", start: "mark", files: ["image"] },
 
-  { id: "video-whatsapp", tool: "video", name: "Comprimir un video para WhatsApp", words: "enviar mandar pesado bajar reducir peso 16 mb send compress reduce size smaller", page: "video", start: "whatsapp", files: ["video"], top: true },
-  { id: "video-light", tool: "video", name: "Convertir un video a MP4 más ligero", words: "mov webm mkv comprimir reducir peso formato iphone convert compress format size", page: "video", start: "light", files: ["video"] },
-  { id: "video-mail", tool: "video", name: "Comprimir un video para enviarlo por correo", words: "email gmail adjuntar 25 mb reducir peso mail attach send compress", page: "video", start: "mail", files: ["video"] },
-  { id: "video-cut", tool: "video", name: "Recortar un video", words: "cortar partes tramo editar trim cut clip shorten", page: "video", start: "cut", files: ["video"] },
-  { id: "video-sound", tool: "video", name: "Sacar el audio de un video en MP3", words: "extraer musica sonido convertir mp4 extract music sound convert", page: "video", start: "sound", files: ["video"] },
-  { id: "audio-stems", tool: "video", name: "Separar la voz y la música de una canción", words: "karaoke instrumental pista quitar voz vocal acapella cancion sin letra stems split vocals remove voice music song", page: "video", start: "stems", files: ["audio", "video"] },
-  { id: "video-gif", tool: "video", name: "Convertir un video en GIF", words: "animacion animado meme animation animated convert", page: "video", start: "gif", files: ["video"] },
-  { id: "audio-cut", tool: "video", name: "Recortar un audio o una canción", words: "cortar musica tono ringtone nota voz mp3 trim cut music song", page: "video", start: "cut", files: ["audio"] },
-  { id: "audio-mp3", tool: "video", name: "Convertir un audio a MP3", words: "musica nota voz whatsapp opus ogg m4a wav flac pasar formato convert music voice note", page: "video", start: "sound", files: ["audio"] },
+  { id: "video-whatsapp", tool: "video", families: ["video", "compress"], name: "Comprimir un video para WhatsApp", words: "enviar mandar pesado bajar reducir peso 16 mb send compress reduce size smaller", page: "video", start: "whatsapp", files: ["video"], top: true },
+  { id: "video-light", tool: "video", families: ["video", "compress", "convert"], name: "Convertir un video a MP4 más ligero", words: "mov webm mkv comprimir reducir peso formato iphone convert compress format size", page: "video", start: "light", files: ["video"] },
+  { id: "video-mail", tool: "video", families: ["video", "compress"], name: "Comprimir un video para enviarlo por correo", words: "email gmail adjuntar 25 mb reducir peso mail attach send compress", page: "video", start: "mail", files: ["video"] },
+  { id: "video-cut", tool: "video", families: ["video"], name: "Recortar un video", words: "cortar partes tramo editar trim cut clip shorten", page: "video", start: "cut", files: ["video"] },
+  { id: "video-sound", tool: "video", families: ["video", "audio", "convert"], name: "Sacar el audio de un video en MP3", words: "extraer musica sonido convertir mp4 extract music sound convert", page: "video", start: "sound", files: ["video"] },
+  { id: "audio-stems", tool: "video", families: ["audio"], name: "Separar la voz y la música de una canción", words: "karaoke instrumental pista quitar voz vocal acapella cancion sin letra stems split vocals remove voice music song", page: "video", start: "stems", files: ["audio", "video"] },
+  { id: "video-gif", tool: "video", families: ["video", "convert"], name: "Convertir un video en GIF", words: "animacion animado meme animation animated convert", page: "video", start: "gif", files: ["video"] },
+  { id: "audio-cut", tool: "video", families: ["audio"], name: "Recortar un audio o una canción", words: "cortar musica tono ringtone nota voz mp3 trim cut music song", page: "video", start: "cut", files: ["audio"] },
+  { id: "audio-mp3", tool: "video", families: ["audio", "convert"], name: "Convertir un audio a MP3", words: "musica nota voz whatsapp opus ogg m4a wav flac pasar formato convert music voice note", page: "video", start: "sound", files: ["audio"] },
 
-  { id: "scan-pdf", tool: "scan", name: "Escanear hojas con el celular", words: "digitalizar documento papel recibo factura foto pdf sombras scanner camscanner document paper receipt phone", page: "scan", files: ["image"], top: true },
-  { id: "scan-text", tool: "scan", name: "Sacar el texto de una foto", words: "ocr copiar letras leer imagen transcribir extract copy text image read", page: "scan", files: ["image"] },
+  { id: "scan-pdf", tool: "scan", families: ["documents", "pdf", "convert"], name: "Escanear hojas con el celular", words: "digitalizar documento papel recibo factura foto pdf sombras scanner camscanner document paper receipt phone", page: "scan", files: ["image"], top: true },
+  { id: "scan-text", tool: "scan", families: ["documents", "image", "convert"], name: "Sacar el texto de una foto", words: "ocr copiar letras leer imagen transcribir extract copy text image read", page: "scan", files: ["image"] },
 
-  { id: "chat-pdf", tool: "chat", name: "Pasar un chat de WhatsApp a PDF", words: "conversacion mensajes exportar guardar imprimir respaldo zip fotos burbujas convertir conversation messages export save print backup convert", page: "chat", files: ["chat"] },
+  { id: "chat-pdf", tool: "chat", families: ["documents", "pdf", "convert"], name: "Pasar un chat de WhatsApp a PDF", words: "conversacion mensajes exportar guardar imprimir respaldo zip fotos burbujas convertir conversation messages export save print backup convert", page: "chat", files: ["chat"] },
 
-  { id: "record-screen", tool: "record", name: "Grabar la pantalla", words: "captura video tutorial computadora screen recorder capture desktop", page: "record", start: "screen", top: true },
-  { id: "record-both", tool: "record", name: "Grabar la pantalla con tu cámara", words: "video clase presentacion tutorial loom webcam screen camera lesson presentation", page: "record", start: "both" },
-  { id: "record-voice", tool: "record", name: "Grabar tu voz", words: "audio microfono nota podcast grabadora sonido voice recorder mic sound note", page: "record", start: "voice" },
-  { id: "record-camera", tool: "record", name: "Grabarte con la cámara", words: "video webcam selfie camera record yourself", page: "record", start: "camera" },
+  { id: "record-screen", tool: "record", families: ["video"], name: "Grabar la pantalla", words: "captura video tutorial computadora screen recorder capture desktop", page: "record", start: "screen", top: true },
+  { id: "record-both", tool: "record", families: ["video"], name: "Grabar la pantalla con tu cámara", words: "video clase presentacion tutorial loom webcam screen camera lesson presentation", page: "record", start: "both" },
+  { id: "record-voice", tool: "record", families: ["audio"], name: "Grabar tu voz", words: "audio microfono nota podcast grabadora sonido voice recorder mic sound note", page: "record", start: "voice" },
+  { id: "record-camera", tool: "record", families: ["video"], name: "Grabarte con la cámara", words: "video webcam selfie camera record yourself", page: "record", start: "camera" },
 
-  { id: "qr-link", tool: "qr", name: "Crear un código QR para un enlace", words: "generador pagina web sitio link url logo menu generator make website", page: "qr", start: "url", top: true },
-  { id: "qr-wifi", tool: "qr", name: "Código QR de tu wifi", words: "red internet contrasena compartir network password share guests", page: "qr", start: "wifi" },
-  { id: "qr-contact", tool: "qr", name: "Código QR con tus datos de contacto", words: "tarjeta presentacion vcard telefono agenda business card phone", page: "qr", start: "vcard" },
-  { id: "qr-whatsapp", tool: "qr", name: "Código QR que abre tu WhatsApp", words: "chat mensaje negocio message business", page: "qr", start: "whatsapp" },
-  { id: "qr-page", tool: "qr", name: "Página con tus enlaces o tu menú", words: "linktree restaurante carta bio instagram qr editable links page restaurant", page: "pages" },
-  { id: "qr-bulk", tool: "qr", name: "Muchos códigos QR y hojas de etiquetas", words: "lote masivo csv excel inventario imprimir bulk many labels print inventory", page: "bulk" },
-  { id: "qr-read", tool: "qr", name: "Leer un código QR desde una imagen", words: "escanear abrir captura decodificar scan decode screenshot", page: "read", files: ["image"] },
+  { id: "qr-link", tool: "qr", families: [], name: "Crear un código QR para un enlace", words: "generador pagina web sitio link url logo menu generator make website", page: "qr", start: "url", top: true },
+  { id: "qr-wifi", tool: "qr", families: [], name: "Código QR de tu wifi", words: "red internet contrasena compartir network password share guests", page: "qr", start: "wifi" },
+  { id: "qr-contact", tool: "qr", families: [], name: "Código QR con tus datos de contacto", words: "tarjeta presentacion vcard telefono agenda business card phone", page: "qr", start: "vcard" },
+  { id: "qr-whatsapp", tool: "qr", families: [], name: "Código QR que abre tu WhatsApp", words: "chat mensaje negocio message business", page: "qr", start: "whatsapp" },
+  { id: "qr-page", tool: "qr", families: [], name: "Página con tus enlaces o tu menú", words: "linktree restaurante carta bio instagram qr editable links page restaurant", page: "pages" },
+  { id: "qr-bulk", tool: "qr", families: ["excel"], name: "Muchos códigos QR y hojas de etiquetas", words: "lote masivo csv excel inventario imprimir bulk many labels print inventory", page: "bulk" },
+  { id: "qr-read", tool: "qr", families: [], name: "Leer un código QR desde una imagen", words: "escanear abrir captura decodificar scan decode screenshot", page: "read", files: ["image"] },
 
-  { id: "voice-text", tool: "voice", name: "Pasar un audio a texto", words: "transcribir transcripcion nota voz whatsapp entrevista clase junta reunion grabacion escribir dictado transcribe transcript speech interview meeting lecture voice note", page: "voice", start: "text", files: ["audio", "video"], top: true },
-  { id: "voice-video", tool: "voice", name: "Poner subtítulos a un video", words: "subtitular subtitulado pegar quemar letras captions subtitle reels tiktok capcut automaticos add burn", page: "voice", start: "video", files: ["video"] },
-  { id: "voice-srt", tool: "voice", name: "Crear un archivo SRT o VTT de subtítulos", words: "youtube subtitular captions subtitles file generar", page: "voice", start: "srt", files: ["video", "audio"] },
+  { id: "voice-text", tool: "voice", families: ["audio", "convert"], name: "Pasar un audio a texto", words: "transcribir transcripcion nota voz whatsapp entrevista clase junta reunion grabacion escribir dictado transcribe transcript speech interview meeting lecture voice note", page: "voice", start: "text", files: ["audio", "video"], top: true },
+  { id: "voice-video", tool: "voice", families: ["video"], name: "Poner subtítulos a un video", words: "subtitular subtitulado pegar quemar letras captions subtitle reels tiktok capcut automaticos add burn", page: "voice", start: "video", files: ["video"] },
+  { id: "voice-srt", tool: "voice", families: ["video", "audio"], name: "Crear un archivo SRT o VTT de subtítulos", words: "youtube subtitular captions subtitles file generar", page: "voice", start: "srt", files: ["video", "audio"] },
 
-  { id: "zip-open", tool: "zip", name: "Abrir un archivo RAR, ZIP o 7z", words: "descomprimir extraer sacar unzip unrar winrar 7zip iso tar gz cab abrir comprimido extract open decompress uncompress archive", page: "unzip", files: ["archive", "chat"], top: true },
-  { id: "zip-convert", tool: "zip", name: "Convertir RAR o 7z a ZIP", words: "pasar cambiar formato comprimido convert change format archive", page: "unzip", files: ["archive"] },
-  { id: "zip-make", tool: "zip", name: "Comprimir archivos o carpetas en un ZIP", words: "juntar crear carpeta 7z rar comprimir comprimido documentos varios zip compress folder files create make archive", page: "zip", files: ANY },
-  { id: "zip-lock", tool: "zip", name: "Poner contraseña a archivos o a una carpeta", words: "proteger clave cifrar bloquear zip 7z password protect lock encrypt folder files aes", page: "zip", start: "lock", files: ANY },
-  { id: "zip-split", tool: "zip", name: "Dividir un archivo grande en partes", words: "partir pedazos volumenes enviar correo limite pesado zip split parts volumes large big send mail", page: "zip", start: "split", files: ANY },
+  { id: "zip-open", tool: "zip", families: ["compress"], name: "Abrir un archivo RAR, ZIP o 7z", words: "descomprimir extraer sacar unzip unrar winrar 7zip iso tar gz cab abrir comprimido extract open decompress uncompress archive", page: "unzip", files: ["archive"] },
+  { id: "zip-convert", tool: "zip", families: ["compress", "convert"], name: "Convertir RAR o 7z a ZIP", words: "pasar cambiar formato comprimido convert change format archive", page: "unzip", files: ["archive"] },
+  { id: "zip-make", tool: "zip", families: ["compress"], name: "Comprimir archivos o carpetas en un ZIP", words: "juntar crear carpeta 7z rar comprimir comprimido documentos varios zip compress folder files create make archive", page: "zip", files: ANY },
+  { id: "zip-lock", tool: "zip", families: ["compress", "protect"], name: "Poner contraseña a archivos o a una carpeta", words: "proteger clave cifrar bloquear zip 7z password protect lock encrypt folder files aes", page: "zip", start: "lock", files: ANY },
+  { id: "zip-split", tool: "zip", families: ["compress"], name: "Dividir un archivo grande en partes", words: "partir pedazos volumenes enviar correo limite pesado zip split parts volumes large big send mail", page: "zip", start: "split", files: ANY },
 
-  { id: "drop-files", tool: "drop", name: "Pasar archivos del celular a la computadora", words: "enviar mandar transferir compartir telefono compu laptop airdrop fotos videos wetransfer send share transfer phone computer files", page: "drop", files: ANY, top: true },
-  { id: "drop-screen", tool: "drop", name: "Mostrar tu pantalla a alguien", words: "compartir ver remoto share screen show", page: "drop" },
-  { id: "drop-chat", tool: "drop", name: "Abrir una sala para chatear", words: "mensajes temporal privado texto grupo chat room private messages notes notas", page: "drop" },
+  { id: "drop-files", tool: "drop", families: [], name: "Pasar archivos del celular a la computadora", words: "enviar mandar transferir compartir telefono compu laptop airdrop fotos videos wetransfer send share transfer phone computer files", page: "drop", files: ANY, top: true },
+  { id: "drop-screen", tool: "drop", families: [], name: "Mostrar tu pantalla a alguien", words: "compartir ver remoto share screen show", page: "drop" },
+  { id: "drop-chat", tool: "drop", families: [], name: "Abrir una sala para chatear", words: "mensajes temporal privado texto grupo chat room private messages notes notas", page: "drop" },
 
-  { id: "meta-see", tool: "metadata", name: "Ver qué datos esconde un archivo", words: "metadatos exif informacion autor fecha camara carpeta folder hidden data info author date metadata", page: "metadata", files: ANY },
-  { id: "meta-place", tool: "metadata", name: "Quitar la ubicación de una foto", words: "gps lugar metadatos exif borrar limpiar privacidad carpeta folder location remove clean privacy", page: "metadata", files: ["image", "video"] },
+  { id: "meta-see", tool: "metadata", families: ["protect", "documents"], name: "Ver qué datos esconde un archivo", words: "metadatos exif informacion autor fecha camara carpeta folder hidden data info author date metadata", page: "metadata", files: ANY },
+  { id: "meta-place", tool: "metadata", families: ["protect", "image"], name: "Quitar la ubicación de una foto", words: "gps lugar metadatos exif borrar limpiar privacidad carpeta folder location remove clean privacy", page: "metadata", files: ["image", "video"] },
 ];
 export const TASKS = ALL.filter((task) => LIVE || task.page !== "pages");
 
