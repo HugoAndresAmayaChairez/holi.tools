@@ -35,10 +35,6 @@ Asistente → este servidor → `qr-links`. Lo que el asistente lee llega a la e
 2. Crear el Worker `holi-agents` con `SELF=https://mcp.holi.tools`, `SITE=https://holi.tools`, `LINKS=https://q.holi.tools`, el secreto `SEAL` (`openssl rand -hex 32`) y el dominio `mcp.holi.tools`. La dirección queda guardada en los asistentes: no debe cambiar.
 3. Compilar la web con `PUBLIC_AGENTS=https://mcp.holi.tools`. Sin ella, la web no menciona nada de esto.
 4. Conectarlo desde Claude y crear, cambiar y pausar un código.
-5. Registro oficial de MCP: `server.json` con `mcp-publisher`, que hay que ejecutar donde `registry.modelcontextprotocol.io` esté permitido, probando que el dominio es nuestro con un archivo en `holi.tools/.well-known/mcp-registry-auth` o un registro TXT.
+5. Registro oficial de MCP: está como `tools.holi/holi`. Para publicar un cambio, subir `version` en `server.json`, crear una clave Ed25519, poner su parte pública en `../suite/public/.well-known/mcp-registry-auth`, publicar la web y ejecutar `mcp-publisher login http --domain=holi.tools` y `mcp-publisher publish`. La clave privada no se guarda: otra nueva sirve igual.
 
 En el plan gratis, todos los Workers de la cuenta comparten 100,000 peticiones al día, también los códigos impresos de `q.holi.tools`. Si los asistentes traen mucho uso, hace falta Workers Paid.
-
-## Registry
-
-Published as `tools.holi/holi` in registry.modelcontextprotocol.io. To publish a change, raise `version` in `server.json`, make a new Ed25519 key, put its public half in `suite/public/.well-known/mcp-registry-auth`, publish the web, then run `mcp-publisher login http --domain=holi.tools` and `mcp-publisher publish`. The private key is not kept anywhere: a new one does the same.
