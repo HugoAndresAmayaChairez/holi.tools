@@ -52,7 +52,7 @@ export const LANDINGS: Landing[] = [
       lead: "Choose a photo and download it with a transparent, white or colored background, at its full size.",
       steps: [
         "Choose your photo. It opens in Image with Background ready.",
-        "Turn on “Remove the background”. If it misses, say whether you want to keep a person or an object.",
+        "Wait a few seconds: the background goes away on its own. If it misses, say whether you want to keep a person or an object.",
         "Fix what is left by hand with Restore and Erase, pick the new background and download.",
       ],
       more: [
