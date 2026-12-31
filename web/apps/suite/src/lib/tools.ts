@@ -1,4 +1,5 @@
 import type { Lang, Text } from "./i18n";
+import type { FamilyId } from "./families";
 import type { PageId } from "./site";
 
 export interface Tool {
@@ -9,6 +10,8 @@ export interface Tool {
   summary: Text;
   /** Absent while the tool is not part of this site yet. */
   page?: PageId;
+  /** The list that stands for this tool on the home page and the menu. */
+  family?: FamilyId;
   color: string;
   ink: string;
   /** Glyph markup for a 24 by 24 box; `currentColor` is the foreground. */
@@ -22,6 +25,7 @@ export const TOOLS: Tool[] = [
     name: "PDF",
     summary: "Une, divide, comprime, firma y protege tus PDF.",
     page: "pdf",
+    family: "pdf",
     color: "#0f7a3d",
     ink: "#ffffff",
     glyph:
@@ -32,6 +36,8 @@ export const TOOLS: Tool[] = [
     name: "Image",
     summary: "Comprime fotos, quita el fondo y haz fotos para documentos.",
     page: "image",
+    family: "image",
+    es: "Imagen",
     color: "#e8442e",
     ink: "#17151f",
     glyph:
@@ -42,6 +48,7 @@ export const TOOLS: Tool[] = [
     name: "Video",
     summary: "Comprime, recorta y convierte video y audio.",
     page: "video",
+    family: "video",
     color: "#0b63b5",
     ink: "#ffffff",
     glyph:
@@ -60,6 +67,7 @@ export const TOOLS: Tool[] = [
   {
     id: "scan",
     name: "Scan",
+    es: "Escanear",
     summary: "Convierte fotos de hojas en un PDF limpio y saca el texto.",
     page: "scan",
     color: "#c9efb4",
@@ -110,6 +118,7 @@ export const TOOLS: Tool[] = [
   {
     id: "metadata",
     name: "Metadata",
+    es: "Metadatos",
     summary: "Mira qué revela un archivo y descarga una copia limpia.",
     page: "metadata",
     color: "#ffffff",

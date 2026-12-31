@@ -32,20 +32,20 @@ export const PAGES = {
     es: { path: "/es/qr/leer/", title: "Leer un código QR desde una imagen o la cámara | Holi", description: "Suelta una captura, pega una imagen o usa la cámara para saber qué dice un código QR antes de abrirlo." },
   },
   image: {
-    en: { path: "/image/", title: "Compress photos and remove backgrounds, free | Holi", description: "Compress, crop and convert JPG, WebP, PNG and HEIC photos, remove the background, blur faces and add a watermark. Many at once, no sign-up." },
-    es: { path: "/es/image/", title: "Comprimir fotos y quitar el fondo gratis | Holi", description: "Comprime, recorta y convierte fotos JPG, WebP, PNG y HEIC, quita el fondo, tapa caras y pon marca de agua. Muchas a la vez, sin registro." },
+    en: { path: "/image/edit/", title: "Compress photos and remove backgrounds, free | Holi", description: "Compress, crop and convert JPG, WebP, PNG and HEIC photos, remove the background, blur faces and add a watermark. Many at once, no sign-up." },
+    es: { path: "/es/imagen/editar/", title: "Comprimir fotos y quitar el fondo gratis | Holi", description: "Comprime, recorta y convierte fotos JPG, WebP, PNG y HEIC, quita el fondo, tapa caras y pon marca de agua. Muchas a la vez, sin registro." },
   },
   idphoto: {
     en: { path: "/image/id-photo/", title: "Passport and ID photo maker, free print sheet | Holi", description: "Crop your photo to passport, visa or ID size, with a white background, and get a ready-to-print sheet. It is not uploaded. No sign-up." },
-    es: { path: "/es/image/documentos/", title: "Foto infantil, pasaporte y visa gratis en casa | Holi", description: "Haz tu foto infantil, credencial, pasaporte o visa con fondo blanco y a la medida, y descarga la hoja lista para imprimir. Tu foto no se sube." },
+    es: { path: "/es/imagen/documentos/", title: "Foto infantil, pasaporte y visa gratis en casa | Holi", description: "Haz tu foto infantil, credencial, pasaporte o visa con fondo blanco y a la medida, y descarga la hoja lista para imprimir. Tu foto no se sube." },
   },
   video: {
-    en: { path: "/video/", title: "Compress, trim and convert video and audio, free | Holi", description: "Make a video fit in WhatsApp or email, cut it, turn it into a GIF or save its sound as MP3. In your browser, no upload and no watermark." },
-    es: { path: "/es/video/", title: "Comprimir, recortar y convertir video y audio | Holi", description: "Haz que un video quepa en WhatsApp o en un correo, recórtalo, conviértelo en GIF o saca su audio en MP3. Gratis, sin subirlo y sin marca de agua." },
+    en: { path: "/video/edit/", title: "Compress, trim and convert video and audio, free | Holi", description: "Make a video fit in WhatsApp or email, cut it, turn it into a GIF or save its sound as MP3. In your browser, no upload and no watermark." },
+    es: { path: "/es/video/editar/", title: "Comprimir, recortar y convertir video y audio | Holi", description: "Haz que un video quepa en WhatsApp o en un correo, recórtalo, conviértelo en GIF o saca su audio en MP3. Gratis, sin subirlo y sin marca de agua." },
   },
   metadata: {
     en: { path: "/metadata/", title: "See and remove hidden data from photos and files | Holi", description: "Find the location, author and dates inside your photos, videos, PDFs and Office documents, and download clean copies." },
-    es: { path: "/es/metadata/", title: "Ver y quitar los datos ocultos de fotos y archivos | Holi", description: "Descubre la ubicación, el autor y las fechas que guardan tus fotos, videos, PDF y documentos de Office, y descarga copias limpias." },
+    es: { path: "/es/metadatos/", title: "Ver y quitar los datos ocultos de fotos y archivos | Holi", description: "Descubre la ubicación, el autor y las fechas que guardan tus fotos, videos, PDF y documentos de Office, y descarga copias limpias." },
   },
   record: {
     en: { path: "/record/", title: "Record your screen, camera and voice, free | Holi", description: "Record your screen with your camera and voice, cut out mistakes and silences, and download MP4 or MP3. No time limit, no watermark, no sign-up." },
@@ -53,7 +53,7 @@ export const PAGES = {
   },
   scan: {
     en: { path: "/scan/", title: "Scan documents to PDF with your phone or PC | Holi", description: "Turn photos of paper into a clean PDF: finds the sheet, straightens it, removes shadows and reads the text. No sign-up, no watermark." },
-    es: { path: "/es/scan/", title: "Escanear documentos a PDF gratis, sin app | Holi", description: "Convierte fotos de hojas en un PDF limpio: encuentra la hoja, la endereza, quita sombras y saca el texto. Sin registro ni marca de agua." },
+    es: { path: "/es/escanear/", title: "Escanear documentos a PDF gratis, sin app | Holi", description: "Convierte fotos de hojas en un PDF limpio: encuentra la hoja, la endereza, quita sombras y saca el texto. Sin registro ni marca de agua." },
   },
   voice: {
     en: { path: "/transcribe/", title: "Transcribe audio and add subtitles to video, free | Holi", description: "Turn interviews, classes, voice notes and videos into text. Save TXT, SRT or VTT, or put the subtitles on your video. No watermark, no upload." },
@@ -64,8 +64,8 @@ export const PAGES = {
     es: { path: "/es/drop/", title: "Pasar archivos y chatear entre equipos, gratis | Holi", description: "Abre una sala con código y contraseña para chatear y pasar fotos, videos y archivos directo de un equipo a otro. Sin registro." },
   },
   pdf: {
-    en: { path: "/pdf/", title: "Merge PDF and reorder pages, free | Holi", description: "Join PDFs and photos, drag pages into order, turn, copy or remove them. No sign-up, no watermark, and your files are not uploaded." },
-    es: { path: "/es/pdf/", title: "Unir PDF y ordenar páginas gratis | Holi", description: "Junta varios PDF y fotos, arrastra las páginas para ordenarlas, gíralas o quítalas. Sin registro, sin marca de agua y sin subir archivos." },
+    en: { path: "/pdf/merge/", title: "Merge PDF and reorder pages, free | Holi", description: "Join PDFs and photos, drag pages into order, turn, copy or remove them. No sign-up, no watermark, and your files are not uploaded." },
+    es: { path: "/es/pdf/unir/", title: "Unir PDF y ordenar páginas gratis | Holi", description: "Junta varios PDF y fotos, arrastra las páginas para ordenarlas, gíralas o quítalas. Sin registro, sin marca de agua y sin subir archivos." },
   },
   pdfPhotos: {
     en: { path: "/pdf/photos/", title: "Photos to PDF: JPG, PNG and HEIC, free | Holi", description: "Turn photos into one PDF in the order you want, on Letter, Legal or A4. JPG photos keep their quality. No sign-up and no uploads." },
@@ -122,6 +122,43 @@ export const PAGES = {
   pdfBank: {
     en: { path: "/pdf/bank-statement/", title: "Mexican bank statement PDF to Excel or CSV, free | Holi", description: "Turn BBVA, Banorte, Santander, Banamex and HSBC Mexico statements into a spreadsheet and check that the balance adds up. Nothing is uploaded." },
     es: { path: "/es/pdf/estado-de-cuenta/", title: "Estado de cuenta en PDF a Excel o CSV, gratis | Holi", description: "Pasa a Excel tus estados de cuenta de BBVA, Banorte, Santander, Banamex y HSBC, y comprueba que el saldo cuadre. Sin registro y sin subirlos." },
+  },
+  /* Families: pages that list tools. A tool has one address and can be listed in several (families.ts). */
+  pdfAll: {
+    en: { path: "/pdf/", title: "PDF tools: merge, compress, sign and more, free | Holi", description: "Merge, split, compress, sign, lock and convert PDFs in your browser. Drop a file and pick what to do. No sign-up, no watermark." },
+    es: { path: "/es/pdf/", title: "Herramientas PDF gratis: unir, comprimir y firmar | Holi", description: "Une, divide, comprime, firma, protege y convierte PDF en tu navegador. Suelta un archivo y elige qué hacer. Sin registro ni marca de agua." },
+  },
+  imageAll: {
+    en: { path: "/image/", title: "Image tools: compress, crop, remove background | Holi", description: "Compress, crop and convert photos, remove the background, cover faces, add a watermark or make an ID photo. Free, with no sign-up." },
+    es: { path: "/es/imagen/", title: "Herramientas para fotos: comprimir y quitar fondo | Holi", description: "Comprime, recorta y convierte fotos, quita el fondo, tapa caras, pon marca de agua o haz tu foto infantil. Gratis y sin registro." },
+  },
+  videoAll: {
+    en: { path: "/video/", title: "Video tools: compress, trim, GIF and subtitles | Holi", description: "Compress a video for WhatsApp, trim it, turn it into a GIF, save its sound, add subtitles or record your screen. Free, no watermark." },
+    es: { path: "/es/video/", title: "Herramientas de video: comprimir, recortar y GIF | Holi", description: "Comprime un video para WhatsApp, recórtalo, conviértelo en GIF, saca su audio, ponle subtítulos o graba tu pantalla. Sin marca de agua." },
+  },
+  audioAll: {
+    en: { path: "/audio/", title: "Audio tools: MP3, trim, transcribe, split vocals | Holi", description: "Convert audio to MP3, trim a song, split vocals from music, turn speech into text or record your voice. Free, in your browser." },
+    es: { path: "/es/audio/", title: "Herramientas de audio: MP3, recortar, transcribir | Holi", description: "Convierte audios a MP3, recorta canciones, separa la voz de la música, pasa voz a texto o graba tu voz. Gratis y en tu navegador." },
+  },
+  documentsAll: {
+    en: { path: "/documents/", title: "Document tools: scan, sign and prepare, free | Holi", description: "Scan paper with your phone, copy its text, sign, prepare ID photos and see what your documents reveal. Free, with no sign-up." },
+    es: { path: "/es/documentos/", title: "Herramientas para documentos y trámites, gratis | Holi", description: "Escanea hojas con tu celular, saca su texto, firma, prepara fotos para trámites y mira qué revelan tus documentos. Gratis y sin registro." },
+  },
+  excelAll: {
+    en: { path: "/excel/", title: "Tools that go to or from Excel, free | Holi", description: "Turn bank statements into a spreadsheet and lists into QR labels. In your browser, with no sign-up and without uploading your data." },
+    es: { path: "/es/excel/", title: "Herramientas para Excel gratis | Holi", description: "Pasa estados de cuenta a una hoja de cálculo y tus listas a etiquetas con QR. En tu navegador, sin registro y sin subir tus datos." },
+  },
+  compressAll: {
+    en: { path: "/compress/", title: "Compress PDFs, photos and videos, free | Holi", description: "Make a PDF, a photo or a video lighter for WhatsApp, email or an online form. Drop your file and pick. No sign-up, no watermark." },
+    es: { path: "/es/comprimir/", title: "Comprimir archivos gratis: PDF, fotos y videos | Holi", description: "Baja el peso de un PDF, una foto o un video para WhatsApp, correo o un trámite. Suelta tu archivo y elige. Sin registro ni marca de agua." },
+  },
+  convertAll: {
+    en: { path: "/convert/", title: "Convert files free: PDF, JPG, MP3, MP4, Excel | Holi", description: "HEIC to JPG, photos to PDF, video to MP3 or GIF, audio to text and bank statements to Excel. Free, in your browser, no sign-up." },
+    es: { path: "/es/convertir/", title: "Convertir archivos gratis: PDF, JPG, MP3, MP4 y Excel | Holi", description: "HEIC a JPG, fotos a PDF, video a MP3 o GIF, audio a texto y estados de cuenta a Excel. Gratis, en tu navegador y sin registro." },
+  },
+  protectAll: {
+    en: { path: "/protect/", title: "Protect your files: password, hidden data, watermark | Holi", description: "Lock a PDF, cover faces and data, add a watermark and remove the location from your photos before you share them. Free, no uploads." },
+    es: { path: "/es/proteger/", title: "Proteger archivos: contraseña, datos ocultos y marca | Holi", description: "Pon contraseña a un PDF, tapa caras y datos, agrega marca de agua y quita la ubicación de tus fotos antes de compartirlas. Sin subirlas." },
   },
   privacy: {
     en: { path: "/privacy/", title: "Privacy | Holi", description: "What Holi does with your files, what stays in your browser and what the server can see." },

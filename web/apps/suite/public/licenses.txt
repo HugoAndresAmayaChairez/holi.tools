@@ -44,6 +44,11 @@ Whisper base and small (Apache-2.0), by OpenAI: turn speech into text. ONNX vers
   https://huggingface.co/Xenova/whisper-base and https://huggingface.co/Xenova/whisper-small
 Transformers.js (Apache-2.0): https://github.com/huggingface/transformers.js
 ONNX Runtime Web (MIT): https://github.com/microsoft/onnxruntime
+FFmpeg (GPL-2.0-or-later), as the separate program @ffmpeg/core 0.13.0: converts recordings that
+  browsers cannot read. Served unmodified, only compressed, at /models/media/ffmpeg-1/ and used
+  only when one of those files is opened. Source and build steps:
+  https://github.com/ffmpegwasm/ffmpeg.wasm and https://ffmpeg.org/download.html
+  License: https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
 Spleeter 2stems (MIT, Copyright (c) 2019-present Deezer SA): splits voice and music. Converted to
   ONNX by the sherpa-onnx project (Apache-2.0), with weights stored in 16 bits.
   https://github.com/deezer/spleeter
