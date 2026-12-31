@@ -1,0 +1,17 @@
+.agents h3 { margin: 22px 0 4px; font-size: 17px; }
+.agents .address { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 28px 0; padding: 14px 14px 14px 20px; border-radius: 18px; background: #e7e5fb; }
+.agents .address code { flex: 1 1 240px; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+.agents pre { margin: 0 0 14px; padding: 14px 18px; border-radius: 14px; background: #f3f2f7; overflow-x: auto; font-size: 15px; }
+.agents .act { min-height: 50px; padding: 0 22px; border-radius: 14px; background: #eeedf3; font-weight: 700; transition: background-color 0.18s, transform 0.28s cubic-bezier(0.3, 1.7, 0.5, 1); }
+.agents .act:hover { background: #e2e0ea; }
+.agents .act:active { transform: scale(0.97); }
+.agents .act:disabled { opacity: 0.6; pointer-events: none; }
+.agents .address .act, .agents .act.main { background: #17151f; color: #fff; }
+.agents .address .act:hover, .agents .act.main:hover { background: #37334a; }
+.agents .answers { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
+.agents .answers .act { flex: 1 1 200px; }
+.agents .place { padding: 14px 18px; border-radius: 14px; background: #fff3c4; overflow-wrap: anywhere; }
+.agents summary { min-height: 44px; padding: 8px 0; font-weight: 700; cursor: pointer; }
+.agents .key-in { width: 100%; min-height: 50px; margin-bottom: 12px; padding: 0 16px; border: 1px solid #8b8799; border-radius: 14px; font-size: 16px; }
+.agents .status { min-height: 1.6em; margin-top: 16px; font-weight: 600; }
+.agents :focus-visible { outline: 3px solid #4b3fd0; outline-offset: 2px; }

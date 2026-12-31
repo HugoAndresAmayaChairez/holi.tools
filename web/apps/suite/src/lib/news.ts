@@ -1,4 +1,5 @@
 import type { Lang } from "./i18n";
+import { AGENTS } from "./site";
 
 /** One entry per public release; the first one matches package.json. */
 export const NEWS: { version: string; date: string; items: Record<Lang, string[]> }[] = [
@@ -6,8 +7,8 @@ export const NEWS: { version: string; date: string; items: Record<Lang, string[]
     version: "1.2.0",
     date: "2026-12-31",
     items: {
-      en: ["Metadata: choose or drop a whole folder, with everything inside it, and download it clean with the same folders."],
-      es: ["Metadata: elige o suelta una carpeta entera, con todo lo que tiene dentro, y descárgala limpia con las mismas carpetas."],
+      en: ["Metadata: choose or drop a whole folder, with everything inside it, and download it clean with the same folders.", ...(AGENTS ? ["QR: connect Holi to Claude, ChatGPT or another assistant, and ask it to create or change your editable codes and pages."] : [])],
+      es: ["Metadata: elige o suelta una carpeta entera, con todo lo que tiene dentro, y descárgala limpia con las mismas carpetas.", ...(AGENTS ? ["QR: conecta Holi con Claude, ChatGPT u otro asistente y pídele crear o cambiar tus códigos editables y tus páginas."] : [])],
     },
   },
   {

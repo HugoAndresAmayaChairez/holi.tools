@@ -4,6 +4,7 @@ El servidor de los códigos editables y las páginas de Holi QR: un Worker de Cl
 
 - `src/visit.ts` atiende el enlace corto: `/ID` redirige o muestra la página, `/ID+` dice a dónde lleva y permite reportarlo, `/ID.vcf` descarga el contacto.
 - `src/api.ts` es lo que usa el editor. No hay cuentas ni cookies: la clave viaja en `Authorization` y solo se guarda su huella SHA-256. Quien pierde la clave no puede recuperarla. La huella de una clave cambiada o unida a otra queda en `retired` y no vuelve a servir.
+- `Agents` (`src/index.ts`) es la misma API para el servidor de agentes (`../agents`). Solo se llega con un service binding de esta cuenta, y sus límites cuentan por clave.
 - `packages/qr-live` tiene lo que comparten el editor y el servidor: direcciones, claves, páginas y su HTML.
 - Las visitas son sumas por día, país y tipo de aparato. No se guardan IP ni registros de peticiones.
 - Un cambio escribe solo las columnas que trae, para no pisar otro hecho a la vez.

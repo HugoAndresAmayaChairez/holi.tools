@@ -16,7 +16,7 @@ interface Props {
 const { lang, page, ground = "#eeedf3" } = Astro.props;
 const { path, title, description } = PAGES[page][lang];
 const full = (to: string) => new URL(to, Astro.site).href;
-const isTool = !["home", "all", "privacy", "news", "codes"].includes(page);
+const isTool = !["home", "all", "privacy", "news", "codes", "agents", "connect"].includes(page);
 const facts = {
   "@context": "https://schema.org",
   "@type": page === "home" ? "WebSite" : "WebApplication",
@@ -52,6 +52,7 @@ const facts = {
     }
     {[text, display].map((href) => <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />)}
     <slot name="head" />
+    {page === "connect" && <meta name="robots" content="noindex" />}
     <meta name="description" content={description} />
     <meta name="theme-color" content={ground} />
     <link rel="canonical" href={full(path)} />

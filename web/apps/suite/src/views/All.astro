@@ -2,7 +2,7 @@
 import Doc from "../layouts/Doc.astro";
 import Glyph from "../components/Glyph.astro";
 import { say, type Lang } from "../lib/i18n";
-import { pathOf, REPORT } from "../lib/site";
+import { AGENTS, pathOf, REPORT } from "../lib/site";
 import { linkOf, TASKS } from "../lib/tasks";
 import { nameOf, TOOLS } from "../lib/tools";
 import "../styles/all.css";
@@ -29,6 +29,7 @@ const tools = TOOLS.filter((tool) => tool.page);
         </section>
       ))
     }
+    {AGENTS && <p><a href={pathOf("agents", lang)}>{t("Usar Holi desde Claude, ChatGPT u otro asistente")}</a></p>}
     <p><a href={REPORT}>{t("Proponer una herramienta")}</a></p>
   </div>
 </Doc>
