@@ -1,7 +1,7 @@
-import { count, t } from "../lib/i18n";
+import { count, LANG, t } from "../lib/i18n";
 import type { FamilyId } from "../lib/families";
 import { sweepOld } from "../lib/pass";
-import { fileKind, type FileKind } from "../lib/tasks";
+import { fileKind, linkOf, TASKS, type FileKind } from "../lib/tasks";
 import { carry, comeFrom } from "./tasks";
 import { $ } from "./ui";
 
@@ -10,11 +10,11 @@ const links = [...document.querySelectorAll<HTMLAnchorElement>("#family-tasks a"
 const note = $("#found-count");
 let files: File[] = [];
 
+comeFrom(page.dataset.id as FamilyId);
 // Old addresses like /video/#gif now arrive here: they go on to the tool.
 const asked = location.hash.slice(1);
-const old = asked && links.find((link) => link.hash.slice(1) === asked);
-if (old) location.replace(old.href);
-comeFrom(page.dataset.id as FamilyId);
+const old = asked && TASKS.find((task) => task.start === asked && task.tool === page.dataset.id);
+if (old) location.replace(linkOf(old, LANG));
 addEventListener("pageshow", () => comeFrom(page.dataset.id as FamilyId));
 
 function draw() {

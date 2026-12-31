@@ -2,8 +2,9 @@
 import Doc from "../layouts/Doc.astro";
 import Glyph from "../components/Glyph.astro";
 import { say, type Lang } from "../lib/i18n";
-import { pathOf, REPORT } from "../lib/site";
-import { linkOf, TASKS } from "../lib/tasks";
+import { AGENTS, pathOf, REPORT } from "../lib/site";
+import { TASKS } from "../lib/tasks";
+import { hrefOf } from "../lib/landings";
 import { shelf } from "../lib/families";
 import "../styles/all.css";
 
@@ -24,11 +25,12 @@ const lists = shelf(lang, t);
         <section>
           <h2><a href={list.href}><Glyph tool={list.look} size={44} />{list.name}</a></h2>
           <ul>
-            {list.tasks.map((task) => <li><a href={linkOf(task, lang)}>{t(task.name)}</a></li>)}
+            {list.tasks.map((task) => <li><a href={hrefOf(task, lang)}>{t(task.name)}</a></li>)}
           </ul>
         </section>
       ))
     }
+    {AGENTS && <p><a href={pathOf("agents", lang)}>{t("Usar Holi desde Claude, ChatGPT u otro asistente")}</a></p>}
     <p><a href={REPORT}>{t("Proponer una herramienta")}</a></p>
   </div>
 </Doc>

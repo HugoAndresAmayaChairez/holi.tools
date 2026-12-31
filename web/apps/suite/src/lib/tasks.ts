@@ -114,6 +114,21 @@ export function tasksFor(kinds: FileKind[]): Task[] {
   return fits.sort((a, b) => rank(a) - rank(b));
 }
 
+/** What usually comes after downloading each kind of file, in order. */
+const AFTER: Partial<Record<FileKind, string[]>> = {
+  image: ["pdf-photos", "image-back", "image-light", "image-cover"],
+  pdf: ["pdf-sign", "pdf-compress", "pdf-merge", "pdf-lock"],
+  video: ["video-whatsapp", "voice-video", "video-gif", "video-cut"],
+  audio: ["voice-text", "audio-cut", "audio-stems"],
+};
+/** Next steps in other tools for files that just left `tool`. Codes are finished when they are downloaded. */
+export function tasksAfter(kinds: FileKind[], tool: string): Task[] {
+  if (tool === "qr" || !kinds.length || kinds.some((kind) => kind !== kinds[0])) return [];
+  const ids = AFTER[kinds[0]];
+  if (!ids) return [];
+  return [...ids, "drop-files"].map((id) => TASKS.find((task) => task.id === id)!).filter((task) => task.tool !== tool).slice(0, 4);
+}
+
 /** Words that say nothing about what someone needs. */
 const EMPTY = new Set("a al con como de del el en la las lo los mi mis o para por que quiero necesito puedo se su sus tu tus un una unos unas y the an and for from how i in into my of on or to want need with".split(" "));
 const split = (text: string) => plain(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);

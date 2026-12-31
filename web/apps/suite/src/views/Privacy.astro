@@ -1,7 +1,7 @@
 ---
 import Doc from "../layouts/Doc.astro";
 import type { Lang } from "../lib/i18n";
-import { DROP_TURN, LIVE, REPORT } from "../lib/site";
+import { AGENTS, DROP_TURN, LIVE, REPORT } from "../lib/site";
 
 interface Props {
   lang: Lang;
@@ -26,6 +26,9 @@ const copy = {
             ["When someone opens an editable code", "We add one to a total by day, country and type of device. We do not store the IP address or anything that identifies the visit. To avoid fraud, we ask Cloudflare’s security service whether the domain you link to is dangerous. If someone reports a code, we keep what they write."],
             ["Deleting them", "If you delete an editable code or a page, we erase its content and its totals. We only keep the short address, so it is never given to someone else, and any reports it received. Cloudflare may hold a backup for up to 30 days."],
           ]
+        : []),
+      ...(AGENTS
+        ? [["If you connect an assistant", "Only if you allow it, an assistant like Claude or ChatGPT can see your editable codes, pages and visit totals, and create or change them. What it reads reaches the company that makes it, under its own privacy terms. Our server passes along what it asks for and does not keep the conversation. The assistant holds a sealed permission, not your key. To take it back, disconnect Holi in the assistant or change your key in My codes."]]
         : []),
       ["Rooms in Holi Drop", "Chat, files, notes and shared screens go from one device to another, encrypted. A Cloudflare server introduces the devices: it sees the room code, their IP addresses and the time, but not the password, names or content. " +
         (DROP_TURN
@@ -56,6 +59,9 @@ const copy = {
             ["Cuando alguien abre un código editable", "Sumamos uno a un total por día, país y tipo de equipo. No guardamos la dirección IP ni nada que identifique la visita. Para evitar fraudes, preguntamos al servicio de seguridad de Cloudflare si el dominio que enlazas es peligroso. Si alguien reporta un código, guardamos lo que escriba."],
             ["Eliminarlos", "Si eliminas un código editable o una página, borramos su contenido y sus totales. Solo conservamos la dirección corta, para no dársela nunca a alguien más, y los reportes que haya recibido. Cloudflare puede tener un respaldo hasta por 30 días."],
           ]
+        : []),
+      ...(AGENTS
+        ? [["Si conectas un asistente", "Solo si lo permites, un asistente como Claude o ChatGPT puede ver tus códigos editables, tus páginas y sus totales de visitas, y crearlos o cambiarlos. Lo que lee llega a la empresa que lo hace, con sus propias reglas de privacidad. Nuestro servidor pasa lo que pide y no guarda la conversación. El asistente recibe un permiso sellado, no tu clave. Para quitárselo, desconecta Holi en el asistente o cambia tu clave en Mis códigos."]]
         : []),
       ["Salas de Holi Drop", "El chat, los archivos, las notas y las pantallas compartidas van de un equipo a otro, cifrados. Un servidor de Cloudflare presenta a los equipos: ve el código de la sala, sus direcciones IP y la hora, pero no la contraseña, los nombres ni el contenido. " +
         (DROP_TURN

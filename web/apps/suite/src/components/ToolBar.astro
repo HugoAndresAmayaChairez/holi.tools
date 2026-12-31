@@ -18,7 +18,7 @@ const home = familyOf(page);
 const tabs = tool === "qr" ? QR_TABS : tool === "pdf" ? PDF_TABS : tool === "image" ? IMAGE_TABS : [];
 ---
 
-<header class="bar">
+<header class="bar" data-tool={tool}>
   <a href={pathOf("home", lang)} class="press logo" aria-label={t("Volver al inicio de Holi")}>holi</a>
   {home && (
     <a href={pathOf(home.page, lang)} class="press back" id="back" data-page={page} aria-label={t("Volver a {0}", t(home.name))}>
@@ -44,6 +44,7 @@ const tabs = tool === "qr" ? QR_TABS : tool === "pdf" ? PDF_TABS : tool === "ima
       <p class="note" id="tools-none" hidden>{t("Todavía no hay una herramienta para eso.")}</p>
       <div class="more">
         {LANGS.filter((item) => item.id !== lang).map((item) => <a href={pathOf(page, item.id)} lang={item.id} hreflang={item.id} data-lang={item.id}>{item.name}</a>)}
+        <a href={pathOf("guides", lang)}>{t("Guías")}</a>
         <a href={pathOf("privacy", lang)}>{t("Privacidad")}</a>
         <a href={pathOf("news", lang)}>{t("Novedades")}</a>
         <a href={REPORT} target="_blank" rel="noopener">{t("Reportar un problema")}</a>

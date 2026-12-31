@@ -1,0 +1,42 @@
+---
+import Icon from "./Icon.astro";
+import { say, type Lang } from "../lib/i18n";
+import { linkOf, toolOf, type FileKind, type Task } from "../lib/tasks";
+
+/** Starts a task: takes its files to the tool, or just opens it when it needs none. */
+interface Props {
+  lang: Lang;
+  task: Task;
+}
+const { lang, task } = Astro.props;
+const t = say(lang);
+const tool = toolOf(task);
+const ACCEPT: Partial<Record<FileKind, string>> = {
+  image: "image/*,.heic,.heif",
+  video: "video/*,.mkv,.mov",
+  audio: "audio/*,.m4a,.opus,.flac",
+  pdf: "application/pdf,.pdf",
+  chat: ".zip,.txt",
+};
+const kinds = task.files?.map((kind) => ACCEPT[kind]);
+const accept = kinds?.every(Boolean) ? kinds.join() : undefined;
+---
+
+<div class="give" id="give" data-to={linkOf(task, lang)} data-kinds={task.files?.join()} style={`--tool:${tool.color === "#ffffff" ? "#ffd23f" : tool.color};--ink:${tool.color === "#ffffff" ? "#17151f" : tool.ink}`}>
+  {
+    task.files ? (
+      <label class="take">
+        <Icon d="M12 16V5M7 10l5-5 5 5M5 19h14" size={34} />
+        <span><b>{t("Elegir archivo")}</b><small>{t("o suéltalo aquí")}</small></span>
+        <input type="file" id="give-files" multiple accept={accept} aria-label={`${t("Elegir archivo")}: ${t(task.name)}`} />
+      </label>
+    ) : (
+      <a class="take" href={linkOf(task, lang)}><span><b>{t("Empezar")}</b><small>{t(task.name)}</small></span><Icon d="M5 12h14M13 6l6 6-6 6" size={34} /></a>
+    )
+  }
+  {task.files && task.tool !== "drop" && <p>{t("Tu archivo no se sube: todo pasa en tu equipo.")}</p>}
+  <p class="wrong" id="give-wrong" role="status"></p>
+</div>
+<script>
+  import "../scripts/give";
+</script>

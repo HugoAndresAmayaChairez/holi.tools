@@ -1,6 +1,8 @@
+import { agents } from "./agents";
 import { chat } from "./chat";
 import { compare } from "./compare";
 import { enLive } from "./en-live";
+import { learn } from "./learn";
 import { scan } from "./scan";
 import { tasks } from "./tasks";
 import { families } from "./families";
@@ -8,9 +10,11 @@ import { voice } from "./voice";
 
 /** Every text people read. The Spanish text is its own key. `{0}` marks a value. */
 export const en = {
+  ...agents,
   ...chat,
   ...compare,
   ...scan,
+  ...learn,
   ...tasks,
   ...families,
   ...voice,

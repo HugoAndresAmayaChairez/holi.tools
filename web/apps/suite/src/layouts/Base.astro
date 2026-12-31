@@ -2,34 +2,52 @@
 import "@fontsource-variable/onest/wght.css";
 import "@fontsource-variable/unbounded/wght.css";
 import type { Lang } from "../lib/i18n";
-import { LANGS, PAGES, pathOf, type PageId } from "../lib/site";
+import { LANGS, PAGES, pathOf, type Meta, type PageId } from "../lib/site";
 import text from "@fontsource-variable/onest/files/onest-latin-wght-normal.woff2?url";
 import display from "@fontsource-variable/unbounded/files/unbounded-latin-wght-normal.woff2?url";
 import "../styles/base.css";
 
 interface Props {
   lang: Lang;
-  page: PageId;
+  /** An entry of `PAGES`, or the details of a page that is not in that list. */
+  page: PageId | Meta;
   /** Colour behind the page and in the browser's own bar. */
   ground?: string;
 }
 const { lang, page, ground = "#eeedf3" } = Astro.props;
-const { path, title, description } = PAGES[page][lang];
+const own = typeof page === "string" ? undefined : page;
+const id = typeof page === "string" ? page : undefined;
+const { title, description } = own ?? PAGES[id!][lang];
+const paths: Meta["paths"] = own?.paths ?? Object.fromEntries(LANGS.map((item) => [item.id, pathOf(id!, item.id)]));
+const path = paths[lang]!;
+const spoken = LANGS.filter((item) => paths[item.id]);
 const full = (to: string) => new URL(to, Astro.site).href;
-const isTool = !["home", "all", "privacy", "news", "codes"].includes(page);
+const isTool = own ? !own.date : !["home", "all", "privacy", "news", "codes", "guides", "agents", "connect"].includes(id!);
 const facts = {
   "@context": "https://schema.org",
-  "@type": page === "home" ? "WebSite" : "WebApplication",
-  name: page === "home" ? "Holi" : title.split(" | ")[0],
+  "@type": own?.date ? "Article" : id === "home" ? "WebSite" : isTool ? "WebApplication" : "WebPage",
+  name: id === "home" ? "Holi" : title.split(" | ")[0],
   description,
   url: full(path),
   inLanguage: lang,
+  ...(own?.date && {
+    headline: title.split(" | ")[0],
+    datePublished: own.date,
+    dateModified: own.updated ?? own.date,
+    author: { "@type": "Organization", name: "Holi", url: full("/") },
+    image: full(`/og/${lang}.png`),
+  }),
   ...(isTool && {
     applicationCategory: "UtilitiesApplication",
     operatingSystem: "Any",
     isAccessibleForFree: true,
     offers: { "@type": "Offer", price: "0", priceCurrency: "USD" },
   }),
+};
+const trail = own?.trail && {
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  itemListElement: own.trail.map(({ name, path: to }, at) => ({ "@type": "ListItem", position: at + 1, name, item: full(to) })),
 };
 ---
 
@@ -40,7 +58,7 @@ const facts = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     {
-      page === "home" && lang === "en" && (
+      id === "home" && lang === "en" && (
         <script is:inline>
           // The first visit follows the browser's language; after that, the person's choice.
           try {
@@ -52,13 +70,14 @@ const facts = {
     }
     {[text, display].map((href) => <link rel="preload" as="font" type="font/woff2" href={href} crossorigin />)}
     <slot name="head" />
+    {page === "connect" && <meta name="robots" content="noindex" />}
     <meta name="description" content={description} />
     <meta name="theme-color" content={ground} />
     <link rel="canonical" href={full(path)} />
-    {LANGS.map(({ id }) => <link rel="alternate" hreflang={id} href={full(pathOf(page, id))} />)}
-    <link rel="alternate" hreflang="x-default" href={full(pathOf(page, "en"))} />
+    {spoken.map((item) => <link rel="alternate" hreflang={item.id} href={full(paths[item.id]!)} />)}
+    <link rel="alternate" hreflang="x-default" href={full(paths.en ?? path)} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={own?.date ? "article" : "website"} />
     <meta property="og:site_name" content="Holi" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
@@ -69,6 +88,7 @@ const facts = {
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
     <script is:inline type="application/ld+json" set:html={JSON.stringify(facts)} />
+    {trail && <script is:inline type="application/ld+json" set:html={JSON.stringify(trail)} />}
   </head>
   <body>
     <slot />
