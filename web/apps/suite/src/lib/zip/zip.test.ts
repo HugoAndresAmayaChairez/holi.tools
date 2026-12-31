@@ -45,6 +45,15 @@ async function extract(names: string[], password = "", pick?: string[]) {
 const files = (listing: ReturnType<typeof parse>) => listing.entries.filter((entry) => !entry.folder && !entry.link);
 
 describe("opening", () => {
+  it.each([0.1, 0.5, 0.99])("says that a ZIP cut at %s is damaged, not that memory ran out", async (part) => {
+    const whole = bytes("aes.zip");
+    const give = [{ path: "a.zip", source: source(whole.slice(0, whole.length * part)) }];
+    const { errors, code } = await run({ args: ["l", "-slt", "-y", "-p", "--", "a.zip"], give, tape: reel(), engine });
+    expect(code).not.toBe(0);
+    expect(trouble(errors, "a.zip", true)).toBe("damaged");
+    expect(trouble(errors, "a.zip.001", true)).toBe("missing");
+    expect(trouble(errors, "a.zip")).toBe("memory");
+  });
   it.each([
     [["rar5.rar"], "", "RAR"],
     [["solid.rar"], "", "RAR"],
