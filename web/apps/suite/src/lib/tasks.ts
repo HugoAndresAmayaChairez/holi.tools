@@ -4,7 +4,7 @@ import { LIVE, pathOf, type PageId } from "./site";
 import { plain, TOOLS, type Tool } from "./tools";
 
 /** What a file is, to offer only what can be done with it. */
-export type FileKind = "image" | "video" | "audio" | "pdf" | "chat" | "other";
+export type FileKind = "image" | "video" | "audio" | "pdf" | "chat" | "text" | "other";
 
 /**
  * One thing a person comes to do. Tools stay few and tasks can be many: a new
@@ -27,7 +27,7 @@ export interface Task {
   top?: true;
 }
 
-const ANY: FileKind[] = ["image", "video", "audio", "pdf", "chat", "other"];
+const ANY: FileKind[] = ["image", "video", "audio", "pdf", "chat", "text", "other"];
 
 const ALL: Task[] = [
   { id: "pdf-merge", tool: "pdf", families: ["pdf", "documents"], name: "Unir varios PDF en uno", words: "juntar combinar pegar documentos merge join combine", page: "pdf", files: ["pdf"], top: true },
@@ -87,6 +87,8 @@ const ALL: Task[] = [
   { id: "drop-screen", tool: "drop", families: [], name: "Mostrar tu pantalla a alguien", words: "compartir ver remoto share screen show", page: "drop" },
   { id: "drop-chat", tool: "drop", families: [], name: "Abrir una sala para chatear", words: "mensajes temporal privado texto grupo chat room private messages notes notas", page: "drop" },
 
+  { id: "compare-files", tool: "compare", families: ["documents", "pdf"], name: "Comparar dos versiones de un documento", words: "diferencias cambios contrato word docx pdf texto version cotejar revisar que cambio control compare differences changes contract versions diff redline", page: "compare", files: ["pdf", "text"] },
+
   { id: "meta-see", tool: "metadata", families: ["protect", "documents"], name: "Ver qué datos esconde un archivo", words: "metadatos exif informacion autor fecha camara carpeta folder hidden data info author date metadata", page: "metadata", files: ANY },
   { id: "meta-place", tool: "metadata", families: ["protect", "image"], name: "Quitar la ubicación de una foto", words: "gps lugar metadatos exif borrar limpiar privacidad carpeta folder location remove clean privacy", page: "metadata", files: ["image", "video"] },
 ];
@@ -101,6 +103,7 @@ export function fileKind({ name, type }: { name: string; type: string }): FileKi
   if (type.startsWith("image/") || /\.(heic|heif|avif)$/i.test(name)) return "image";
   if (type.startsWith("audio/") || /\.(mp3|m4a|opus|ogg|flac|wav)$/i.test(name)) return "audio";
   if (type.startsWith("video/") || /\.(mkv|mov|mp4|webm)$/i.test(name)) return "video";
+  if (/\.(docx|odt|txt|md)$/i.test(name)) return "text";
   return "other";
 }
 /** What can be done with all of these files at once. */

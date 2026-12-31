@@ -31,6 +31,8 @@ describe("search", () => {
     ["desbloquear pdf", "pdf-unlock"],
     ["escanear", "scan-pdf"],
     ["ocr", "scan-text"],
+    ["comparar dos contratos", "compare-files"],
+    ["que cambió en el documento", "compare-files"],
     ["grabar pantalla", "record-screen"],
     ["wifi", "qr-wifi"],
     ["etiquetas", "qr-bulk"],
@@ -54,6 +56,7 @@ describe("search", () => {
   ])("finds «%s»", (query, id) => expect(es(query)[0]).toBe(id));
   it.each([
     ["merge pdf", "pdf-merge"],
+    ["compare two word documents", "compare-files"],
     ["remove background", "image-back"],
     ["trim video", "video-cut"],
     ["transcribe interview", "voice-text"],
@@ -74,6 +77,7 @@ describe("files", () => {
     expect(fileKind({ name: "IMG_1.HEIC", type: "" })).toBe("image");
     expect(fileKind({ name: "a.pdf", type: "" })).toBe("pdf");
     expect(tasksFor([fileKind({ name: "Chat de WhatsApp con Ana.zip", type: "application/zip" })])[0].id).toBe("chat-pdf");
+    expect(tasksFor([fileKind({ name: "Contrato v1.docx", type: "" }), "pdf"])[0].id).toBe("compare-files");
     const both = tasksFor(["pdf", "image"]).map((task) => task.id);
     expect(both).toEqual(["drop-files", "meta-see"]);
     expect(tasksFor(["pdf"])[0].tool).toBe("pdf");

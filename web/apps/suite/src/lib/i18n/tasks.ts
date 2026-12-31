@@ -1,5 +1,6 @@
 /** Names of the tasks people search for. */
 export const tasks = {
+  "Comparar dos versiones de un documento": "Compare two versions of a document",
   "Unir varios PDF en uno": "Merge several PDFs into one",
   "Comprimir un PDF": "Compress a PDF",
   "Firmar un PDF": "Sign a PDF",

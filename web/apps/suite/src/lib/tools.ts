@@ -116,6 +116,17 @@ export const TOOLS: Tool[] = [
     glyph: '<path d="M20 4 3.500 10.500l6.200 2.300z M20 4l-6.500 16.500-2.500-6.400z" fill="currentColor"/>',
   },
   {
+    id: "compare",
+    family: "documents",
+    name: "Compare",
+    es: "Comparar",
+    summary: "Mira qué cambió entre dos versiones de un contrato o un texto.",
+    page: "compare",
+    color: "#5fd3c4",
+    ink: "#17151f",
+    glyph: '<path d="M5 9.300h14M5 14.700h14M15.800 4.800 8.200 19.200" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/>',
+  },
+  {
     id: "metadata",
     name: "Metadata",
     es: "Metadatos",
