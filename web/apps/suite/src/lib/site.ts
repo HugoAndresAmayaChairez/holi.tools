@@ -99,6 +99,14 @@ export const PAGES = {
     en: { path: "/pdf/bank-statement/", title: "Mexican bank statement PDF to Excel or CSV, free | Holi", description: "Turn BBVA, Banorte, Santander, Banamex and HSBC Mexico statements into a spreadsheet and check that the balance adds up. Nothing is uploaded." },
     es: { path: "/es/pdf/estado-de-cuenta/", title: "Estado de cuenta en PDF a Excel o CSV, gratis | Holi", description: "Pasa a Excel tus estados de cuenta de BBVA, Banorte, Santander, Banamex y HSBC, y comprueba que el saldo cuadre. Sin registro y sin subirlos." },
   },
+  zip: {
+    en: { path: "/compress/zip/", title: "Make a ZIP or 7z, with a password if you want | Holi", description: "Put files and folders in one ZIP or 7z, lock it with AES-256 or split it in parts. Free, in your browser, with no sign-up and no upload." },
+    es: { path: "/es/comprimir/zip/", title: "Crear un ZIP o 7z, con contraseña si quieres | Holi", description: "Junta archivos y carpetas en un ZIP o 7z, ponle contraseña AES-256 o divídelo en partes. Gratis, en tu navegador, sin registro y sin subirlos." },
+  },
+  unzip: {
+    en: { path: "/compress/open/", title: "Open RAR, ZIP and 7z files online, free | Holi", description: "See what is inside a RAR, ZIP, 7z or ISO, take out only what you need or everything. Works with passwords and parts. Nothing to install or upload." },
+    es: { path: "/es/comprimir/abrir/", title: "Abrir archivos RAR, ZIP y 7z gratis, sin instalar | Holi", description: "Mira qué trae un RAR, ZIP, 7z o ISO y saca solo lo que necesitas o todo. Abre los que tienen contraseña o partes. Sin instalar nada y sin subirlos." },
+  },
   privacy: {
     en: { path: "/privacy/", title: "Privacy | Holi", description: "What Holi does with your files, what stays in your browser and what the server can see." },
     es: { path: "/es/privacidad/", title: "Privacidad | Holi", description: "Qué hace Holi con tus archivos, qué se queda en tu navegador y qué puede ver el servidor." },
@@ -138,6 +146,10 @@ const TABS: [page: PageId, name: Text][] = [
 export const IMAGE_TABS: [page: PageId, name: Text][] = [
   ["image", "Editar fotos"],
   ["idphoto", "Para documentos"],
+];
+export const ZIP_TABS: [page: PageId, name: Text][] = [
+  ["unzip", "Abrir"],
+  ["zip", "Comprimir"],
 ];
 export const QR_TABS = TABS.filter(([page]) => PAGE_IDS.includes(page));
 /** Sections of one workspace: they switch without leaving the page, so open files stay. */

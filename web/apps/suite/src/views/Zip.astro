@@ -1,0 +1,95 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import { pathOf } from "../lib/site";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import "../styles/work.css";
+import "../styles/files.css";
+import "../styles/zip.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+---
+
+<Base lang={lang} page="zip">
+  <div class="app files zip" id="app">
+    <ToolBar lang={lang} tool="zip" page="zip" />
+    <aside class="panel left" aria-label={t("Archivos")}>
+      <div class="sec queue">
+        <h2>{t("Archivos")} <span class="v" id="count"></span></h2>
+        <div id="list"></div>
+        <div class="two three">
+          <label class="quiet">{t("Agregar")}<input type="file" multiple data-add aria-label={t("Agregar archivos")} /></label>
+          <label class="quiet" data-folder>{t("Carpeta")}<input type="file" webkitdirectory data-add aria-label={t("Agregar una carpeta")} /></label>
+          <button type="button" class="quiet" id="empty">{t("Vaciar")}</button>
+        </div>
+      </div>
+    </aside>
+    <main class="stage" aria-label={t("Resultado")}>
+      <h1 class="sr">{t("Comprimir archivos y carpetas en un ZIP o 7z")}</h1>
+      <div class="start" id="start">
+        <label class="drop">
+          <Icon d="M12 16V5M7 10l5-5 5 5M5 19h14" size={40} />
+          <b>{t("¿Qué quieres juntar?")}</b>
+          <span>{t("Suelta aquí archivos o carpetas, o tócame para elegirlos.")}</span>
+          <input type="file" multiple data-add aria-label={t("Elegir archivos")} />
+        </label>
+        <label class="quiet" data-folder><span>{t("Elegir una carpeta entera")}</span><input type="file" webkitdirectory data-add aria-label={t("Elegir una carpeta entera")} /></label>
+        <p class="note">{t("¿Ya tienes un ZIP o un RAR?")} <a href={pathOf("unzip", lang)}>{t("Ábrelo aquí")}</a></p>
+      </div>
+      <section class="sum" id="sum" aria-live="polite" hidden></section>
+      <div class="cover" id="busy" hidden>
+        <div class="card">
+          <h2 id="busy-title" role="status"></h2>
+          <progress id="busy-bar" max="1" aria-labelledby="busy-title"></progress>
+          <p class="note" id="busy-note"></p>
+          <button type="button" class="quiet" id="busy-stop">{t("Cancelar")}</button>
+        </div>
+      </div>
+    </main>
+    <aside class="panel right" aria-label={t("Cómo guardarlo")}>
+      <div class="sec">
+        <h2>{t("Formato")}</h2>
+        <Seg id="format" label={t("Formato")} value="zip" options={[["zip", "ZIP"], ["7z", "7z"]]} />
+        <p class="note" id="format-note">{t("Se abre en cualquier equipo sin instalar nada.")}</p>
+      </div>
+      <div class="sec">
+        <h2>{t("Compresión")}</h2>
+        <Seg id="level" label={t("Compresión")} value="normal" options={[["none", t("Solo juntar")], ["normal", t("Normal")], ["max", t("Máxima")]]} />
+      </div>
+      <div class="sec">
+        <label class="field">{t("Contraseña (opcional)")}
+          <span class="secret"><input type="password" id="word" autocomplete="new-password" aria-describedby="word-note" /><button type="button" class="link" id="show" aria-pressed="false">{t("Ver")}</button></span>
+        </label>
+        <p class="note" id="word-note" hidden></p>
+        <div class="toggle-row" id="hide-row" hidden>{t("Ocultar también los nombres")}<button type="button" class="toggle" id="hide" role="switch" aria-checked="true" aria-label={t("Ocultar también los nombres")}></button></div>
+      </div>
+      <div class="sec">
+        <label class="field">{t("Dividir en partes")}
+          <select id="part">
+            <option value="0">{t("No dividir")}</option>
+            <option value="10">{t("Partes de {0}", "10 MB")}</option>
+            <option value="25">{t("Partes de {0}", "25 MB")}</option>
+            <option value="100">{t("Partes de {0}", "100 MB")}</option>
+            <option value="2000">{t("Partes de {0}", "2 GB")}</option>
+            <option value="own">{t("Otro tamaño")}</option>
+          </select>
+        </label>
+        <label class="field" id="own-row" hidden>{t("MB por parte")}<input type="number" id="own" min="1" step="1" value="50" inputmode="numeric" /></label>
+        <p class="note" id="part-note" hidden>{t("Para abrirlo hacen falta todas las partes juntas. Se abre con Holi, 7-Zip o WinRAR.")}</p>
+      </div>
+      <div class="sec foot">
+        <label class="field">{t("Nombre")}<input type="text" id="name" autocomplete="off" spellcheck="false" /></label>
+        <button type="button" class="go press" id="go" disabled><b></b><span>{t("Comprimir")}</span></button>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/zip/pack";
+</script>

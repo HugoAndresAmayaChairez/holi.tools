@@ -99,6 +99,16 @@ export const TOOLS: Tool[] = [
     glyph: '<path d="M4.500 10.500v3M8.250 7v10M12 9.500v5M15.750 5v14M19.500 10.500v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
   },
   {
+    id: "zip",
+    name: "ZIP",
+    summary: "Abre ZIP, RAR y 7z sin instalar nada, y comprime archivos.",
+    page: "unzip",
+    color: "#17788c",
+    ink: "#ffffff",
+    glyph:
+      '<path fill-rule="evenodd" d="M7 4h10a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM12 4v2h2V4zM10 6v2h2V6zM12 8v2h2V8zM10 10v2h2v-2zM10 13.500v3.500h4v-3.500z" fill="currentColor"/>',
+  },
+  {
     id: "drop",
     name: "Drop",
     summary: "Abre una sala, chatea y pasa archivos de un equipo a otro.",

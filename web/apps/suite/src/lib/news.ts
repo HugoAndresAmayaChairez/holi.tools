@@ -3,6 +3,22 @@ import type { Lang } from "./i18n";
 /** One entry per public release; the first one matches package.json. */
 export const NEWS: { version: string; date: string; items: Record<Lang, string[]> }[] = [
   {
+    version: "1.3.0",
+    date: "2026-12-31",
+    items: {
+      en: [
+        "New, ZIP: open RAR, ZIP, 7z, ISO and other compressed files without installing anything. Look inside, preview, and take out one file, a few or everything.",
+        "ZIP also opens files with a password or split in parts, turns a RAR or 7z into a ZIP, and passes what is inside to other Holi tools.",
+        "Put files and folders in a ZIP or 7z, with a password if you want, or split in parts of the size you choose.",
+      ],
+      es: [
+        "Nueva, ZIP: abre archivos RAR, ZIP, 7z, ISO y otros comprimidos sin instalar nada. Mira qué traen, ve una vista previa y saca un archivo, varios o todo.",
+        "ZIP también abre los que tienen contraseña o vienen en partes, convierte un RAR o 7z a ZIP y pasa lo de adentro a otras herramientas de Holi.",
+        "Junta archivos y carpetas en un ZIP o 7z, con contraseña si quieres, o divídelo en partes del tamaño que elijas.",
+      ],
+    },
+  },
+  {
     version: "1.2.0",
     date: "2026-12-31",
     items: {

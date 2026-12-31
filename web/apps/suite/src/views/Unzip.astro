@@ -1,0 +1,86 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import ToolBar from "../components/ToolBar.astro";
+import "../styles/work.css";
+import "../styles/files.css";
+import "../styles/zip.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+---
+
+<Base lang={lang} page="unzip">
+  <div class="app files zip unzip" id="app">
+    <ToolBar lang={lang} tool="zip" page="unzip" />
+    <main class="stage" aria-label={t("Lo que hay dentro")}>
+      <h1 class="sr">{t("Abrir archivos RAR, ZIP y 7z")}</h1>
+      <div class="start" id="start">
+        <label class="drop">
+          <Icon d="M12 16V5M7 10l5-5 5 5M5 19h14" size={40} />
+          <b>{t("Abre tu RAR, ZIP o 7z")}</b>
+          <span>{t("Suéltalo aquí o tócame para elegirlo. Si viene en partes, elige todas juntas.")}</span>
+          <input type="file" multiple data-add aria-label={t("Elegir archivos comprimidos")} />
+        </label>
+        <p class="note">{t("También abre ISO, TAR, GZ, CAB, DMG y otros. Nada se sube: se abre en tu equipo.")}</p>
+        <div class="trouble" id="trouble" role="alert" hidden></div>
+      </div>
+      <section class="box" id="box" hidden>
+        <div class="shelf">
+          <div id="shelf"></div>
+          <label class="quiet"><span>{t("Abrir otro")}</span><input type="file" multiple data-add aria-label={t("Abrir otro archivo comprimido")} /></label>
+        </div>
+        <div class="path">
+          <nav id="crumbs" aria-label={t("Carpetas")}></nav>
+          <input type="search" id="find" placeholder={t("Buscar")} aria-label={t("Buscar dentro del archivo")} autocomplete="off" />
+        </div>
+        <p class="warn" id="warn" role="status" hidden></p>
+        <div class="line head">
+          <input type="checkbox" id="all" aria-label={t("Elegir todo lo que se ve")} />
+          <button type="button" data-sort="name">{t("Nombre")}</button>
+          <button type="button" data-sort="size">{t("Peso")}</button>
+          <button type="button" data-sort="date">{t("Fecha")}</button>
+        </div>
+        <div class="rows" id="rows"></div>
+      </section>
+      <form class="cover" id="ask" hidden>
+        <div class="card">
+          <Icon d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5z" size={34} />
+          <h2 id="ask-title">{t("Tiene contraseña")}</h2>
+          <p class="note" id="ask-name"></p>
+          <label class="field">{t("Contraseña")}<input type="password" id="ask-word" autocomplete="off" aria-describedby="ask-wrong" /></label>
+          <p class="wrong" id="ask-wrong" role="alert"></p>
+          <button type="submit" class="go press"><span>{t("Abrir")}</span></button>
+          <button type="button" class="link" id="ask-no">{t("Cancelar")}</button>
+        </div>
+      </form>
+      <div class="cover" id="busy" hidden>
+        <div class="card">
+          <h2 id="busy-title" role="status"></h2>
+          <progress id="busy-bar" max="1" aria-labelledby="busy-title"></progress>
+          <p class="note" id="busy-note"></p>
+          <button type="button" class="quiet" id="busy-stop">{t("Cancelar")}</button>
+        </div>
+      </div>
+    </main>
+    <aside class="panel right" id="side" aria-label={t("Vista previa y descarga")}>
+      <div class="sec seen" id="seen"></div>
+      <div class="sec" id="next" hidden>
+        <h2>{t("Seguir en Holi")} <span class="v" id="next-count"></span></h2>
+        <div id="next-list"></div>
+      </div>
+      <div class="sec foot">
+        <p class="note" id="picked"></p>
+        <button type="button" class="go press" id="go" disabled><b></b><span>{t("Extraer todo")}</span></button>
+        <button type="button" class="quiet" id="alt" hidden>{t("Descargar en un ZIP")}</button>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/zip/open";
+</script>
