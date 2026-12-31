@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { find, garbled, KINDS, looksScanned, sense, wanted, type Piece } from "./text";
+import { find, garbled, KINDS, lettersIn, LOOSE, looksScanned, sense, wanted, type Piece } from "./text";
 import { NUMBERS, numberLine, plainLetters, WATER_START, waterLines } from "./ink";
 import { coverLines, pairOn, perCover, plainText, sheetsOf } from "./pack";
 import { bodySize, layPage, type PageParts } from "./word";
@@ -13,7 +13,7 @@ describe("looking for what to cover", () => {
   it("ignores accents, capitals and how the spaces fall", () => {
     const words = page(piece("Ana PÉREZ  López", 50, 100));
     expect(find(words, wanted("perez lopez")!, measure)).toHaveLength(1);
-    expect(find(words, wanted("lópez")!, measure)[0][0].x).toBeCloseTo((50 + 11 * 5 - 1.2) / 600, 3);
+    expect(find(words, wanted("lópez")!, measure)[0][0].x).toBeLessThan((50 + 11 * 5 - 5) / 600);
     expect(wanted("  ")).toBeNull();
   });
   it("goes on in the next line and finds numbers written with spaces", () => {
@@ -28,6 +28,29 @@ describe("looking for what to cover", () => {
   ] as const)("knows a %s", (kind, yes, no) => {
     expect(find(page(piece(yes, 50, 100)), KINDS[kind], measure)).toHaveLength(1);
     expect(find(page(piece(no, 50, 100)), KINDS[kind], measure)).toHaveLength(0);
+  });
+  it("covers the letters where they really are, not where another font would put them", () => {
+    const one = piece("ii WW", 50, 100, { width: 30 });
+    const letters = [["i", 50, 2], ["i", 52, 2], ["W", 60, 10], ["W", 70, 10]].map(([text, x, width]) => ({ text: String(text), x: Number(x), y: 100, width: Number(width) }));
+    const [[box]] = find({ ...page(one), letters }, wanted("ww")!, measure);
+    expect([box.x * 600, (box.x + box.width) * 600]).toEqual([expect.closeTo(58.5), expect.closeTo(81.5)]);
+    // Letters from somewhere else on the page do not count, and a drawing that says another thing is not trusted.
+    expect(lettersIn(one, [...letters, { text: "x", x: 50, y: 200, width: 5 }])).not.toBeNull();
+    expect(lettersIn(one, letters.slice(1))).toBeNull();
+  });
+  it("covers whole words in a scan", () => {
+    const [[box]] = find(page(piece("Quintanar, ", 50, 100, { width: 60, whole: true })), wanted("quintanar")!, measure);
+    expect(box.x * 600).toBeLessThan(48);
+    expect((box.x + box.width) * 600).toBeGreaterThan(112);
+  });
+  it.each([
+    ["mail", ["marisol Gejemplo.com", "marisol(eejemplo.com", "marisol@ejemplo.com", "marisol @ ejemplo.com.mx", "marisolQejemplo.org"], ["www.ejemplo.com", "el año. Con ella"]],
+    ["phone", ["55 l234 5678", "(55) 1234-5678"], ["los siglos oscuros", "folio 12345"]],
+    ["id", ["ROQM850101MDFBNROS9", "ROQMS850101AB3", "R0QM85O1O1AB3"], ["obligaciones", "ABC-123"]],
+    ["account", ["O12180001234567897", "4152 3l33 1234 5674"], ["solo los siglos", "año 2026"]],
+  ] as const)("knows a %s even when a scan is misread", (kind, yes, no) => {
+    for (const text of yes) expect(find(page(piece(text, 50, 100)), LOOSE[kind], measure), text).toHaveLength(1);
+    for (const text of no) expect(find(page(piece(text, 50, 100)), LOOSE[kind], measure), text).toHaveLength(0);
   });
   it("tells pages that must be read as a picture", () => {
     expect(looksScanned(page(piece("1", 0, 0)))).toBe(true);

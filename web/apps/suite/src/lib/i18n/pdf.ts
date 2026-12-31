@@ -78,6 +78,8 @@ export const pdf = {
   "en {0} página": "on {0} page",
   "en {0} páginas": "on {0} pages",
   "{0} página es un escaneo: ahí búscalo tú.": "{0} page is a scan: look there yourself.",
+  "En los escaneos puede faltar algo: revisa cada página.": "Scans may still show something: check every page.",
+  "En los escaneos puede faltar algo, porque a veces se confunden letras o números. Revisa cada página y arrastra para tapar lo que falte.": "In scans something may be missed, because letters and numbers are sometimes misread. Check every page and drag to cover whatever is left.",
   "{0} páginas son escaneos: ahí búscalo tú.": "{0} pages are scans: look there yourself.",
   "Ya estaba tapado.": "It was already covered.",
   "No lo encontramos en el texto.": "We did not find it in the text.",
