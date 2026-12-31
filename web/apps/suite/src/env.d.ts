@@ -9,6 +9,8 @@ interface ImportMetaEnv {
   readonly PUBLIC_QR_API?: string;
   /** Start of every short link, as it gets printed. */
   readonly PUBLIC_QR_LINKS?: string;
+  /** Server for AI assistants (`web/apps/agents`). Without it the site does not mention them. */
+  readonly PUBLIC_AGENTS?: string;
   /** "preview" shows how signing in with Google will look. Nothing is connected: never set it on the public site. */
   readonly PUBLIC_QR_ACCOUNT?: string;
 }

@@ -99,6 +99,14 @@ export const PAGES = {
     en: { path: "/pdf/bank-statement/", title: "Mexican bank statement PDF to Excel or CSV, free | Holi", description: "Turn BBVA, Banorte, Santander, Banamex and HSBC Mexico statements into a spreadsheet and check that the balance adds up. Nothing is uploaded." },
     es: { path: "/es/pdf/estado-de-cuenta/", title: "Estado de cuenta en PDF a Excel o CSV, gratis | Holi", description: "Pasa a Excel tus estados de cuenta de BBVA, Banorte, Santander, Banamex y HSBC, y comprueba que el saldo cuadre. Sin registro y sin subirlos." },
   },
+  agents: {
+    en: { path: "/agents/", title: "QR codes from Claude, ChatGPT and other agents | Holi", description: "Connect Holi to your AI assistant with MCP: ask it for editable QR codes, menus and link pages, and see how many people open them. Free." },
+    es: { path: "/es/agentes/", title: "Códigos QR desde Claude, ChatGPT y otros agentes | Holi", description: "Conecta Holi con tu asistente de IA por MCP: pídele códigos QR editables, menús y páginas de enlaces, y consulta sus visitas. Gratis." },
+  },
+  connect: {
+    en: { path: "/connect/", title: "Connect an assistant | Holi", description: "Choose whether an assistant may use your editable codes." },
+    es: { path: "/es/conectar/", title: "Conectar un asistente | Holi", description: "Decide si un asistente puede usar tus códigos editables." },
+  },
   privacy: {
     en: { path: "/privacy/", title: "Privacy | Holi", description: "What Holi does with your files, what stays in your browser and what the server can see." },
     es: { path: "/es/privacidad/", title: "Privacidad | Holi", description: "Qué hace Holi con tus archivos, qué se queda en tu navegador y qué puede ver el servidor." },
@@ -115,9 +123,11 @@ export type PageId = keyof typeof PAGES;
 export const DROP_TURN = import.meta.env.PUBLIC_DROP_TURN === "on";
 /** Editable codes and pages. */
 export const LIVE = !!(import.meta.env.PUBLIC_QR_API && import.meta.env.PUBLIC_QR_LINKS);
+/** Server for AI assistants, which works on the editable codes. */
+export const AGENTS = LIVE ? (import.meta.env.PUBLIC_AGENTS ?? "").replace(/\/$/, "") : "";
 /** Screens of the account that is not connected yet, only in test versions. */
 export const ACCOUNT_PREVIEW = LIVE && import.meta.env.PUBLIC_QR_ACCOUNT === "preview";
-export const PAGE_IDS = (Object.keys(PAGES) as PageId[]).filter((page) => LIVE || page !== "pages");
+export const PAGE_IDS = (Object.keys(PAGES) as PageId[]).filter((page) => (LIVE || page !== "pages") && (AGENTS || page !== "agents") && page !== "connect");
 export const LANGS: { id: Lang; name: string }[] = [
   { id: "en", name: "English" },
   { id: "es", name: "Español" },

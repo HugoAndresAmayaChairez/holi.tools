@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "holi-agents",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-01",
+  "workers_dev": false,
+  // No request logs: they would hold addresses and what people ask their assistant to do.
+  "observability": { "enabled": false },
+  "vars": {
+    // This server, without a slash at the end. Assistants save it, so it should not change.
+    "SELF": "http://localhost:8790",
+    // The Holi site: asks for permission and publishes the list of tools.
+    "SITE": "http://localhost:4321",
+    // LINK_ORIGIN of holi-qr-links: what the codes say.
+    "LINKS": "http://localhost:8788"
+  },
+  // Secret: SEAL, 32 random bytes or more. Changing it signs every assistant out.
+  "services": [{ "binding": "CODES", "service": "holi-qr-links", "entrypoint": "Agents" }],
+  "ratelimits": [
+    { "name": "LIMIT", "namespace_id": "4431", "simple": { "limit": 300, "period": 60 } },
+    // Each permission code works once.
+    { "name": "ONCE", "namespace_id": "4432", "simple": { "limit": 1, "period": 60 } }
+  ]
+}

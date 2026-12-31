@@ -3,6 +3,14 @@ import type { Lang } from "./i18n";
 /** One entry per public release; the first one matches package.json. */
 export const NEWS: { version: string; date: string; items: Record<Lang, string[]> }[] = [
   {
+    version: "1.1.1",
+    date: "2026-12-31",
+    items: {
+      en: ["QR: connect Holi to Claude, ChatGPT or another assistant, and ask it to create or change your editable codes and pages."],
+      es: ["QR: conecta Holi con Claude, ChatGPT u otro asistente y pídele crear o cambiar tus códigos editables y tus páginas."],
+    },
+  },
+  {
     version: "1.1.0",
     date: "2026-12-31",
     items: {
