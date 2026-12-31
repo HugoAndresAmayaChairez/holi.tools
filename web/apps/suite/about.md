@@ -95,7 +95,9 @@ Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el no
 
 ## Transcribir
 
-- `/transcribe/` pasa audio y video a texto, lo deja corregir y lo entrega como TXT, SRT, VTT o MP4 con los subtítulos dibujados. Todo ocurre en `src/lib/voice/voice.worker.ts`; cancelar es terminar el worker.
+- `/transcribe/` pasa audio y video a texto, lo deja corregir y lo entrega como TXT, SRT, VTT o MP4 con los subtítulos dibujados. Todo ocurre en workers; cancelar es terminar el worker.
+- Varios archivos: cada uno es un `Item` en `scripts/voice/voice.ts` con su texto, su historial y su paso. Se escuchan de uno en uno, en fila; abrir (`media.worker.ts`), escuchar (`voice.worker.ts`) y crear el video van en workers distintos, así que se puede corregir uno mientras otro avanza. Transcribir otra vez conserva el texto anterior hasta terminar, y Deshacer lo recupera.
+- Los formatos que el navegador no lee (AVI, WMV, WMA, AMR, AIFF, CAF, FLV, Apple Lossless) pasan por FFmpeg en WebAssembly (`convert.ts`, 12 MB, GPL, programa aparte), que solo se baja al abrir uno. Si la imagen es H.264, HEVC, VP9 o AV1 se conserva; si no, queda solo el sonido.
 - Un motor es una entrada de `ENGINES` en `voice.worker.ts` que cumple `Engine` (`engine.ts`): recibe un tramo de voz de hasta 29 s y devuelve palabras con su hora. La pantalla y las descargas no saben cuál es.
 - Hoy son dos: Rápida (Whisper base, 77 MB) y Precisa (Whisper small, 249 MB), en 8 bits y sobre el procesador. Medido con 25 frases de FLEURS es_419: se equivocan en 8.8 % y 4.4 % de las palabras.
 - Candidato pendiente: Cohere Transcribe 2 Nano (`@vpalmisano/cohere-nano-web`, MIT, unos 216 a 244 MB). Necesita WebGPU y su calidad en español no está medida aquí. Parakeet v3 falló en 3.1 %, pero pesa unos 490 MB.
