@@ -35,8 +35,14 @@ const ALL: Task[] = [
   { id: "pdf-compress", tool: "pdf", families: ["pdf", "compress"], name: "Comprimir un PDF", words: "bajar reducir peso tamano mb ligero tramite sat correo reduce size smaller shrink compress", page: "pdfCompress", files: ["pdf"] },
   { id: "pdf-sign", tool: "pdf", families: ["pdf", "documents"], name: "Firmar un PDF", words: "firma contrato documento rubrica fecha llenar signature sign contract fill", page: "pdfSign", files: ["pdf"], top: true },
   { id: "pdf-photos", tool: "pdf", families: ["pdf", "convert", "image"], name: "Convertir fotos a PDF", words: "imagen imagenes jpg png heic pasar documento image picture photo convert", page: "pdfPhotos", files: ["image"] },
+  { id: "pdf-pack", tool: "pdf", families: ["pdf", "documents", "compress"], name: "Armar un expediente para un trámite", words: "papeles documentos juntar tramites requisitos solicitud inscripcion beca visa credito fotos ine curp acta comprobante domicilio peso maximo limite paperwork documents bundle packet form size limit apply", page: "pdfPack", files: ["pdf", "image"] },
   { id: "pdf-order", tool: "pdf", families: ["pdf"], name: "Ordenar, girar o quitar páginas de un PDF", words: "eliminar borrar rotar mover hojas reorder rotate delete remove pages", page: "pdf", files: ["pdf"] },
   { id: "pdf-split", tool: "pdf", families: ["pdf"], name: "Dividir un PDF o sacar páginas", words: "separar cortar extraer hojas split extract separate pages", page: "pdfSplit", files: ["pdf"] },
+  { id: "pdf-word", tool: "pdf", families: ["pdf", "convert", "documents"], name: "Pasar un PDF a Word", words: "docx doc editar editable modificar texto convertir convert edit", page: "pdfWord", files: ["pdf"] },
+  { id: "pdf-jpg", tool: "pdf", families: ["pdf", "convert", "image"], name: "Pasar un PDF a JPG o PNG", words: "imagen imagenes foto fotos paginas convertir picture image pages convert", page: "pdfJpg", files: ["pdf"] },
+  { id: "pdf-hide", tool: "pdf", families: ["pdf", "protect", "documents"], name: "Tachar datos de un PDF", words: "censurar tapar ocultar borrar testar anonimizar curp rfc privado redact black out hide censor", page: "pdfHide", files: ["pdf"] },
+  { id: "pdf-number", tool: "pdf", families: ["pdf", "documents"], name: "Numerar las páginas de un PDF", words: "foliar folio numero numeros page numbers number bates", page: "pdfNumber", files: ["pdf"] },
+  { id: "pdf-water", tool: "pdf", families: ["pdf", "protect"], name: "Poner marca de agua a un PDF", words: "sello copia borrador confidencial logo ine identificacion watermark stamp draft", page: "pdfWater", files: ["pdf"] },
   { id: "pdf-lock", tool: "pdf", families: ["pdf", "protect"], name: "Poner contraseña a un PDF", words: "proteger clave cifrar bloquear password protect lock encrypt", page: "pdfLock", files: ["pdf"] },
   { id: "pdf-unlock", tool: "pdf", families: ["pdf"], name: "Quitar la contraseña de un PDF", words: "desbloquear desproteger clave abrir unlock remove password", page: "pdfLock", files: ["pdf"] },
   { id: "pdf-bank", tool: "pdf", families: ["excel", "pdf", "convert", "documents"], name: "Pasar un estado de cuenta a Excel", words: "banco bbva banorte santander banamex hsbc csv movimientos gastos hoja calculo contabilidad convertir pdf bank statement spreadsheet convert", page: "pdfBank", files: ["pdf"] },
@@ -67,6 +73,7 @@ const ALL: Task[] = [
 
   { id: "scan-pdf", tool: "scan", families: ["documents", "pdf", "convert"], name: "Escanear hojas con el celular", words: "digitalizar documento papel recibo factura foto pdf sombras scanner camscanner document paper receipt phone", page: "scan", files: ["image"], top: true },
   { id: "scan-text", tool: "scan", families: ["documents", "image", "convert"], name: "Sacar el texto de una foto", words: "ocr copiar letras leer imagen transcribir extract copy text image read", page: "scan", files: ["image"] },
+  { id: "pdf-read", tool: "pdf", families: ["pdf", "documents", "convert"], name: "Leer un PDF escaneado", words: "ocr texto buscar copiar sacar extraer escaneo scan text searchable read extract", page: "pdfRead", files: ["pdf"] },
 
   { id: "resume-make", tool: "resume", families: ["documents"], name: "Hacer un currículum en PDF", words: "cv curriculo hoja de vida vitae plantilla trabajo empleo crear resume template job create builder", page: "resume" },
   { id: "sale-quote", tool: "sale", families: ["documents"], name: "Hacer una cotización", words: "cotizar presupuesto precio cliente negocio propuesta formato pdf iva quote quotation estimate budget make", page: "quote" },

@@ -35,7 +35,7 @@ fn open(bytes: &[u8]) -> Source {
     Source::open(bytes, None).unwrap_or_else(|trouble| panic!("{trouble:?}"))
 }
 fn step(source: usize, page: usize) -> PagePlan {
-    PagePlan { source, page, turn: 0, marks: Vec::new() }
+    PagePlan { source, page, turn: 0, marks: Vec::new(), lines: Vec::new() }
 }
 fn finish(sources: &[&Source], plan: &[PagePlan]) -> Document {
     let bytes = save(&mut build(sources, plan, &[]).unwrap_or_else(|trouble| panic!("{trouble:?}")), None).unwrap();
@@ -139,7 +139,7 @@ fn a_mark_lands_where_it_was_put() {
     let expected = [(0, "100.0000 0.0000 0.0000 50.0000 0.0000 50.0000"), (90, "0.0000 50.0000 -100.0000 0.0000 100.0000 0.0000"), (180, "-100.0000 0.0000 0.0000 -50.0000 200.0000 50.0000"), (270, "0.0000 -50.0000 100.0000 0.0000 100.0000 100.0000")];
     for (turn, matrix) in expected {
         let mark = Mark { picture: 0, turn, x: 0., y: 0., width: 0.5, height: 0.5 };
-        let doc = build(&[&one], &[PagePlan { source: 0, page: 0, turn, marks: vec![mark] }], std::slice::from_ref(&picture)).unwrap_or_else(|_| panic!());
+        let doc = build(&[&one], &[PagePlan { source: 0, page: 0, turn, marks: vec![mark], lines: Vec::new() }], std::slice::from_ref(&picture)).unwrap_or_else(|_| panic!());
         let page = doc.page_iter().next().unwrap();
         let text = String::from_utf8(doc.get_page_content(page)).unwrap();
         assert!(text.contains(matrix), "{turn}: {text}");
@@ -239,4 +239,47 @@ fn a_repeated_page_keeps_its_answers() {
     let stamp = notes[0].as_dict().unwrap();
     assert_eq!(stamp.get(b"Subtype").unwrap().as_name().unwrap(), b"Stamp");
     assert!(!stamp.has(b"T") && dict(&out, stamp, b"AP").has(b"N"));
+}
+
+#[test]
+fn a_line_is_written_where_it_was_put() {
+    let one = open(&sample("one", 1));
+    // Ends at the bottom right corner as it is seen; "Año " is 2057 thousandths wide.
+    let expected = [(0, "1.00000 0.00000 -0.00000 1.00000 179.430 0.000"), (90, "0.00000 1.00000"), (270, "0.00000 -1.00000 1.00000")];
+    for (turn, matrix) in expected {
+        let line = Line { text: "Año 日".into(), turn, x: 1., y: 1., size: 10., anchor: 1., alpha: 0.5, ..Default::default() };
+        let doc = build(&[&one], &[PagePlan { source: 0, page: 0, turn, marks: Vec::new(), lines: vec![line] }], &[]).unwrap_or_else(|_| panic!());
+        let text = String::from_utf8(doc.get_page_content(doc.page_iter().next().unwrap())).unwrap();
+        assert!(text.contains(matrix), "{turn}: {text}");
+        assert!(text.contains("<41f16f20>"), "{text}");
+    }
+}
+
+#[test]
+fn a_picture_on_every_page_is_stored_once() {
+    let one = open(&sample("one", 5));
+    let picture = Picture { width: 1, height: 1, rgba: vec![0, 0, 0, 128] };
+    let plan: Vec<PagePlan> = (0..5).map(|page| PagePlan { marks: vec![Mark { picture: 0, turn: 0, x: 0., y: 0., width: 1., height: 1. }], ..step(0, page) }).collect();
+    let doc = build(&[&one], &plan, &[picture]).unwrap_or_else(|_| panic!());
+    assert_eq!(doc.objects.values().filter(|object| object.as_stream().is_ok_and(|stream| stream.dict.has(b"SMask"))).count(), 1);
+}
+
+#[test]
+fn a_scrubbed_file_says_nothing_about_itself() {
+    let mut doc = Document::load_mem(&sample("one", 2)).unwrap();
+    let info = doc.add_object(dictionary! { "Title" => Object::string_literal("private title") });
+    doc.trailer.set("Info", info);
+    let note = doc.add_object(dictionary! { "Type" => "Annot", "Subtype" => "Highlight", "Contents" => Object::string_literal("private note") });
+    let page = doc.page_iter().next().unwrap();
+    doc.get_dictionary_mut(page).unwrap().set("Annots", vec![Object::Reference(note)]);
+    let file = doc.add_object(Stream::new(dictionary! {}, b"private file".to_vec()));
+    doc.catalog_mut().unwrap().set("AF", vec![Object::Reference(file)]);
+    let mut bytes = Vec::new();
+    doc.save_to(&mut bytes).unwrap();
+    let mut out = build(&[&open(&bytes)], &[step(0, 0), step(0, 1)], &[]).unwrap_or_else(|_| panic!());
+    scrub(&mut out);
+    let left = everything(&out) + &format!("{:?}", out.trailer);
+    assert!(!left.contains("private"));
+    assert!(!left.contains("Title"));
+    assert_eq!(texts(&out), ["one 1", "one 2"]);
 }

@@ -16,6 +16,10 @@ export interface MakeJob {
   sources: SourceFile[];
   groups: Float32Array[];
   arts: Art[];
+  /** What is written on the pages: group, page of the group, text and look. */
+  lines?: [group: number, page: number, text: string, look: Float32Array][];
+  /** Leave out what the files say about themselves. */
+  clean?: boolean;
   level: Level;
   /** Largest size of each file, in bytes; only with the level "target". */
   target: number;
@@ -34,7 +38,7 @@ export interface Made {
 export type Trouble = "locked" | "password" | "broken" | "memory";
 export type Ask =
   | { type: "open"; file: SourceFile }
-  | { type: "photo"; blob: Blob; paper: Paper }
+  | { type: "photo"; blob: Blob; paper: Paper; sheet?: readonly [number, number] }
   | { type: "make"; job: MakeJob }
   | { type: "close"; source: number };
 export type Answer = { id: number } & ({ done: unknown } | { trouble: Trouble } | { step: number; steps: number });
@@ -61,8 +65,7 @@ const blobOf = (bytes: Uint8Array | undefined): Blob => {
   if (!bytes) throw "broken";
   return new Blob([bytes as BlobPart], { type: PDF });
 };
-async function photo(file: Blob, paper: Paper): Promise<Blob> {
-  const [width, height] = paperSize(paper);
+async function photo(file: Blob, paper: Paper, [width, height] = paperSize(paper)): Promise<Blob> {
   const bytes = new Uint8Array(await file.arrayBuffer());
   // A normal JPEG goes in as it is, without losing anything. The rest are drawn first.
   if ([1, 3].includes(jpeg_channels(bytes))) return blobOf(jpeg_page(bytes, width, height, paper.margin));
@@ -164,9 +167,14 @@ async function make(id: number, job: MakeJob, progress: (step: number, steps: nu
   const share = 1 / job.groups.length;
   const save = () => new Blob([desk.save(job.password || undefined) as BlobPart], { type: PDF });
 
-  for (const [at, group] of job.groups.entries()) {
+  const build = (at: number) => {
+    for (const [group, page, text, look] of job.lines ?? []) if (group === at) desk.add_line(page, text, look);
+    desk.build(job.groups[at]);
+    if (job.clean) desk.scrub();
+  };
+  for (const at of job.groups.keys()) {
     const tell = (part: number) => progress((at + part) * share, 1);
-    desk.build(group);
+    build(at);
     if (job.level === "none") {
       made.push({ blob: save(), fits: true });
       tell(1);
@@ -211,14 +219,14 @@ async function make(id: number, job: MakeJob, progress: (step: number, steps: nu
         let step = 0;
         while (low < high) {
           const middle = (low + high) >> 1;
-          desk.build(group);
+          build(at);
           const weight = await shrink(LADDER[middle], step * 0.16, (step + 1) * 0.16);
           step++;
           if (weight + rest * 1.01 <= job.target) high = middle;
           else low = middle + 1;
         }
         for (; ; low++) {
-          desk.build(group);
+          build(at);
           await shrink(LADDER[low], 0.8, 0.95);
           use(LADDER[low]);
           const blob = save();
@@ -256,7 +264,7 @@ self.onmessage = ({ data }: MessageEvent<{ id: number } & Ask>) => {
     try {
       await ready;
       if (data.type === "open") reply({ done: await open(data.file) });
-      else if (data.type === "photo") reply({ done: await photo(data.blob, data.paper) });
+      else if (data.type === "photo") reply({ done: await photo(data.blob, data.paper, data.sheet) });
       else if (data.type === "close") {
         desk.close(data.source);
         loaded.delete(data.source);

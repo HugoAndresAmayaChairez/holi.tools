@@ -25,6 +25,12 @@ const start = {
   compress: ["Baja el peso de un PDF", "Suelta tu PDF aquí o tócame para elegirlo. Puedes pedir un peso máximo."],
   sign: ["Firma un PDF", "Suelta tu PDF aquí o tócame para elegirlo. Dibuja tu firma, escríbela o usa una foto."],
   lock: ["Pon o quita la contraseña", "Suelta tu PDF aquí o tócame para elegirlo. Para quitarla necesitas saberla."],
+  hide: ["Tacha datos de un PDF", "Suelta tu PDF aquí o tócame para elegirlo. Lo que tapes se borra de verdad, no solo se esconde."],
+  word: ["Pasa un PDF a Word", "Suelta tu PDF aquí o tócame para elegirlo. Sale un documento de Word que puedes editar."],
+  jpg: ["Pasa un PDF a JPG", "Suelta tu PDF aquí o tócame para elegirlo. Cada página sale como una imagen."],
+  read: ["Lee un PDF escaneado", "Suelta tu escaneo aquí o tócame para elegirlo. Su texto se podrá buscar y copiar."],
+  number: ["Numera las páginas de un PDF", "Suelta tu PDF aquí o tócame para elegirlo. Los números van donde tú digas."],
+  water: ["Pon una marca de agua", "Suelta tu PDF aquí o tócame para elegirlo. Un texto o tu logo, en todas las páginas."],
   bank: ["Pasa tu estado de cuenta a Excel", "Suelta aquí el PDF de tu banco o tócame para elegirlo. Se lee en tu equipo y no se sube a ningún lado."],
 } as const;
 const [title, lead] = start[mode];
@@ -54,7 +60,7 @@ const accept = ".pdf,application/pdf,image/*,.heic,.heif";
         <div id="grid" role="listbox" aria-multiselectable="true" aria-label={t("Páginas: Alt y flechas para mover las elegidas")} hidden></div>
         <i id="place" hidden></i>
         <div id="ledger" tabindex="0" role="region" aria-label={t("Movimientos")} hidden></div>
-        <div id="sheet" hidden><div id="leaf"><div id="marks"></div></div></div>
+        <div id="sheet" hidden><div id="leaf"><svg id="written" aria-hidden="true"></svg><div id="marks"></div></div></div>
       </div>
       <form id="unlock" hidden>
         <b id="unlock-name"></b>
@@ -74,7 +80,7 @@ const accept = ".pdf,application/pdf,image/*,.heic,.heif";
         <Seg id="cards" label={t("Tamaño de las páginas")} options={[["104px", "S"], ["150px", "M"], ["230px", "L"]]} value="150px" />
       </div>
       <div class="dock" id="dock-alone" hidden>
-        <button type="button" class="icon" id="back" aria-label={t("Volver a todas las páginas")} title={t("Volver a todas las páginas")}><Icon d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" /></button>
+        <button type="button" class="icon" id="all-pages" aria-label={t("Volver a todas las páginas")} title={t("Volver a todas las páginas")}><Icon d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" /></button>
         <button type="button" class="icon" id="prior" aria-label={t("Página anterior")}><Icon d="M14 6l-6 6 6 6" /></button>
         <span id="where" aria-live="polite"></span>
         <button type="button" class="icon" id="next" aria-label={t("Página siguiente")}><Icon d="M10 6l6 6-6 6" /></button>
@@ -83,7 +89,7 @@ const accept = ".pdf,application/pdf,image/*,.heic,.heif";
       </div>
     </main>
     <aside class="panel right" aria-label={t("Ajustes")}>
-      <div class="sec" {...on("organize", "split")}>
+      <div class="sec" {...on("organize", "split", "jpg", "word")}>
         <h2><label for="pages">{t("Elegir páginas")}</label> <span class="v" id="picked"></span></h2>
         <div class="pick">
           <span class="field"><input id="pages" inputmode="text" autocomplete="off" placeholder="1-3, 8" /></span>
@@ -168,6 +174,86 @@ const accept = ".pdf,application/pdf,image/*,.heic,.heif";
         <div id="ink-box"><Seg id="ink" label={t("Tinta")} options={[["black", t("Negra")], ["blue", t("Azul")]]} value="black" /></div>
         <p class="note">{t("Es tu firma a mano. No es una firma electrónica certificada, como la e.firma del SAT.")}</p>
       </div>
+      <div class="sec" {...on("hide")}>
+        <h2><label for="hide-text">{t("Buscar y tapar")}</label></h2>
+        <form class="pick" id="hide-find">
+          <span class="field"><input id="hide-text" autocomplete="off" placeholder={t("Un nombre, un número…")} /></span>
+          <button type="submit" class="quiet" id="hide-go">{t("Tapar")}</button>
+        </form>
+        <div class="goals even" id="hide-kinds">
+          {([["mail", "Correos"], ["phone", "Teléfonos"], ["id", "CURP y RFC"], ["account", "Cuentas y tarjetas"]] as const).map(([value, name]) => <button type="button" class="tile" value={value}>{t(name)}</button>)}
+        </div>
+        <button type="button" class="quiet" id="hide-read" hidden></button>
+        <p class="note">{t("También puedes arrastrar sobre la página para tapar lo que sea. Revisa cada página antes de compartirla.")}</p>
+      </div>
+      <div class="sec" id="hide-sum" {...on("hide")}>
+        <div class="toggle-row"><span id="hide-count"></span><button type="button" class="quiet" id="hide-none">{t("Quitar todas")}</button></div>
+        <p class="note">{t("Las páginas con algo tapado se guardan como imagen: lo que había debajo ya no existe en el archivo. También quitamos el autor, el título, los marcadores y los archivos adjuntos.")}</p>
+      </div>
+      <div class="sec" {...on("jpg")}>
+        <h2>{t("Imagen")}</h2>
+        <Seg id="shot-type" label={t("Formato")} options={[["jpeg", "JPG"], ["png", "PNG"]]} value="jpeg" />
+        <div class="g3" id="shot-dpi">
+          {([["96", "Pantalla"], ["150", "Buena"], ["300", "Imprimir"]] as const).map(([value, name]) => <button type="button" class="tile" value={value} aria-pressed="false">{t(name)}</button>)}
+        </div>
+        <p class="note">{t("Una imagen por página. Si son varias, van juntas en un ZIP.")}</p>
+      </div>
+      <div class="sec" {...on("word")}>
+        <h2>{t("Qué pasa a Word")}</h2>
+        <p class="note">{t("Pasan el texto con su tamaño y sus negritas, las tablas sencillas y las imágenes. Los dibujos, los colores de letra y los diseños complicados pueden cambiar: compáralo con tu PDF.")}</p>
+        <p class="note" id="word-scans" hidden></p>
+      </div>
+      <div class="sec" {...on("read")}>
+        <h2>{t("Leer el texto")}</h2>
+        <Seg id="tongue" label={t("Idioma del documento")} options={[["spa", t("Español")], ["eng", t("Inglés")], ["both", t("Los dos")]]} value="spa" />
+        <p class="note" id="read-note" role="status"></p>
+        <button type="button" class="quiet strong" id="read-go" hidden></button>
+      </div>
+      <div class="sec" id="read-box" {...on("read")}>
+        <h2><label for="read-text">{t("Texto de esta página")}</label></h2>
+        <textarea id="read-text" rows="9" readonly></textarea>
+        <div class="two">
+          <button type="button" class="quiet" id="read-copy">{t("Copiar")}</button>
+          <button type="button" class="quiet" id="read-save">{t("Guardar TXT")}</button>
+        </div>
+        <p class="note">{t("El PDF que descargues se verá igual, y su texto se podrá buscar y copiar. Un lector puede equivocarse: revisa nombres y cantidades.")}</p>
+      </div>
+      <div class="sec" {...on("number")}>
+        <h2>{t("Cómo se ve el número")}</h2>
+        <div class="g3" id="number-form">
+          {([["one", "1"], ["of", "1 / 9"], ["page", t("Página {0} de {1}", 1, 9)]] as const).map(([value, name]) => <button type="button" class="tile" value={value} aria-pressed="false">{name}</button>)}
+        </div>
+        <Seg id="number-size" label={t("Tamaño")} options={[["9", t("Chico")], ["11", t("Normal")], ["15", t("Grande")]]} value="11" />
+      </div>
+      <div class="sec" {...on("number")}>
+        <h2>{t("Dónde va")}</h2>
+        <div class="corners" id="number-corner" role="group" aria-label={t("Dónde va")}>
+          {([["tl", "Arriba a la izquierda"], ["tc", "Arriba al centro"], ["tr", "Arriba a la derecha"], ["bl", "Abajo a la izquierda"], ["bc", "Abajo al centro"], ["br", "Abajo a la derecha"]] as const).map(([value, name]) => <button type="button" value={value} aria-pressed="false" aria-label={t(name)} title={t(name)}><i></i></button>)}
+        </div>
+        <div class="two">
+          <label class="field">{t("Desde la página")}<input id="number-from" type="number" inputmode="numeric" min="1" /></label>
+          <label class="field">{t("Con el número")}<input id="number-first" type="number" inputmode="numeric" min="0" /></label>
+        </div>
+        <p class="note">{t("Para no numerar la portada, empieza desde la página 2.")}</p>
+      </div>
+      <div class="sec" {...on("water")}>
+        <h2><label for="water-text">{t("Texto de la marca")}</label></h2>
+        <span class="field"><input id="water-text" autocomplete="off" maxlength="90" /></span>
+        <div class="chips" id="water-words"></div>
+        <label class="quiet">{t("Usar un logo")}<input type="file" accept="image/*,.heic,.heif" id="water-logo" aria-label={t("Usar un logo")} /></label>
+        <p class="note">{t("En copias de tu identificación, escribe para qué trámite es: así nadie puede usarlas para otra cosa.")}</p>
+      </div>
+      <div class="sec" {...on("water")}>
+        <h2>{t("Cómo se ve")}</h2>
+        <div class="g3" id="water-lay">
+          {([["slant", "Diagonal"], ["flat", "Al centro"], ["tile", "Repetida"]] as const).map(([value, name]) => <button type="button" class="tile" value={value} aria-pressed="false">{t(name)}</button>)}
+        </div>
+        <div id="water-tints"><div class="tints" id="water-tint" role="group" aria-label={t("Color")}>
+          {([["gray", "Gris"], ["red", "Rojo"], ["blue", "Azul"], ["black", "Negro"]] as const).map(([value, name]) => <button type="button" value={value} class={value} aria-pressed="false" aria-label={t(name)} title={t(name)}></button>)}
+        </div></div>
+        <label class="field">{t("Tamaño")}<input id="water-size" type="range" min="25" max="100" step="5" /></label>
+        <label class="field">{t("Fuerza")}<input id="water-alpha" type="range" min="5" max="90" step="5" /></label>
+      </div>
       <div class="sec" {...on("lock")}>
         <h2><label for="password">{t("Contraseña para abrirlo")}</label></h2>
         <div class="pick">
@@ -187,7 +273,7 @@ const accept = ".pdf,application/pdf,image/*,.heic,.heif";
         <button type="button" class="go press" id="to-excel" disabled><b></b><span>{t("Descargar Excel")}</span></button>
         <button type="button" class="quiet" id="to-csv" disabled><span>{t("Descargar CSV")}</span></button>
       </div>
-      <div class="sec foot" {...on("organize", "photos", "split", "compress", "sign", "lock")}>
+      <div class="sec foot" {...on("organize", "photos", "split", "compress", "sign", "lock", "hide", "jpg", "number", "water", "read", "word")}>
         <label class="field" id="name-box" hidden>{t("Nombre del archivo")}<input id="name" autocomplete="off" maxlength="120" /></label>
         <div id="extras" hidden></div>
         <p class="sum" id="sum" aria-live="polite" hidden></p>

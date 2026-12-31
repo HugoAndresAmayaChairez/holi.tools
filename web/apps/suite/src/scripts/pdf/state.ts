@@ -6,7 +6,10 @@ import { t } from "../../lib/i18n";
 import { History, store, toast } from "../ui";
 import { dropArts } from "./arts";
 
-export type Mode = "organize" | "photos" | "split" | "compress" | "sign" | "lock" | "bank";
+export type Mode = "organize" | "photos" | "split" | "compress" | "sign" | "lock" | "bank" | "hide" | "jpg" | "number" | "water" | "read" | "word";
+/** Sections that work on one page at a time. */
+const LONE = new Set<Mode>(["sign", "hide", "number", "water", "read"]);
+export const lone = (): boolean => LONE.has(app.mode);
 
 export interface Doc {
   id: number;
@@ -71,7 +74,7 @@ function settle() {
   picked.forEach((id) => alive.has(id) || picked.delete(id));
   if (!alive.has(app.at)) {
     app.at = items[0]?.id ?? "";
-    app.alone = app.mode === "sign";
+    app.alone = lone();
   }
   app.saved = !items.length;
   clearTimeout(sweeping);
@@ -95,7 +98,7 @@ function sweep() {
       doc.version++;
     }
   }
-  dropArts(new Set(states.flatMap(({ items }) => items.flatMap((item) => item.marks.map((mark) => mark.art)))));
+  dropArts(new Set(states.flatMap(({ items, settings }) => [settings.water?.art ?? "", ...items.flatMap((item) => item.marks.map((mark) => mark.art))])));
 }
 function discard(doc: Doc) {
   docs.delete(doc.id);

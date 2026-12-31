@@ -56,12 +56,18 @@
 #marks { position: absolute; inset: 0; }
 .mark { position: absolute; }
 .mark img { position: absolute; left: 50%; top: 50%; max-width: none; pointer-events: none; }
-[data-mode="sign"] .mark { cursor: move; touch-action: none; }
-[data-mode="sign"] .mark:hover { box-shadow: 0 0 0 1px var(--ac); }
+.mark.live { cursor: move; touch-action: none; }
+.mark:not(.live) { pointer-events: none; }
+.mark.live:hover { box-shadow: 0 0 0 1px var(--ac); }
+.mark.cover { background: #000; }
+[data-mode="hide"] #marks { cursor: crosshair; touch-action: pinch-zoom; }
+[data-mode="hide"] .mark.cover.on, [data-mode="hide"] .mark.cover:hover { background: #000000b8; }
+#written { position: absolute; inset: 0; width: 100%; height: 100%; font-family: Helvetica, Arial, "Liberation Sans", sans-serif; pointer-events: none; }
+#written .read { fill: #1fa35a; opacity: 0.22; }
 .mark i { display: none; position: absolute; right: -22px; bottom: -22px; width: 44px; height: 44px; cursor: nwse-resize; }
 .mark i::after { content: ""; position: absolute; inset: 14px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 2.5px var(--ac); }
-[data-mode="sign"] .mark.on { box-shadow: 0 0 0 2px var(--ac); }
-[data-mode="sign"] .mark.on i { display: block; }
+.mark.live.on { box-shadow: 0 0 0 2px var(--ac); }
+.mark.live.on i { display: block; }
 .mark:focus-visible { outline: 0; }
 #where { min-width: 74px; text-align: center; font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pdf .dock #cards { width: 126px; }
@@ -103,6 +109,24 @@
 .goals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .goals .tile { min-height: 48px; padding: 0 8px; font-size: 15px; font-weight: 600; }
 .goals .tile:last-child { grid-column: 1 / -1; }
+.goals.even .tile:last-child { grid-column: auto; }
+.goals .tile.wait { animation: wait 0.9s ease-in-out infinite alternate; }
+@keyframes wait { to { background: var(--soft); } }
+#number-form { grid-template-columns: 2fr 3fr 6fr; }
+#number-form .tile { white-space: nowrap; }
+.corners { display: grid; grid-template-columns: repeat(3, 1fr); width: 132px; height: 160px; margin: 0 auto; padding: 10px; border-radius: 6px; background: #fff; box-shadow: 0 0 0 1px #cfccda, 0 4px 12px #17151f14; }
+.corners button { min-width: 0; display: grid; place-items: start center; border-radius: 8px; }
+.corners button:nth-child(n + 4) { place-items: end center; }
+.corners i { width: 24px; height: 12px; margin: 5px; border-radius: 4px; background: #d8d5e2; }
+.corners button:hover i { background: #8d889e; }
+.corners button[aria-pressed="true"] i { background: var(--ac); }
+.tints { display: flex; gap: 10px; }
+.tints button { width: 44px; height: 44px; border-radius: 14px; background: #6b6b75; }
+.tints .red { background: #cc1f1a; } .tints .blue { background: #1a40b3; } .tints .black { background: #000; }
+.tints button[aria-pressed="true"] { box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--ac); }
+#read-text { width: 100%; min-height: 180px; padding: 10px 12px; border: 1px solid #cfccda; border-radius: 11px; background: #f8f7fb; font: inherit; font-size: 14px; line-height: 1.45; resize: vertical; }
+.pdf #hide-sum .toggle-row { gap: 10px; }
+.pdf .field input[type="range"] { padding: 0; border: 0; box-shadow: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .chips button { min-height: 40px; padding: 0 11px; border-radius: 10px; background: #eeedf3; font-size: 14px; font-weight: 600; }
 .chips button:hover { background: #e2e0ea; }
@@ -151,7 +175,7 @@
   .pdf .drop { padding: 24px 18px; }
   .pdf .foot { z-index: 4; padding-block: 12px; gap: 8px; }
   .pdf #name-box { display: none; }
-  .pdf[data-mode="sign"] .left { order: 4; }
+  .pdf:is([data-mode="sign"], [data-mode="hide"], [data-mode="number"], [data-mode="water"], [data-mode="read"]) .left { order: 4; }
 }
 @media (max-width: 760px) {
   /* Each movement as a card row: date over description, amount over balance. */

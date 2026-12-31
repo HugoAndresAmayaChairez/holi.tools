@@ -1,7 +1,8 @@
+use crate::ink::{decorate, Line, Shelf};
 use crate::outline::{self, Dests};
 use crate::slim::slim;
 use crate::walk::{clear_dangling, each_ref, share_twins};
-use crate::{deref, dict_of, list, name_is, numbers, sub, Source, Trouble};
+use crate::{deref, dict_of, list, name_is, sub, Source, Trouble};
 use lopdf::{dictionary, Dictionary, Document, Object, ObjectId, Stream};
 use std::collections::{HashMap, HashSet, VecDeque};
 
@@ -29,6 +30,8 @@ pub struct PagePlan {
     /// Clockwise degrees added to the page's own rotation.
     pub turn: i64,
     pub marks: Vec<Mark>,
+    /// Written below the marks, in this order.
+    pub lines: Vec<Line>,
 }
 
 const INHERITED: [&[u8]; 4] = [b"Resources", b"MediaBox", b"CropBox", b"Rotate"];
@@ -128,13 +131,10 @@ pub fn build(sources: &[&Source], plan: &[PagePlan], pictures: &[Picture]) -> Re
 
     // One flat list of pages.
     let tree = out.new_object_id();
+    let mut shelf = Shelf::default();
     for (id, step) in kids.iter().zip(plan) {
         let old = out.get_dictionary(*id).ok().and_then(|page| page.get(b"Rotate").ok()).and_then(|turn| deref(&out, turn).as_i64().ok()).unwrap_or(0);
-        for mark in &step.marks {
-            if let Some(picture) = pictures.get(mark.picture) {
-                stamp(&mut out, *id, old + mark.turn, mark, picture);
-            }
-        }
+        decorate(&mut out, *id, old, &step.marks, &step.lines, pictures, &mut shelf);
         if let Ok(page) = out.get_dictionary_mut(*id) {
             page.set("Type", "Page");
             page.set("Parent", tree);
@@ -468,69 +468,6 @@ fn keep_field(out: &mut Document, id: ObjectId, boxes: &HashSet<ObjectId>, seen:
     any
 }
 
-/* ---------- placing pictures ---------- */
-fn stamp(out: &mut Document, page: ObjectId, turn: i64, mark: &Mark, picture: &Picture) {
-    let Ok(dict) = out.get_dictionary(page).cloned() else { return };
-    let upright = |[a, b, c, d]: [f32; 4]| [a.min(c), b.min(d), a.max(c), b.max(d)];
-    let media = upright(numbers::<4>(out, &dict, b"MediaBox").unwrap_or([0., 0., 612., 792.]));
-    let crop = numbers::<4>(out, &dict, b"CropBox").map_or(media, upright);
-    let area = [crop[0].max(media[0]), crop[1].max(media[1]), crop[2].min(media[2]), crop[3].min(media[3])];
-    let [left, bottom, right, top] = if area[2] > area[0] && area[3] > area[1] { area } else { media };
-    let (wide, tall) = (right - left, top - bottom);
-    let at = |u: f32, v: f32| match turn.rem_euclid(360) {
-        90 => (left + v * wide, bottom + u * tall),
-        180 => (right - u * wide, bottom + v * tall),
-        270 => (right - v * wide, top - u * tall),
-        _ => (left + u * wide, top - v * tall),
-    };
-    let start = at(mark.x, mark.y + mark.height);
-    let along = at(mark.x + mark.width, mark.y + mark.height);
-    let up = at(mark.x, mark.y);
-
-    let image = add_picture(out, picture);
-    let mut resources = sub(out, &dict, b"Resources").cloned().unwrap_or_default();
-    let mut named = sub(out, &resources, b"XObject").cloned().unwrap_or_default();
-    let name = (1..).map(|number| format!("Holi{number}")).find(|name| !named.has(name.as_bytes())).unwrap_or_default();
-    named.set(name.as_str(), image);
-    resources.set("XObject", named);
-
-    let mut contents = match dict.get(b"Contents") {
-        Ok(Object::Reference(id)) => match out.objects.get(id) {
-            Some(Object::Array(items)) => items.clone(),
-            Some(_) => vec![Object::Reference(*id)],
-            None => Vec::new(),
-        },
-        Ok(Object::Array(items)) => items.clone(),
-        _ => Vec::new(),
-    };
-    // The page's own drawing is wrapped so its last position does not move the picture.
-    contents.insert(0, Object::Reference(out.add_object(Stream::new(Dictionary::new(), b"q\n".to_vec()))));
-    let draw = format!(
-        "\nQ\nq {:.4} {:.4} {:.4} {:.4} {:.4} {:.4} cm /{name} Do Q\n",
-        along.0 - start.0, along.1 - start.1, up.0 - start.0, up.1 - start.1, start.0, start.1,
-    );
-    contents.push(Object::Reference(out.add_object(Stream::new(Dictionary::new(), draw.into_bytes()))));
-    if let Ok(page) = out.get_dictionary_mut(page) {
-        page.set("Resources", resources);
-        page.set("Contents", contents);
-    }
-}
-
-fn add_picture(out: &mut Document, picture: &Picture) -> ObjectId {
-    let mut color = Vec::with_capacity(picture.rgba.len() / 4 * 3);
-    let mut clear = Vec::with_capacity(picture.rgba.len() / 4);
-    for pixel in picture.rgba.chunks_exact(4) {
-        color.extend_from_slice(if pixel[3] == 0 { &[255; 3] } else { &pixel[..3] });
-        clear.push(pixel[3]);
-    }
-    let mut image = pixels(picture.width, picture.height, "DeviceRGB", color);
-    if clear.iter().any(|alpha| *alpha < 255) {
-        let mask = pixels(picture.width, picture.height, "DeviceGray", clear);
-        let mask = out.add_object(mask);
-        image.dict.set("SMask", mask);
-    }
-    out.add_object(image)
-}
 pub(crate) fn pixels(width: u32, height: u32, space: &str, bytes: Vec<u8>) -> Stream {
     let mut stream = Stream::new(
         dictionary! {

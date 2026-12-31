@@ -596,3 +596,13 @@ label.tile:focus-within, label.quiet:focus-within { outline: 3px solid var(--ac)
 .next { position: fixed; z-index: 30; left: 16px; bottom: 16px; width: min(330px, calc(100vw - 32px)); padding: 12px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px #e2e0ea, 0 18px 50px #17151f38; animation: in 0.3s cubic-bezier(0.3, 1.4, 0.5, 1); }
 .next header { display: flex; align-items: center; justify-content: space-between; padding-left: 8px; font-size: 17px; }
 .next p { margin: 0 8px 6px; overflow: hidden; color: #5d596b; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+
+.rest { min-height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: 600; color: #4c485a; white-space: nowrap; }
+.rest:hover, .rest[aria-expanded="true"] { background: #f1f0f6; color: #17151f; }
+.rest.on { color: #17151f; box-shadow: inset 0 0 0 2px var(--ac); }
+.rest svg { transition: transform 0.3s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.rest[aria-expanded="true"] svg { transform: rotate(180deg); }
+.menu.rest-list { position: fixed; right: auto; width: 230px; }
+.tabs .rest-list a { padding: 0 14px; min-height: 46px; }
+.tabs .rest-list a::after { display: none; }
+.tabs .rest-list a.on { background: var(--soft); }

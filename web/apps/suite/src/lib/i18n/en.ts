@@ -11,6 +11,8 @@ import { scan } from "./scan";
 import { tasks } from "./tasks";
 import { families } from "./families";
 import { speak } from "./speak";
+import { pdf } from "./pdf";
+import { pack } from "./pack";
 import { voice } from "./voice";
 import { zip } from "./zip";
 
@@ -28,6 +30,8 @@ export const en = {
   ...tasks,
   ...families,
   ...speak,
+  ...pdf,
+  ...pack,
   ...voice,
   ...zip,
   ...enLive,

@@ -356,7 +356,7 @@ grid.addEventListener("keydown", (event) => {
 addEventListener("keydown", (event) => {
   if (event.key === "Escape" && drag) return stop(false);
   const typing = (event.target as Element).closest?.("input, textarea, select");
-  if (typing || app.alone || app.mode === "sign" || app.mode === "bank" || !app.state.items.length) return;
+  if (typing || app.alone || app.mode === "bank" || !app.state.items.length) return;
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "a") {
     event.preventDefault();
     chooseAll();
