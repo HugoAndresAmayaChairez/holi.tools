@@ -5,7 +5,7 @@ import type { Word } from "./bank";
 type Library = typeof import("pdfjs-dist");
 let library: Promise<{ lib: Library; worker: InstanceType<Library["PDFWorker"]>; parts: object }> | null = null;
 
-function load() {
+export function load() {
   library ??= (async () => {
     const [lib, { default: url }, { Parts }] = await Promise.all([
       // The "legacy" build also runs on browsers from a few years ago.
@@ -32,7 +32,7 @@ export interface Viewable {
 const open = new Map<string, { task: Promise<PDFDocumentLoadingTask>; doc: Promise<PDFDocumentProxy>; busy: number }>();
 const MOST = 6;
 
-async function withPage<T>(file: Viewable, index: number, run: (page: PDFPageProxy) => Promise<T>): Promise<T> {
+export async function withPage<T>(file: Viewable, index: number, run: (page: PDFPageProxy) => Promise<T>): Promise<T> {
   let entry = open.get(file.id);
   if (!entry) {
     const task = load().then(async ({ lib, worker, parts }) =>

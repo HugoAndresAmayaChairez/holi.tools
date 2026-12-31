@@ -1,4 +1,5 @@
 import { LANG } from "../i18n";
+import type { Numbers, Water } from "./ink";
 
 /** Decisions about pages, without pixels or a screen. */
 
@@ -34,8 +35,14 @@ export interface Settings {
   level: Level;
   /** Largest file wanted, in KB. */
   target: number;
+  numbers: Numbers | null;
+  water: Water | null;
+  /** Scans carry the words that were read in them. */
+  words: boolean;
+  /** For pages saved as pictures. */
+  picture: { type: "jpeg" | "png"; dpi: number };
 }
-export const DEFAULTS: Settings = { split: "one", every: 2, level: "none", target: 2000 };
+export const DEFAULTS: Settings = { split: "one", every: 2, level: "none", target: 2000, numbers: null, water: null, words: true, picture: { type: "jpeg", dpi: 150 } };
 
 export interface Strength {
   dpi: number;
@@ -125,9 +132,9 @@ export const inside = (rect: Rect): Rect => ({
 export const cleanName = (text: string, other: string): string =>
   text.replace(/\.pdf$/i, "").replace(/[\\/:*?"<>|\u0000-\u001f]/g, "-").replace(/^[\s.]+|[\s.]+$/g, "").slice(0, 120) || other;
 
-export function outputNames(base: string, groups: number): string[] {
+export function outputNames(base: string, groups: number, end = "pdf"): string[] {
   const digits = String(groups).length;
-  return groups === 1 ? [`${base}.pdf`] : Array.from({ length: groups }, (_, at) => `${base}-${String(at + 1).padStart(digits, "0")}.pdf`);
+  return groups === 1 ? [`${base}.${end}`] : Array.from({ length: groups }, (_, at) => `${base}-${String(at + 1).padStart(digits, "0")}.${end}`);
 }
 
 /** Pages of one group in the numbers the engine reads. */

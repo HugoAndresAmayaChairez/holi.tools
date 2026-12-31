@@ -95,6 +95,30 @@ export const PAGES = {
     en: { path: "/all/", title: "Everything you can do, free | Holi", description: "The full list of what Holi does with your PDFs, photos, videos, recordings and QR codes. Free, with no sign-up and no watermark." },
     es: { path: "/es/todo/", title: "Todo lo que puedes hacer gratis | Holi", description: "La lista completa de lo que Holi hace con tus PDF, fotos, videos, grabaciones y códigos QR. Gratis, sin registro y sin marca de agua." },
   },
+  pdfHide: {
+    en: { path: "/pdf/redact/", title: "Redact a PDF for real, free | Holi", description: "Black out names, emails, phones and account numbers in a PDF. What you cover is deleted, not just hidden. No sign-up and no uploads." },
+    es: { path: "/es/pdf/tachar/", title: "Tachar datos de un PDF de verdad, gratis | Holi", description: "Tapa nombres, correos, teléfonos, CURP o cuentas en un PDF. Lo que tapas se borra del archivo, no solo se esconde. Sin registro y sin subirlo." },
+  },
+  pdfWord: {
+    en: { path: "/pdf/to-word/", title: "PDF to Word you can edit, free | Holi", description: "Turn a PDF into a Word document with its paragraphs, tables and pictures. It also reads scans. No sign-up, no limits and no uploads." },
+    es: { path: "/es/pdf/a-word/", title: "Convertir PDF a Word editable, gratis | Holi", description: "Pasa un PDF a Word con sus párrafos, tablas e imágenes. También lee hojas escaneadas. Sin registro, sin límite y sin subir tu archivo." },
+  },
+  pdfJpg: {
+    en: { path: "/pdf/to-jpg/", title: "PDF to JPG or PNG, free | Holi", description: "Save each page of a PDF as a JPG or PNG picture, for screen or for print, and download them all together. No sign-up and no uploads." },
+    es: { path: "/es/pdf/a-jpg/", title: "Convertir PDF a JPG o PNG, gratis | Holi", description: "Guarda cada página de un PDF como imagen JPG o PNG, para pantalla o para imprimir, y descárgalas juntas. Sin registro y sin subirlo." },
+  },
+  pdfRead: {
+    en: { path: "/pdf/ocr/", title: "OCR: make a scanned PDF searchable, free | Holi", description: "Read the text in a scanned PDF so you can search and copy it, or save it as plain text. In English and Spanish, on your own device." },
+    es: { path: "/es/pdf/leer/", title: "Leer un PDF escaneado (OCR), gratis | Holi", description: "Saca el texto de un PDF escaneado para buscarlo y copiarlo, o guárdalo aparte. En español e inglés, en tu equipo y sin subir nada." },
+  },
+  pdfNumber: {
+    en: { path: "/pdf/page-numbers/", title: "Add page numbers to a PDF, free | Holi", description: "Number the pages of a PDF where you want and starting from the number you want, and skip the cover. No sign-up, no watermark, no uploads." },
+    es: { path: "/es/pdf/numerar/", title: "Numerar las páginas de un PDF, gratis | Holi", description: "Pon números a las páginas de un PDF en el lugar y desde el número que quieras, sin contar la portada. Sin registro y sin subirlo." },
+  },
+  pdfWater: {
+    en: { path: "/pdf/watermark/", title: "Add a watermark to a PDF, free | Holi", description: "Write DRAFT, COPY or your own text across every page, or use your logo. Choose its size, colour and strength. No sign-up and no uploads." },
+    es: { path: "/es/pdf/marca-de-agua/", title: "Poner marca de agua a un PDF, gratis | Holi", description: "Escribe COPIA, BORRADOR o para qué trámite es en todas las páginas, o usa tu logo. Elige tamaño, color y fuerza. Sin registro ni subidas." },
+  },
   pdfBank: {
     en: { path: "/pdf/bank-statement/", title: "Mexican bank statement PDF to Excel or CSV, free | Holi", description: "Turn BBVA, Banorte, Santander, Banamex and HSBC Mexico statements into a spreadsheet and check that the balance adds up. Nothing is uploaded." },
     es: { path: "/es/pdf/estado-de-cuenta/", title: "Estado de cuenta en PDF a Excel o CSV, gratis | Holi", description: "Pasa a Excel tus estados de cuenta de BBVA, Banorte, Santander, Banamex y HSBC, y comprueba que el saldo cuadre. Sin registro y sin subirlos." },
@@ -141,12 +165,19 @@ export const IMAGE_TABS: [page: PageId, name: Text][] = [
 ];
 export const QR_TABS = TABS.filter(([page]) => PAGE_IDS.includes(page));
 /** Sections of one workspace: they switch without leaving the page, so open files stay. */
-export const PDF_TABS: [page: PageId, name: Text, mode: "organize" | "photos" | "split" | "compress" | "sign" | "lock" | "bank"][] = [
+export const PDF_TABS: [page: PageId, name: Text, mode: "organize" | "photos" | "split" | "compress" | "sign" | "lock" | "bank" | "hide" | "jpg" | "number" | "water" | "read" | "word", more?: true][] = [
   ["pdf", "Organizar", "organize"],
   ["pdfPhotos", "Fotos a PDF", "photos"],
   ["pdfSplit", "Dividir", "split"],
   ["pdfCompress", "Comprimir", "compress"],
   ["pdfSign", "Firmar", "sign"],
-  ["pdfLock", "Contraseña", "lock"],
-  ["pdfBank", "Banco a Excel", "bank"],
+  ["pdfHide", "Tachar", "hide"],
+  ["pdfWord", "PDF a Word", "word"],
+  // The rest of the sections wait in a menu.
+  ["pdfJpg", "PDF a JPG", "jpg", true],
+  ["pdfRead", "Leer escaneos", "read", true],
+  ["pdfNumber", "Numerar páginas", "number", true],
+  ["pdfWater", "Marca de agua", "water", true],
+  ["pdfLock", "Contraseña", "lock", true],
+  ["pdfBank", "Banco a Excel", "bank", true],
 ];

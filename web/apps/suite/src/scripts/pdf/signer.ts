@@ -203,7 +203,7 @@ export function drawSigner(): void {
   }
   const mark = markOf(chosen);
   const art = mark && arts.get(mark.art);
-  $("#mark-box").hidden = !art;
+  $("#mark-box").hidden = !mark;
   $("#words-box").hidden = art?.kind !== "text";
   $("#mark-all").hidden = app.state.items.length < 2;
   if (art?.kind === "text" && document.activeElement !== words) words.value = art.text ?? "";
