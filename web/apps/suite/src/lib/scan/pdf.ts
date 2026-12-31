@@ -7,6 +7,8 @@ export interface Word {
   y: number;
   width: number;
   height: number;
+  /** The word alone, without evening it out with its line. */
+  own?: { y: number; height: number };
 }
 export interface Leaf {
   /** Millimetres. */

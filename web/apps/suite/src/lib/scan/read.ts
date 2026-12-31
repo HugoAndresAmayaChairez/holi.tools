@@ -56,6 +56,7 @@ export async function readPage(picture: Blob, size: Size, tongue: Tongue, progre
           // The height of the line, so that a selection looks even.
           y: line.bbox.y0 / size.height,
           height: (line.bbox.y1 - line.bbox.y0) / size.height,
+          own: { y: bbox.y0 / size.height, height: (bbox.y1 - bbox.y0) / size.height },
         })),
     );
   const paragraphs = (data.blocks ?? []).flatMap((block) => block.paragraphs.map(({ lines }) => flow(lines)));

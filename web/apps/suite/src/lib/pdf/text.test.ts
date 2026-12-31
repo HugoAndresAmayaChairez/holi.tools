@@ -39,12 +39,11 @@ describe("looking for what to cover", () => {
     expect(lettersIn(one, letters.slice(1))).toBeNull();
   });
   it("covers whole words in a scan", () => {
-    const [[box]] = find(page(piece("Quintanar, ", 50, 100, { width: 60, whole: true })), wanted("quintanar")!, measure);
-    expect(box.x * 600).toBeLessThan(48);
-    expect((box.x + box.width) * 600).toBeGreaterThan(112);
+    const [[box]] = find(page(piece("Quintanar, ", 50, 100, { width: 60, whole: { top: 91, bottom: 103 } })), wanted("intan")!, measure);
+    expect([box.x * 600, box.width * 600, box.y * 800, box.height * 800]).toEqual([50, 60, 91, 12].map((side) => expect.closeTo(side)));
   });
   it.each([
-    ["mail", ["marisol Gejemplo.com", "marisol(eejemplo.com", "marisol@ejemplo.com", "marisol @ ejemplo.com.mx", "marisolQejemplo.org"], ["www.ejemplo.com", "el año. Con ella"]],
+    ["mail", ["marisol(@ejemplo.com", "marisol Gejemplo.com", "marisol(eejemplo.com", "marisol@ejemplo.com", "marisol @ ejemplo.com.mx", "marisolQejemplo.org"], ["www.ejemplo.com", "el año. Con ella"]],
     ["phone", ["55 l234 5678", "(55) 1234-5678"], ["los siglos oscuros", "folio 12345"]],
     ["id", ["ROQM850101MDFBNROS9", "ROQMS850101AB3", "R0QM85O1O1AB3"], ["obligaciones", "ABC-123"]],
     ["account", ["O12180001234567897", "4152 3l33 1234 5674"], ["solo los siglos", "año 2026"]],

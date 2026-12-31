@@ -1,11 +1,13 @@
 import { COVER } from "../../lib/pdf/ink";
 import { turnRect, type Item, type Mark, type Rect } from "../../lib/pdf/plan";
 import { find, KINDS, LOOSE, wanted, type Kind } from "../../lib/pdf/text";
+import { snug } from "../../lib/pdf/snug";
+import type { Word } from "../../lib/scan/pdf";
 import { count, t } from "../../lib/i18n";
 import { $, toast } from "../ui";
 import { measure } from "./ink";
 import { readAll, reading } from "./reader";
-import { coversOf, pageLetters, pageText, readBefore, wordless } from "./readings";
+import { coversOf, greyOf, pageLetters, pageText, readBefore, wordless } from "./readings";
 import { app, busy, changed, docs, put } from "./state";
 
 /** Cover private data by hand, by looking for a text or by its shape. */
@@ -16,6 +18,11 @@ let looking = "";
 
 const holds = (outer: Rect, inner: Rect) => outer.x <= inner.x + 0.004 && outer.y <= inner.y + 0.004 && outer.x + outer.width >= inner.x + inner.width - 0.004 && outer.y + outer.height >= inner.y + inner.height - 0.004;
 
+/** From the top to the foot of a word. The line of a crooked scan is much taller than its words; one without tall letters is lower than its line. */
+const around = ({ y, height, own = { y, height } }: Word, tall: number) => {
+  const bottom = own.y + own.height;
+  return { top: (bottom - Math.max(own.height, height * 0.6)) * tall, bottom: bottom * tall };
+};
 /** Boxes on a page, in fractions of it as the file shows it. */
 async function boxesOn(item: Item, pattern: RegExp, loose: RegExp): Promise<Rect[][]> {
   const text = await pageLetters(item).catch((error) => (console.warn(error), pageText(item)));
@@ -26,9 +33,12 @@ async function boxesOn(item: Item, pattern: RegExp, loose: RegExp): Promise<Rect
   const { page, words, turn } = reading;
   const pieces = words.map((word, at) => ({
     text: `${word.text} `, x: word.x * page.width, y: (word.y + word.height * 0.8) * page.height, dx: 1, dy: 0, width: word.width * page.width, size: word.height * page.height * 0.8,
-    font: "", family: "sans-serif", last: !words[at + 1] || Math.abs(words[at + 1].y - word.y) > word.height / 2, whole: true,
+    font: "", family: "sans-serif", last: !words[at + 1] || Math.abs(words[at + 1].y - word.y) > word.height / 2, whole: around(word, page.height),
   }));
-  return [...found, ...find({ size: page, pieces }, loose, measure).map((boxes) => boxes.map((box) => turnRect(box, -turn)))];
+  const read = find({ size: page, pieces }, loose, measure);
+  if (!read.length) return found;
+  const picture = await greyOf(item, turn);
+  return [...found, ...read.map((boxes) => boxes.map((box) => turnRect(snug(picture, box), -turn)))];
 }
 async function coverAll(pattern: RegExp, name: string, loose = pattern) {
   if (looking || busy()) return;
