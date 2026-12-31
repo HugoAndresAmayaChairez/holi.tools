@@ -50,7 +50,7 @@ export function inkOf(item: Item, at: number, total: number, page: PageSize, pla
   return { lines, marks };
 }
 
-const layer = $<SVGSVGElement>("#ink");
+const layer = $<SVGSVGElement>("#written");
 let shown = "";
 export function drawInk(item: Item | null, page: PageSize): void {
   const { items, settings: { numbers, water } } = app.state;

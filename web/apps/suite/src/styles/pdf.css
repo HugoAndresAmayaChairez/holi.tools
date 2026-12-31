@@ -62,8 +62,8 @@
 .mark.cover { background: #000; }
 [data-mode="hide"] #marks { cursor: crosshair; touch-action: pinch-zoom; }
 [data-mode="hide"] .mark.cover.on, [data-mode="hide"] .mark.cover:hover { background: #000000b8; }
-#ink { position: absolute; inset: 0; width: 100%; height: 100%; font-family: Helvetica, Arial, "Liberation Sans", sans-serif; pointer-events: none; }
-#ink .read { fill: #1fa35a; opacity: 0.22; }
+#written { position: absolute; inset: 0; width: 100%; height: 100%; font-family: Helvetica, Arial, "Liberation Sans", sans-serif; pointer-events: none; }
+#written .read { fill: #1fa35a; opacity: 0.22; }
 .mark i { display: none; position: absolute; right: -22px; bottom: -22px; width: 44px; height: 44px; cursor: nwse-resize; }
 .mark i::after { content: ""; position: absolute; inset: 14px; border-radius: 8px; background: #fff; box-shadow: 0 0 0 2.5px var(--ac); }
 .mark.live.on { box-shadow: 0 0 0 2px var(--ac); }
