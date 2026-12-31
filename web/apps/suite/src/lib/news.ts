@@ -8,6 +8,7 @@ export const NEWS: { version: string; date: string; items: Record<"en" | "es", s
     date: "2026-12-31",
     items: {
       en: [
+        "Holi now speaks Portuguese, French, German and Italian too, with its own guides in each language. Change it in the menu.",
         "Resume, quotes, receipts and sales notes: write, pick a design and download a PDF with no watermark. Your documents stay in this browser.",
         "New, ZIP: open RAR, ZIP, 7z and ISO files without installing anything, even with a password or in parts. Look inside, take out what you need or turn them into a ZIP. You can also make a ZIP or 7z with a password or split in parts.",
         "Guides for everyday problems and direct pages for the most searched tasks. After a download, you can continue with that file in another tool.",
@@ -23,6 +24,7 @@ export const NEWS: { version: string; date: string; items: Record<"en" | "es", s
         ...(AGENTS ? ["QR: connect Holi to Claude, ChatGPT or another assistant, and ask it to create or change your editable codes and pages."] : []),
       ],
       es: [
+        "Holi ya habla también portugués, francés, alemán e italiano, con guías propias en cada idioma. Cámbialo en el menú.",
         "Currículum, cotizaciones, recibos y notas de venta: escribe, elige un diseño y descarga tu PDF sin marca de agua. Tus documentos se quedan en este navegador.",
         "Nueva, ZIP: abre archivos RAR, ZIP, 7z e ISO sin instalar nada, aunque tengan contraseña o vengan en partes. Mira qué traen, saca lo que necesites o conviértelos a ZIP. También crea un ZIP o 7z con contraseña o dividido en partes.",
         "Guías para resolver lo de todos los días y páginas directas para las tareas más buscadas. Al descargar, puedes seguir con ese archivo en otra herramienta.",

@@ -65,7 +65,7 @@ export const LADDER: Strength[] = RUNGS.flatMap((rung, at) => {
 });
 
 /** "Oficio" in Mexico is 34 cm tall; US Legal is 14 inches. */
-const POINTS = { letter: [612, 792], legal: [612, LANG === "en" ? 1008 : 964], a4: [595.28, 841.89] } as const;
+const POINTS = { letter: [612, 792], legal: [612, LANG === "es" ? 964 : 1008], a4: [595.28, 841.89] } as const;
 export type PaperName = "photo" | keyof typeof POINTS;
 export interface Paper {
   size: PaperName;

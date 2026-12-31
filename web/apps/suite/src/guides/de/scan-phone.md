@@ -26,7 +26,7 @@ Du hast schon Fotos? Leg sie an derselben Stelle ab, sie werden ebenfalls gerade
 ## 3. Wähle das Aussehen
 
 - **Farbe** passt fast immer.
-- **Graustufen**, wenn du es drucken willst.
+- **Grau**, wenn du es drucken willst.
 - **Tinte** für reinen Text. Das ergibt die kleinste Datei.
 
 Wenn du später im Dokument suchen willst, aktiviere **Durchsuchbarer Text**.

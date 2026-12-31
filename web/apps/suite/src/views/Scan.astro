@@ -14,6 +14,8 @@ interface Props {
 }
 const { lang } = Astro.props;
 const t = say(lang);
+/** The long sheet of 34 cm is from America. */
+const legal = factsOf(lang).paper === "letter" || lang === "pt";
 const lens = "M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z";
 ---
 
@@ -80,7 +82,7 @@ const lens = "M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0
       </div>
       <div class="sec">
         <h2>{t("Tamaño de hoja")}</h2>
-        <Seg id="paper" label={t("Tamaño de hoja")} options={[["auto", "Auto"], ["letter", t("Carta")], ["legal", t("Oficio")], ["a4", "A4"]]} value="auto" />
+        <Seg id="paper" label={t("Tamaño de hoja")} options={[["auto", "Auto"], ["letter", t("Carta")], ...(legal ? ([["legal", t("Oficio")]] as [string, string][]) : []), ["a4", "A4"]]} value="auto" />
       </div>
       <div class="sec">
         <h2>{t("Texto")}</h2>

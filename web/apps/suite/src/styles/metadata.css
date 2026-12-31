@@ -3,6 +3,7 @@
 .start { flex: 1; display: grid; justify-items: center; align-content: center; gap: 14px; padding: 24px; }
 .start .quiet { padding: 0 22px; background: #fff; }
 .three { grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }
+.three > * { padding-inline: 4px; font-size: 14px; }
 .meta .drop { min-height: 320px; }
 .report { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; padding: clamp(20px, 3vw, 40px); display: flex; flex-direction: column; gap: 22px; }
 .report header { display: flex; align-items: center; gap: 22px; }

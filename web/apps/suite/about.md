@@ -33,7 +33,7 @@ La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, S
 - `scan.worker.ts` hace todo el trabajo con píxeles, una hoja a la vez. La cámara usa otro worker para el contorno en vivo.
 - `pdf.ts` guarda JPEG o un bit por píxel (Tinta) y, si se pide, el texto invisible encima.
 - `read.ts` usa Tesseract. El lector y los idiomas salen de este mismo sitio (`/ocr/` se copia de npm al compilar) y se descargan solo al pedir texto: unos 4 MB.
-- Los textos están en `src/lib/i18n/scan.ts`.
+- Sus textos en inglés están en `src/lib/i18n/scan.ts`.
 
 ## Holi PDF
 
@@ -109,16 +109,17 @@ Currículum (`/es/documentos/curriculum/`) y cotización, recibo y nota de venta
 
 ## Idiomas y páginas
 
-- `src/lib/i18n/en.ts` es el catálogo: el texto en español es la clave. En scripts y workers se usa `t("…")`; en páginas, `say(lang)`. TypeScript avisa si falta una traducción. Un worker recibe el idioma en su `name`.
-- `src/lib/site.ts` lista cada página con su dirección, título y descripción por idioma. De ahí salen menús, canonical, hreflang, sitemap y `llms.txt`. Inglés en `/`, español en `/es/`.
-- Las pantallas están en `src/views/` y las rutas de `src/pages/` solo eligen idioma.
-- Para una herramienta nueva: una entrada en `site.ts`, otra en `tools.ts`, su vista, sus dos rutas y al menos una tarea.
+- Seis idiomas: inglés en `/`, y español, portugués de Brasil, francés, alemán e italiano en su carpeta. **Cómo agregar una herramienta en todos, cómo agregar otro idioma y qué términos usa la gente en cada uno: [`src/lib/i18n/languages.md`](src/lib/i18n/languages.md).** Léelo antes de crear una pantalla.
+- El texto en español es la clave. En scripts y workers se usa `t("…")`; en páginas, `say(lang)`. TypeScript avisa si falta una traducción en cualquier idioma. Un worker que escribe textos se inicia con `speaker(…)`.
+- `src/lib/site.ts` lista cada página en inglés y español; las demás están en `src/lib/i18n/<idioma>/pages.ts`. De ahí salen menús, canonical, hreflang, sitemap y `llms.txt`. Usa `has`, `pathOf` y `pageOf`: una página puede no existir en un idioma.
+- Las pantallas están en `src/views/`. Cada página tiene un solo archivo de ruta para todos los idiomas, `src/pages/[...<página>].astro`.
+- Para una herramienta nueva: una entrada en `site.ts` y en el `pages.ts` de cada idioma, otra en `tools.ts`, su vista, su ruta y al menos una tarea.
 
 ## Herramientas y tareas
 
 Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el nombre de un programa.
 
-- Una función nueva es una **tarea** (una línea en `src/lib/tasks.ts` y su nombre en inglés en `i18n/tasks.ts`) si trabaja con lo mismo que una herramienta que ya existe: un PDF, una foto, un video, un código. Con eso aparece en la portada, el menú, la búsqueda y `/todo/`.
+- Una función nueva es una **tarea** (una línea en `src/lib/tasks.ts` y su nombre y sus palabras en cada idioma) si trabaja con lo mismo que una herramienta que ya existe: un PDF, una foto, un video, un código. Con eso aparece en la portada, el menú, la búsqueda y `/todo/`.
 - Es una **herramienta** nueva solo si trabaja con otro tipo de cosa o necesita otra pantalla.
 - `families` dice en qué listas sale la tarea, tantas como haga falta; la primera es la principal. Las listas están en `src/lib/families.ts` (por tipo de archivo: PDF, Imagen, Video, Audio, Documentos, Excel; por acción: Comprimir, Convertir, Proteger) y se dibujan con `src/views/Family.astro`.
 - Una tarea se repite en las listas, pero su página tiene una sola dirección, dentro de su familia principal: `/es/<familia>/<tarea>/`. Así Google no ve páginas iguales. Las rutas `/pdf/`, `/image/` y `/video/` son listas; los talleres son `pdf`, `image` y `video` en `site.ts`.
@@ -128,7 +129,7 @@ Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el no
 - `files` dice con qué archivos sirve la tarea. Al soltar un archivo en la portada solo se ofrecen esas.
 - El archivo viaja a la herramienta por IndexedDB (`src/lib/pass.ts`) y se borra al llegar. `takeFiles` ya lo recibe; una pantalla que no lo use debe llamar a `receive`.
 - `top` pone la tarea entre los atajos de la portada. Que no pasen de diez.
-- `tasks.test.ts` prueba búsquedas reales: agrega una por cada tarea nueva.
+- `tasks.test.ts` (inglés y español) e `i18n/search.test.ts` (los demás) prueban búsquedas reales: agrega una por cada tarea nueva.
 - `src/lib/news.ts` es el registro de versiones; la primera debe coincidir con `package.json`.
 - `public/_headers` y `_redirects` son para Cloudflare. `public/sw.js` retira el service worker de la web anterior.
 - HEIC: `src/lib/image/open.ts` usa el lector del navegador y, si no puede, libheif (1.5 MB, solo al abrir una).
@@ -152,7 +153,7 @@ Falta: impresora real, celulares reales, Safari y Firefox. El código de barras 
 
 - `src/lib/landings.ts` da página propia a las tareas que la gente busca por su nombre. Google no toma en cuenta lo que va después de `#`. La página recibe el archivo (`Give.astro`, `scripts/give.ts`) y abre la herramienta lista; la herramienta sigue en un solo lugar.
 - `hrefOf(task, lang)` da esa página o, si no hay, la herramienta. Úsala en las listas que se escriben al compilar; `linkOf` va directo a la herramienta y es lo que usan la búsqueda y todo lo que ya lleva un archivo (`data-to`), porque solo la herramienta puede recibirlo. No importes `landings.ts` en un script: son 40 KB de texto.
-- Las guías son Markdown en `src/guides/<idioma>/`. El mismo nombre de archivo en los dos idiomas es la misma guía; puede existir en uno solo. Los nombres de botones que citan deben coincidir con la pantalla: revisa las guías al cambiar uno.
+- Las guías son Markdown en `src/guides/<idioma>/`. El mismo nombre de archivo es la misma guía en todos los idiomas. Puede existir solo en español; si está en inglés, debe estar en los demás. Los nombres de botones que citan deben coincidir con la pantalla: revisa las guías al cambiar uno.
 - Una guía responde una pregunta ("cómo…") y una página de tarea hace la tarea: no escribas las dos para la misma búsqueda. Solo guías de funciones estables y con datos comprobados.
 - El sitemap, `llms.txt` y los datos estructurados salen solos de estas listas. No se usan `FAQPage` ni `HowTo`: Google ya no los muestra.
 - Al descargar, `saveFile` avisa con el evento `holi-saved` y `scripts/next.ts` ofrece seguir en otra herramienta con ese archivo. `AFTER`, en `tasks.ts`, dice qué ofrecer. Si guardas un ZIP, pasa sus archivos como tercer dato.

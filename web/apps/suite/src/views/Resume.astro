@@ -49,8 +49,8 @@ const thumb = (name: string) => thumbs[`../lib/docs/thumbs/${name}.webp`].defaul
           <label class="h" for="gap">{t("Espacio")}<span class="v" id="gap-v"></span></label>
           <input type="range" id="gap" min="0.6" max="1.6" step="0.1" value="1" />
         </div>
-        <span class="h">{t("Idioma del currículum")}</span>
-        <Seg id="lang" label={t("Idioma del currículum")} value={lang} options={LANGS.map(({ id, name }) => [id, name] as [string, string])} />
+        <label class="field"><span>{t("Idioma del currículum")}</span>
+          <select id="lang">{LANGS.map(({ id, name }) => <option value={id} selected={id === lang}>{name}</option>)}</select></label>
         <p class="note">{t("Cambia los títulos y las fechas. Lo que escribiste no se traduce.")}</p>
       </div>
       <div class="sec" id="review-box" hidden>

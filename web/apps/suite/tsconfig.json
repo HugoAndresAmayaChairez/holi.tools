@@ -1,4 +1,5 @@
 {
   "extends": "astro/tsconfigs/strict",
-  "compilerOptions": { "lib": ["ES2022", "DOM", "DOM.Iterable"] }
+  "compilerOptions": { "lib": ["ES2022", "DOM", "DOM.Iterable"] },
+  "exclude": ["dist"]
 }

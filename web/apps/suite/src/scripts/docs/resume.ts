@@ -103,7 +103,7 @@ function show(resume: Resume): void {
   fit(look.fit);
   size(look.size);
   gap(look.gap);
-  language.set(resume.lang);
+  language.value = resume.lang;
   follow(resume);
 }
 /** What depends on a choice in the look. */
@@ -280,7 +280,7 @@ function adder(resume: Resume): HTMLElement {
       rebuilt();
       desk.find(section.entries[0] ? `e-${section.entries[0].id}` : `s-${section.id}`);
     } }, line(ICONS.plus, 16), t(NAMES[key])))),
-    el("datalist", { id: "levels" }, ...(["Lengua materna", "Avanzado (C1)", "Intermedio alto (B2)", "Intermedio (B1)", "Básico (A2)"] as const).map((level) => el("option", { value: resume.lang === LANG ? t(level) : level }))));
+    el("datalist", { id: "levels" }, ...(["Lengua materna", "Avanzado (C1)", "Intermedio alto (B2)", "Intermedio (B1)", "Básico (A2)"] as const).map((level) => el("option", { value: resume.lang === LANG ? t(level) : resume.lang === "es" ? level : (/\w\d/.exec(level)?.[0] ?? "C2") }))));
 }
 
 /* ---------- what is missing ---------- */
@@ -314,6 +314,7 @@ const paper = bindSeg("paper", (value) => change(({ look }) => (look.paper = val
 const fit = bindToggle("fit", (on) => change(({ look }) => (look.fit = on)));
 const size = bindRange("size", (value) => t("{0} pt", value), (value) => change(({ look }) => (look.size = value), "size"));
 const gap = bindRange("gap", (value) => t("{0} %", Math.round(value * 100)), (value) => change(({ look }) => (look.gap = value), "gap"));
-const language = bindSeg("lang", (value) => { desk.now.lang = value as Resume["lang"]; rebuilt(); });
+const language = $<HTMLSelectElement>("#lang");
+language.addEventListener("change", () => { desk.now.lang = language.value as Resume["lang"]; rebuilt(); });
 
 void desk.start();
