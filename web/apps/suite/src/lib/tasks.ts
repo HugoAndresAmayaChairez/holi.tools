@@ -84,8 +84,8 @@ const ALL: Task[] = [
   { id: "drop-screen", tool: "drop", name: "Mostrar tu pantalla a alguien", words: "compartir ver remoto share screen show", page: "drop" },
   { id: "drop-chat", tool: "drop", name: "Abrir una sala para chatear", words: "mensajes temporal privado texto grupo chat room private messages notes notas", page: "drop" },
 
-  { id: "meta-see", tool: "metadata", name: "Ver qué datos esconde un archivo", words: "metadatos exif informacion autor fecha camara hidden data info author date metadata", page: "metadata", files: ANY },
-  { id: "meta-place", tool: "metadata", name: "Quitar la ubicación de una foto", words: "gps lugar metadatos exif borrar limpiar privacidad location remove clean privacy", page: "metadata", files: ["image", "video"] },
+  { id: "meta-see", tool: "metadata", name: "Ver qué datos esconde un archivo", words: "metadatos exif informacion autor fecha camara carpeta folder hidden data info author date metadata", page: "metadata", files: ANY },
+  { id: "meta-place", tool: "metadata", name: "Quitar la ubicación de una foto", words: "gps lugar metadatos exif borrar limpiar privacidad carpeta folder location remove clean privacy", page: "metadata", files: ["image", "video"] },
 ];
 export const TASKS = ALL.filter((task) => LIVE || task.page !== "pages");
 

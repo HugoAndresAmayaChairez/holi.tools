@@ -2,7 +2,9 @@ import { count, LANG, t } from "../../lib/i18n";
 import type { Entry, Group, Report } from "../../lib/metadata/bytes";
 import { bytes } from "../../lib/image/plan";
 import { saveFile } from "../../lib/files";
-import { saveAll, takeFiles } from "../files";
+import { ZIP_LIMIT, zipBlobs } from "../../lib/video/zip";
+import { takeFiles } from "../files";
+import { pathOf } from "../folders";
 import { $, bindToggle, el, line, toast, work } from "../ui";
 
 interface Item {
@@ -93,33 +95,47 @@ const extension = (name: string) => /\.([^.]{1,5})$/.exec(name)?.[1] ?? "";
 function picture(item: Item): HTMLElement {
   const blank = () => el("span", { class: "blank" }, extension(item.file.name).toUpperCase().slice(0, 4));
   if (!item.picture) return blank();
-  const image = el("img", { src: item.picture, alt: "" });
+  const image = el("img", { loading: "lazy", src: item.picture, alt: "" });
   image.addEventListener("error", () => {
     item.picture = undefined;
     image.replaceWith(blank());
   });
   return image;
 }
-function drawList() {
-  $("#list").replaceChildren(
-    ...items.map((item) => {
-      const [words, tone] = short(item);
-      const remove = el("button", { type: "button", class: "x", "aria-label": t("Quitar {0}", item.file.name), onclick: () => {
-        const at = items.indexOf(item);
-        items = items.filter((one) => one !== item);
-        if (picked === item.id) picked = items[Math.min(at, items.length - 1)]?.id ?? "";
-        draw();
-      } });
-      remove.append(line("M6 6l12 12M18 6L6 18", 18));
-      return el(
-        "div",
-        { class: `ph${item.id === picked ? " on" : ""}` },
-        el("button", { type: "button", "aria-current": String(item.id === picked), onclick: () => { picked = item.id; draw(); } },
-          picture(item), el("span", {}, el("b", {}, item.file.name), el("small", { class: tone }, words))),
-        remove,
-      );
-    }),
+function rowOf(item: Item): HTMLElement {
+  const [words, tone] = short(item);
+  const remove = el("button", { type: "button", class: "x", "aria-label": t("Quitar {0}", item.file.name), onclick: () => {
+    const at = items.indexOf(item);
+    items = items.filter((one) => one !== item);
+    if (picked === item.id) picked = items[Math.min(at, items.length - 1)]?.id ?? "";
+    draw();
+  } });
+  remove.append(line("M6 6l12 12M18 6L6 18", 18));
+  return el(
+    "div",
+    { class: `ph${item.id === picked ? " on" : ""}` },
+    el("button", { type: "button", "aria-current": String(item.id === picked), onclick: () => { picked = item.id; draw(); } },
+      picture(item), el("span", {}, el("b", { title: pathOf(item.file) }, item.file.name), el("small", { class: tone }, words))),
+    remove,
   );
+}
+/* A folder may bring thousands of files: only the rows that changed are drawn again. */
+const rows = new Map<string, { sign: string; row: HTMLElement }>();
+function drawList() {
+  const now = items.map((item) => {
+    const sign = `${!!item.report} ${item.id === picked}`;
+    const kept = rows.get(item.id);
+    if (kept?.sign === sign) return kept.row;
+    const row = rowOf(item);
+    kept?.row.replaceWith(row);
+    rows.set(item.id, { sign, row });
+    return row;
+  });
+  const list = $("#list");
+  if (now.length === list.children.length && now.every((row, at) => row === list.children[at])) return;
+  const known = new Set(items.map((item) => item.id));
+  for (const id of rows.keys()) if (!known.has(id)) rows.delete(id);
+  list.replaceChildren(...now);
 }
 
 let shown = "";
@@ -155,7 +171,7 @@ function drawReport(item: Item | undefined) {
     ];
   });
   box.replaceChildren(
-    el("header", {}, image, el("div", {}, el("h1", {}, headline(item)), el("p", {}, [item.file.name, report?.kind, bytes(item.file.size)].filter(Boolean).join(" · ")))),
+    el("header", {}, image, el("div", {}, el("h1", {}, headline(item)), el("p", {}, [pathOf(item.file), report?.kind, bytes(item.file.size)].filter(Boolean).join(" · ")))),
     ...(facts.length ? [el("div", { class: "facts" }, ...facts)] : []),
     ...(report?.note ? [el("p", { class: "note" }, report.note)] : []),
   );
@@ -184,29 +200,58 @@ function draw() {
   drawChecks(item);
   const ready = cleanable();
   const waiting = items.some((one) => !one.report);
-  $("#count").textContent = items.length ? String(items.length) : "";
+  const read = items.filter((one) => one.report).length;
+  $("#count").textContent = !items.length ? "" : waiting && items.length > 1 ? `${read} / ${items.length}` : String(items.length);
   $<HTMLButtonElement>("#empty").disabled = !items.length;
   $<HTMLButtonElement>("#csv").disabled = waiting || !items.some((one) => one.report?.entries.length);
   const one = $<HTMLButtonElement>("#one");
   one.hidden = items.length < 2;
   one.disabled = !item || !ready.includes(item);
+  const out = waiting ? 0 : items.length - ready.length;
+  $("#left-out").hidden = !out || !ready.length;
+  $("#left-out").textContent = count(out, "{0} archivo no va en la descarga porque no pudimos limpiarlo.", "{0} archivos no van en la descarga porque no pudimos limpiarlos.");
   const button = $<HTMLButtonElement>("#export");
-  if (button.dataset.state) return;
+  // Also while it says "Listo": files added in that moment are not read yet.
   button.disabled = waiting || !ready.length;
+  if (button.dataset.state) return;
   $("span", button).textContent = ready.length > 1 ? t("Descargar {0} copias", ready.length) : t("Descargar copia limpia");
 }
 
 /* ---------- saving ---------- */
-function named(list: Item[]): { name: string; blob: Blob }[] {
+function named(list: Item[], whole = true): { name: string; blob: Blob }[] {
   const used = new Set<string>();
   return list.map((item, at) => {
     const end = extension(item.file.name);
-    const base = renamed ? t("archivo-{0}", at + 1) : t("{0}-limpio", item.file.name.replace(/\.[^.]{1,5}$/, ""));
+    const plain = item.file.name.replace(/\.[^.]{1,5}$/, "");
+    // A folder keeps its shape and its names; only the folder itself says it is the clean one.
+    const [top, ...inner] = whole ? pathOf(item.file).split("/").slice(0, -1) : [];
+    const folder = top ? `${[t("{0}-limpio", top), ...inner].join("/")}/` : "";
+    const base = folder + (renamed ? t("archivo-{0}", at + 1) : folder ? plain : t("{0}-limpio", plain));
     let name = end ? `${base}.${end}` : base;
     for (let copy = 2; used.has(name.toLowerCase()); copy++) name = end ? `${base}-${copy}.${end}` : `${base}-${copy}`;
     used.add(name.toLowerCase());
     return { name, blob: item.report!.clean! };
   });
+}
+/** One copy as it is, or a ZIP. What does not fit in one ZIP goes in several. */
+async function saveCopies(list: Item[]): Promise<void> {
+  if (list.length === 1) {
+    const [{ name, blob }] = named(list, false);
+    return saveFile(name, blob);
+  }
+  const packs: { name: string; blob: Blob }[][] = [];
+  let size = Infinity;
+  for (const file of named(list)) {
+    if (size + file.blob.size > ZIP_LIMIT || packs[packs.length - 1].length >= 60_000) {
+      packs.push([]);
+      size = 0;
+    }
+    packs[packs.length - 1].push(file);
+    size += file.blob.size + 500;
+  }
+  for (const [at, pack] of packs.entries()) {
+    await saveFile(`${t("copias-limpias")}${packs.length > 1 ? `-${at + 1}` : ""}.zip`, await zipBlobs(pack));
+  }
 }
 const cell = (value: string) => {
   // A leading = or + would run as a formula when a spreadsheet opens the report.
@@ -214,20 +259,20 @@ const cell = (value: string) => {
   return `"${safe.replace(/"/g, '""')}"`;
 };
 const button = $<HTMLButtonElement>("#export");
-button.addEventListener("click", () => void work(button, t("Listo"), () => saveAll(named(cleanable()), `${t("copias-limpias")}.zip`)));
+button.addEventListener("click", () => void work(button, t("Listo"), () => saveCopies(cleanable())));
 button.addEventListener("settled", draw);
 $("#one").addEventListener("click", async () => {
   const item = cleanable().find((one) => one.id === picked);
   if (!item) return;
   try {
-    await saveAll(named([item]), "");
+    await saveCopies([item]);
   } catch (error) {
     console.error(error);
     toast(t("No se pudo descargar la copia."));
   }
 });
 $("#csv").addEventListener("click", async () => {
-  const rows = items.flatMap((item) => (item.report?.entries ?? []).map((entry) => [item.file.name, GROUPS[entry.group].name, entry.name, entry.value]));
+  const rows = items.flatMap((item) => (item.report?.entries ?? []).map((entry) => [pathOf(item.file), GROUPS[entry.group].name, entry.name, entry.value]));
   const text = [[t("Archivo"), t("Tipo"), t("Dato"), t("Valor")], ...rows].map((row) => row.map(cell).join(",")).join("\r\n");
   try {
     // The mark at the start makes Excel read the accents.
@@ -245,5 +290,6 @@ $("#empty").addEventListener("click", () => {
   toast(t("Lista vacía"), { name: t("Deshacer"), run: () => { items = before; picked = before[0].id; draw(); next(); } });
 });
 bindToggle("rename", (on) => { renamed = on; });
-takeFiles(add);
+if (!("webkitdirectory" in HTMLInputElement.prototype)) document.querySelectorAll<HTMLElement>("[data-folder]").forEach((label) => (label.hidden = true));
+takeFiles(add, { folders: true });
 draw();

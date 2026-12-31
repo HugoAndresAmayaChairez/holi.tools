@@ -21,8 +21,9 @@ const t = say(lang);
       <div class="sec queue">
         <h2>{t("Archivos")} <span class="v" id="count"></span></h2>
         <div id="list"></div>
-        <div class="two">
+        <div class="two three">
           <label class="quiet">{t("Agregar")}<input type="file" multiple data-add aria-label={t("Agregar archivos")} /></label>
+          <label class="quiet" data-folder>{t("Carpeta")}<input type="file" webkitdirectory data-add aria-label={t("Agregar una carpeta")} /></label>
           <button type="button" class="quiet" id="empty">{t("Vaciar")}</button>
         </div>
       </div>
@@ -36,6 +37,7 @@ const t = say(lang);
           <span>{t("Suéltalos aquí o tócame para elegirlos. Fotos, videos, PDF, Word, Excel, PowerPoint y MP3.")}</span>
           <input type="file" multiple data-add aria-label={t("Elegir archivos")} />
         </label>
+        <label class="quiet" data-folder><span>{t("Elegir una carpeta entera")}</span><input type="file" webkitdirectory data-add aria-label={t("Elegir una carpeta entera")} /></label>
       </div>
       <article class="report" id="report" aria-live="polite" hidden></article>
     </main>
@@ -49,6 +51,7 @@ const t = say(lang);
         <p class="note">{t("Nombres como IMG_20260501 también dicen la fecha. La copia se llamará archivo-1.")}</p>
       </div>
       <div class="sec foot">
+        <p class="note" id="left-out" hidden></p>
         <div class="save">
           <button type="button" class="quiet" id="one" hidden>{t("Solo este")}</button>
           <button type="button" class="go press" id="export" disabled><b></b><span>{t("Descargar copia limpia")}</span></button>

@@ -3,6 +3,14 @@ import type { Lang } from "./i18n";
 /** One entry per public release; the first one matches package.json. */
 export const NEWS: { version: string; date: string; items: Record<Lang, string[]> }[] = [
   {
+    version: "1.2.0",
+    date: "2026-12-31",
+    items: {
+      en: ["Metadata: choose or drop a whole folder, with everything inside it, and download it clean with the same folders."],
+      es: ["Metadata: elige o suelta una carpeta entera, con todo lo que tiene dentro, y descárgala limpia con las mismas carpetas."],
+    },
+  },
+  {
     version: "1.1.0",
     date: "2026-12-31",
     items: {
