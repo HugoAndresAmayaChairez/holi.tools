@@ -1,13 +1,24 @@
+import { familyOf } from "../lib/families";
 import { SAVED } from "../lib/files";
-import { t } from "../lib/i18n";
+import { LANG, t } from "../lib/i18n";
+import { pathOf, type PageId } from "../lib/site";
 import { search } from "../lib/tasks";
-import { taskLink, walk } from "./tasks";
+import { cameFrom, taskLink, walk } from "./tasks";
 import { $ } from "./ui";
 
 const button = $<HTMLButtonElement>("#tools");
 const menu = $("#tools-menu");
 const find = $<HTMLInputElement>("#tools-find");
 const found = $("#tools-found");
+
+/* Someone who came from Compress goes back to Compress, not to the main list of this tool. */
+const back = document.querySelector<HTMLAnchorElement>("#back");
+if (back) {
+  const family = familyOf(back.dataset.page as PageId, cameFrom())!;
+  back.href = pathOf(family.page, LANG);
+  back.setAttribute("aria-label", t("Volver a {0}", t(family.name)));
+  $("span", back).textContent = t(family.name);
+}
 
 function filter() {
   const asked = find.value.trim();

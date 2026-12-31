@@ -34,7 +34,7 @@ export const LANDINGS: Landing[] = [
       heading: "Quitar el fondo de una foto",
       lead: "Elige una foto y descárgala con fondo transparente, blanco o del color que quieras, a su tamaño completo.",
       steps: [
-        "Elige tu foto. Se abre en Image con la opción Fondo lista.",
+        "Elige tu foto. Se abre en Imagen con la opción Fondo lista.",
         "Activa «Quitar el fondo». Si no acierta, dile si quieres conservar una persona o un objeto.",
         "Corrige a mano lo que falte con Recuperar y Borrar, elige el fondo nuevo y descarga.",
       ],
@@ -111,7 +111,7 @@ export const LANDINGS: Landing[] = [
       lead: "Las fotos del iPhone que no abren en otra computadora o que un sitio no acepta, listas en JPG.",
       steps: [
         "Elige tus fotos HEIC, todas las que quieras.",
-        "Se abren en Image con el formato JPG ya elegido. Si quieres, sube o baja la calidad.",
+        "Se abren en Imagen con el formato JPG ya elegido. Si quieres, sube o baja la calidad.",
         "Descarga. Si son varias, bajan juntas en un ZIP.",
       ],
       more: [
@@ -294,7 +294,7 @@ export const LANDINGS: Landing[] = [
     task: "video-sound",
     also: ["voice-text", "audio-stems", "audio-cut"],
     es: {
-      path: "/es/audio/video-a-mp3/",
+      path: "/es/video/a-mp3/",
       title: "Convertir un video a MP3 gratis",
       description: "Saca el audio de un video y guárdalo en MP3. También convierte notas de voz, M4A, OGG y WAV. Muchos a la vez, sin subirlos.",
       heading: "Convertir un video a MP3",
@@ -311,7 +311,7 @@ export const LANDINGS: Landing[] = [
       ],
     },
     en: {
-      path: "/audio/video-to-mp3/",
+      path: "/video/to-mp3/",
       title: "Convert a video to MP3, free",
       description: "Take the sound out of a video and save it as MP3. It also converts voice notes, M4A, OGG and WAV. Many at once, no upload.",
       heading: "Convert a video to MP3",
@@ -414,7 +414,7 @@ export const LANDINGS: Landing[] = [
       heading: "Sacar el texto de una foto",
       lead: "Toma foto a un libro, un recibo o una hoja impresa y copia lo que dice, sin volver a escribirlo.",
       steps: [
-        "Elige tus fotos. Scan encuentra cada hoja, la endereza y le quita las sombras.",
+        "Elige tus fotos. Escanear encuentra cada hoja, la endereza y le quita las sombras.",
         "Elige el idioma y toca «Sacar el texto».",
         "Corrige lo que haga falta, y cópialo o descárgalo en TXT.",
       ],

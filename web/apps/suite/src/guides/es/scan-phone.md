@@ -16,7 +16,7 @@ also: [scan-text, pdf-sign, pdf-compress]
 
 ## 2. Escanéala
 
-1. En el celular, abre [Scan](/es/scan/) y toca **Usar cámara**.
+1. En el celular, abre [Escanear](/es/escanear/) y toca **Usar cámara**.
 2. Apunta desde arriba. Cuando encuentra la hoja, la toma sola.
 3. Sigue con las demás hojas y cierra la cámara al terminar.
 4. Revisa las esquinas y descarga el PDF.
@@ -37,4 +37,4 @@ Cambia el aspecto a **Tinta** o el archivo a **Ligero**. Si ya lo descargaste, �
 
 ## Las apps que ya trae tu teléfono
 
-En iPhone, la app **Notas** también escanea: crea una nota y busca la opción de escanear documentos. En Android puedes hacerlo desde **Google Drive**. Las dos son buenas. Scan te sirve si estás en una computadora, si ya tienes las fotos o si no quieres guardarlas en una cuenta.
+En iPhone, la app **Notas** también escanea: crea una nota y busca la opción de escanear documentos. En Android puedes hacerlo desde **Google Drive**. Las dos son buenas. Escanear te sirve si estás en una computadora, si ya tienes las fotos o si no quieres guardarlas en una cuenta.

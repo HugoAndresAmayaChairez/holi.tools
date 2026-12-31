@@ -3,7 +3,7 @@ import { say, type Lang } from "../lib/i18n";
 import Base from "../layouts/Base.astro";
 import Icon from "../components/Icon.astro";
 import { linkOf, TASKS } from "../lib/tasks";
-import { nameOf, TOOLS } from "../lib/tools";
+import { shelf } from "../lib/families";
 import { DONATE, LANGS, pathOf, REPORT } from "../lib/site";
 import "../styles/home.css";
 
@@ -57,13 +57,13 @@ const t = say(lang);
         <p class="nothing" id="nothing" hidden>{t("Todavía no hacemos eso. Cuéntanos qué te falta y lo tomamos en cuenta.")} <a href={REPORT}>{t("Proponer una herramienta")}</a></p>
         <nav class="tools" id="tools" aria-label={t("Lista de herramientas")}>
           {
-            TOOLS.filter((tool) => tool.page).map((tool) => (
-              <a class="card" href={pathOf(tool.page!, lang)} style={`background:${tool.color};color:${tool.ink};--ink:${tool.ink}`}>
+            shelf(lang, t).map((item) => (
+              <a class="card" href={item.href} style={`background:${item.look.color};color:${item.look.ink};--ink:${item.look.ink}`}>
                 <span>
-                  <span class="u">{nameOf(tool, lang)}</span>
-                  <svg aria-hidden="true" width="40" height="40" viewBox="2 2 20 20"><Fragment set:html={tool.glyph} /></svg>
+                  <span class="u">{item.name}</span>
+                  <svg aria-hidden="true" width="40" height="40" viewBox="2 2 20 20"><Fragment set:html={item.look.glyph} /></svg>
                 </span>
-                <span>{t(tool.summary)}</span>
+                <span>{t(item.summary)}</span>
               </a>
             ))
           }

@@ -32,7 +32,7 @@ Do not take a screenshot of it to make it lighter. It sometimes works, but small
 
 ## If it is a video
 
-For email, [Video](/video/) has the **Email** goal, which leaves it under 18 MB. Gmail and others accept up to 25 MB, but attachments grow when they are sent. If it does not fit, upload it and share the link.
+For email, [Video](/video/edit/#mail) has the **Email** goal, which leaves it under 18 MB. Gmail and others accept up to 25 MB, but attachments grow when they are sent. If it does not fit, upload it and share the link.
 
 ## Before you send it again
 

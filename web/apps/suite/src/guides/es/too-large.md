@@ -21,7 +21,7 @@ Abre [Comprimir PDF](/es/pdf/comprimir/), elige **Peso máximo** y escribe el n�
 ¿No baja lo suficiente? Entonces son muchas hojas escaneadas. Prueba en este orden:
 
 1. Quita las hojas que no te pidieron.
-2. Vuelve a escanearlas en [Scan](/es/scan/) con el aspecto **Tinta**, que pesa mucho menos.
+2. Vuelve a escanearlas en [Escanear](/es/escanear/) con el aspecto **Tinta**, que pesa mucho menos.
 3. Si te dejan subir varios archivos, [divídelo](/es/pdf/dividir/).
 
 ## Si es una foto
@@ -32,7 +32,7 @@ No le tomes captura de pantalla para que pese menos. Funciona a veces, pero las 
 
 ## Si es un video
 
-Para correo, [Video](/es/video/) tiene la meta **Correo**, que lo deja en menos de 18 MB. Gmail y otros aceptan hasta 25 MB, pero los adjuntos crecen al enviarse. Si no cabe, súbelo a la nube y manda el enlace.
+Para correo, [Video](/es/video/editar/#mail) tiene la meta **Correo**, que lo deja en menos de 18 MB. Gmail y otros aceptan hasta 25 MB, pero los adjuntos crecen al enviarse. Si no cabe, súbelo a la nube y manda el enlace.
 
 ## Antes de volver a enviarlo
 

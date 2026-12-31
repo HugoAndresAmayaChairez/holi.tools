@@ -1,12 +1,23 @@
-import { t } from "../lib/i18n";
+import { listOf } from "../lib/families";
+import { LANG, t } from "../lib/i18n";
 import { leave } from "../lib/pass";
-import { fileKind } from "../lib/tasks";
+import { pathOf } from "../lib/site";
+import { fileKind, TASKS } from "../lib/tasks";
+import { cameFrom } from "./tasks";
 import { $ } from "./ui";
 
 /** Takes files on the page of one task, or in a guide, and opens the tool with them. */
 const box = $("#give");
 const kinds = box.dataset.kinds?.split(",");
 const input = document.querySelector<HTMLInputElement>("#give-files");
+
+// Someone who came from Compress goes back to Compress, as in the tools.
+const up = document.querySelector<HTMLAnchorElement>("#up[data-task]");
+if (up) {
+  const list = listOf(TASKS.filter((task) => task.id === up.dataset.task), cameFrom())!;
+  up.href = pathOf(list.page, LANG);
+  up.textContent = t(list.name);
+}
 
 async function take(all: File[]): Promise<void> {
   if (!all.length || box.dataset.busy) return;

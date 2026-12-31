@@ -19,7 +19,7 @@ Toma varias. Es más fácil elegir que corregir.
 
 ## 2. Ponla a la medida
 
-1. Abre [Foto para documentos](/es/image/documentos/) y elige **Infantil**.
+1. Abre [Foto para documentos](/es/imagen/documentos/) y elige **Infantil**.
 2. Suelta tu foto. Se endereza y se centra sola.
 3. Si el fondo no quedó blanco, elige **Blanco** en Fondo.
 4. Elige el papel de **10×15** y descarga la hoja en PDF o JPG.

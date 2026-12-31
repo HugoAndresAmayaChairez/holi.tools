@@ -30,7 +30,7 @@ Usa el estilo **Sólido**. Los números pixelados o borrosos a veces se pueden a
 
 ## 3. Quítale los datos ocultos
 
-La foto original puede guardar el lugar y la hora en que la tomaste. La copia que descargas de Image ya sale sin esos datos.
+La foto original puede guardar el lugar y la hora en que la tomaste. La copia que descargas de Imagen ya sale sin esos datos.
 
 ## 4. Envíala y bórrala
 
