@@ -136,6 +136,14 @@ export const PAGES = {
     en: { path: "/protect/", title: "Protect your files: password, hidden data, watermark | Holi", description: "Lock a PDF, cover faces and data, add a watermark and remove the location from your photos before you share them. Free, no uploads." },
     es: { path: "/es/proteger/", title: "Proteger archivos: contraseña, datos ocultos y marca | Holi", description: "Pon contraseña a un PDF, tapa caras y datos, agrega marca de agua y quita la ubicación de tus fotos antes de compartirlas. Sin subirlas." },
   },
+  badges: {
+    en: { path: "/documents/badges/", title: "Name badge maker from Excel, free to print | Holi", description: "Turn a list into printable name badges with your design, photos and a QR code on each one. Ready-to-print PDF. No sign-up, no watermark." },
+    es: { path: "/es/documentos/gafetes/", title: "Hacer gafetes desde Excel, gratis para imprimir | Holi", description: "Convierte una lista en gafetes con tu diseño, foto y un código QR en cada uno. PDF listo para imprimir, sin registro y sin marca de agua." },
+  },
+  labels: {
+    en: { path: "/documents/labels/", title: "Print labels from Excel: address, price, barcode | Holi", description: "Turn a list into sheets of labels with prices, addresses, QR codes or barcodes. Avery sizes, plain paper and label printers. Free, no sign-up." },
+    es: { path: "/es/documentos/etiquetas/", title: "Hacer etiquetas desde Excel gratis, con código | Holi", description: "Pasa una lista a etiquetas con precio, dirección, QR o código de barras. Medidas Avery, papel normal e impresora de etiquetas. Sin registro." },
+  },
   privacy: {
     en: { path: "/privacy/", title: "Privacy | Holi", description: "What Holi does with your files, what stays in your browser and what the server can see." },
     es: { path: "/es/privacidad/", title: "Privacidad | Holi", description: "Qué hace Holi con tus archivos, qué se queda en tu navegador y qué puede ver el servidor." },
@@ -175,6 +183,10 @@ const TABS: [page: PageId, name: Text][] = [
 export const IMAGE_TABS: [page: PageId, name: Text][] = [
   ["image", "Editar fotos"],
   ["idphoto", "Para documentos"],
+];
+export const LABEL_TABS: [page: PageId, name: Text][] = [
+  ["badges", "Gafetes"],
+  ["labels", "Etiquetas"],
 ];
 export const QR_TABS = TABS.filter(([page]) => PAGE_IDS.includes(page));
 /** Sections of one workspace: they switch without leaving the page, so open files stay. */

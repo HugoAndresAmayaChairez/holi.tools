@@ -1,0 +1,124 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import "../styles/work.css";
+import "../styles/qr.css";
+import "../styles/labels.css";
+
+interface Props {
+  lang: Lang;
+  page: "badges" | "labels";
+}
+const { lang, page } = Astro.props;
+const t = say(lang);
+const badges = page === "badges";
+const add = [
+  ["text", "Texto", "M6 6h12M12 6v13"],
+  ["qr", "Código QR", "M5 5h5v5H5zM14 5h5v5h-5zM5 14h5v5H5zM14 14h1M19 14v5h-5"],
+  ["bars", "Código de barras", "M5 6v12M8.500 6v12M12 6v12M14.500 6v12M19 6v12"],
+  ["image", "Imagen", "M4 6h16v12H4zM4 16l5-5 4 4 2-2 5 5M15.500 9.500v.01"],
+  ["photo", "Foto", "M12 12a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM5 19c.6-3.200 3.200-5 7-5s6.400 1.800 7 5"],
+  ["box", "Forma", "M5 5h14v14H5z"],
+] as const;
+---
+
+<Base lang={lang} page={page}>
+  <div class="app labels" id="app" data-mode={page}>
+    <ToolBar lang={lang} tool="labels" page={page} history />
+    <aside class="panel left" aria-label={t("Tu lista")}>
+      <div class="sec list-box">
+        <h2>{t("Tu lista")} <span class="v" id="count"></span></h2>
+        <label class="quiet open">{t("Abrir Excel o CSV")}<input type="file" id="file" accept=".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.txt" aria-label={t("Abrir Excel o CSV")} /></label>
+        <label class="field" id="sheets-box" hidden>{t("Hoja del archivo")}<select id="sheets"></select></label>
+        <Seg id="how" label={t("Cómo ver la lista")} value="rows" options={[["rows", t("Lista")], ["text", t("Pegar o escribir")]]} />
+        <div id="rows" role="group" aria-label={t("Tu lista")}></div>
+        <div class="paste" id="paste" hidden>
+          <p class="note">{t("Pega aquí tus columnas de Excel o escribe un nombre por línea.")}</p>
+          <label class="sr" for="text">{t("Lista en texto")}</label>
+          <textarea id="text" spellcheck="false" class="hex"></textarea>
+          <div class="toggle-row">{t("La primera línea son títulos")}<button type="button" class="toggle" id="head" role="switch" aria-checked="true" aria-label={t("La primera línea son títulos")}></button></div>
+        </div>
+        <button type="button" class="quiet" id="add-row">{badges ? t("Agregar a alguien más") : t("Agregar otra etiqueta")}</button>
+      </div>
+      <div class="sec" id="row-box" hidden>
+        <h2><span id="row-title"></span> <button type="button" class="link danger" id="row-remove">{t("Quitar")}</button></h2>
+        <div class="stack" id="row-fields"></div>
+      </div>
+      <div class="sec" id="photos-box" hidden>
+        <h2>{t("Fotos")} <span class="v" id="photos-count"></span></h2>
+        <p class="note">{t("El nombre de cada archivo debe coincidir con la columna de la foto o con el nombre de la persona.")}</p>
+        <label class="quiet">{t("Elegir fotos")}<input type="file" id="photos" multiple accept="image/*,.heic,.heif" aria-label={t("Elegir fotos")} /></label>
+      </div>
+    </aside>
+    <main class="stage" aria-label={t("Vista previa")}>
+      <h1 class="sr">{badges ? t("Hacer gafetes desde una lista") : t("Hacer etiquetas desde una lista")}</h1>
+      <div class="view dots" id="view">
+        <div class="board" id="board"><canvas id="canvas"></canvas><div id="items"></div></div>
+        <div class="paper" id="paper-view" hidden><canvas id="sheet"></canvas><div id="spots"></div></div>
+      </div>
+      <div class="dock">
+        <button type="button" class="icon" id="prev" aria-label={t("Anterior")}><Icon d="M14 6l-6 6 6 6" /></button>
+        <span id="where" role="status"></span>
+        <button type="button" class="icon" id="next" aria-label={t("Siguiente")}><Icon d="M10 6l6 6-6 6" /></button>
+        <Seg id="look" label={t("Vista")} value="one" options={[["one", t("Diseño")], ["sheet", t("En hoja")]]} />
+      </div>
+    </main>
+    <aside class="panel right" aria-label={t("Diseño")}>
+      <div id="inspect" hidden></div>
+      <div id="setup">
+        <div class="sec">
+          <h2>{t("Plantilla")}</h2>
+          <div class="g4" id="templates"></div>
+          <div class="g6" id="colors" role="group" aria-label={t("Color")}></div>
+        </div>
+        <div class="sec">
+          <h2>{t("Tamaño")}</h2>
+          <label class="field"><span class="sr">{t("Tamaño")}</span><select id="stock"></select></label>
+          <div class="two" id="own-box" hidden>
+            <label class="field">{t("Ancho (mm)")}<input id="own-w" type="number" inputmode="decimal" min="10" max="280" step="0.1" /></label>
+            <label class="field">{t("Alto (mm)")}<input id="own-h" type="number" inputmode="decimal" min="8" max="280" step="0.1" /></label>
+          </div>
+          <div id="paper-box"><Seg id="paper" label={t("Papel")} value="letter" options={[["letter", t("Carta")], ["a4", "A4"]]} /></div>
+          <p class="note" id="fits"></p>
+        </div>
+        <div class="sec">
+          <h2>{t("Agregar al diseño")}</h2>
+          <div class="g3" id="add">
+            {add.map(([kind, name, d]) => kind === "image"
+              ? <label class="tile kind"><Icon d={d} />{t(name)}<input type="file" id="image" accept="image/*,.heic,.heif" aria-label={t("Agregar una imagen")} /></label>
+              : <button type="button" class="tile kind" data-add-item={kind}><Icon d={d} />{t(name)}</button>)}
+          </div>
+        </div>
+        <div class="sec" style="border:0">
+          <h2>{t("Impresión")}</h2>
+          <label class="field">{t("Copias de cada una")}<select id="copies"></select></label>
+          <label class="field" id="first-box" hidden>{t("Primer folio")}<input id="first" type="number" inputmode="numeric" min="0" max="9999999" /></label>
+          <label class="field" id="skip-box">{t("Lugares ya usados de la primera hoja")}<input id="skip" type="number" inputmode="numeric" min="0" /></label>
+          <div id="cut-box">
+            <div class="toggle-row">{t("Líneas para recortar")}<button type="button" class="toggle" id="cuts" role="switch" aria-checked="true" aria-label={t("Líneas para recortar")}></button></div>
+            <label class="field">{t("Espacio entre una y otra (mm)")}<input id="gap" type="number" inputmode="decimal" min="0" max="30" step="0.5" /></label>
+          </div>
+          <details id="move-box">
+            <summary>{t("¿Tu impresora la saca movida?")}</summary>
+            <p class="note">{t("Mide cuánto se movió y escríbelo aquí. Con números negativos va hacia la izquierda o hacia arriba.")}</p>
+            <div class="two">
+              <label class="field">{t("A la derecha (mm)")}<input id="move-x" type="number" inputmode="decimal" min="-15" max="15" step="0.1" /></label>
+              <label class="field">{t("Hacia abajo (mm)")}<input id="move-y" type="number" inputmode="decimal" min="-15" max="15" step="0.1" /></label>
+            </div>
+          </details>
+        </div>
+      </div>
+      <div class="sec foot">
+        <div id="problems" role="status"></div>
+        <button type="button" class="go press" id="export" disabled><b></b><span>{t("Descargar PDF")}</span></button>
+        <p class="note" id="print-note">{t("Al imprimir, elige tamaño real o 100 %, sin ajustar a la página.")}</p>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/labels/labels";
+</script>

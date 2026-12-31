@@ -4,7 +4,7 @@ import { LIVE, pathOf, type PageId } from "./site";
 import { plain, TOOLS, type Tool } from "./tools";
 
 /** What a file is, to offer only what can be done with it. */
-export type FileKind = "image" | "video" | "audio" | "pdf" | "chat" | "other";
+export type FileKind = "image" | "video" | "audio" | "pdf" | "chat" | "sheet" | "other";
 
 /**
  * One thing a person comes to do. Tools stay few and tasks can be many: a new
@@ -27,7 +27,7 @@ export interface Task {
   top?: true;
 }
 
-const ANY: FileKind[] = ["image", "video", "audio", "pdf", "chat", "other"];
+const ANY: FileKind[] = ["image", "video", "audio", "pdf", "chat", "sheet", "other"];
 
 const ALL: Task[] = [
   { id: "pdf-merge", tool: "pdf", families: ["pdf", "documents"], name: "Unir varios PDF en uno", words: "juntar combinar pegar documentos merge join combine", page: "pdf", files: ["pdf"], top: true },
@@ -79,6 +79,14 @@ const ALL: Task[] = [
   { id: "qr-bulk", tool: "qr", families: ["excel"], name: "Muchos códigos QR y hojas de etiquetas", words: "lote masivo csv excel inventario imprimir bulk many labels print inventory", page: "bulk" },
   { id: "qr-read", tool: "qr", families: [], name: "Leer un código QR desde una imagen", words: "escanear abrir captura decodificar scan decode screenshot", page: "read", files: ["image"] },
 
+  { id: "badges-list", tool: "labels", families: ["documents", "excel"], name: "Hacer gafetes desde una lista", words: "gafete evento congreso acreditacion identificacion nombre personalizados lote csv imprimir qr name badge badges event conference tag print bulk", page: "badges", files: ["sheet"] },
+  { id: "badges-card", tool: "labels", families: ["documents", "excel", "image"], name: "Hacer credenciales con foto", words: "credencial escolar alumno empleado escuela identificacion carnet lote imprimir school employee student id card photo print", page: "badges", start: "card" },
+  { id: "labels-price", tool: "labels", families: ["documents", "excel"], name: "Hacer etiquetas de precio con código de barras", words: "etiqueta producto productos tienda inventario barras code128 sku imprimir price tag product store barcode label labels", page: "labels", start: "price", files: ["sheet"] },
+  { id: "labels-address", tool: "labels", families: ["documents", "excel"], name: "Hacer etiquetas de dirección para envíos", words: "etiqueta correo sobre paquete destinatario domicilio avery 5160 imprimir address mailing shipping label labels envelope", page: "labels", start: "address", files: ["sheet"] },
+  { id: "labels-qr", tool: "labels", families: ["documents", "excel"], name: "Hacer etiquetas con un QR distinto en cada una", words: "etiqueta codigo inventario activo fijo equipo lote imprimir asset inventory label labels", page: "labels", start: "qr", files: ["sheet"] },
+  { id: "labels-roll", tool: "labels", families: ["documents"], name: "Etiquetas para impresora térmica", words: "etiqueta rollo zebra dymo termica 50x25 4x6 thermal printer roll label labels", page: "labels", start: "roll", files: ["sheet"] },
+  { id: "labels-place", tool: "labels", families: ["documents"], name: "Tarjetas con nombre para las mesas", words: "boda invitados lugar personificador mesa evento fiesta wedding place cards guests table seating", page: "labels", start: "place", files: ["sheet"] },
+
   { id: "voice-text", tool: "voice", families: ["audio", "convert"], name: "Pasar un audio a texto", words: "transcribir transcripcion nota voz whatsapp entrevista clase junta reunion grabacion escribir dictado transcribe transcript speech interview meeting lecture voice note", page: "voice", start: "text", files: ["audio", "video"], top: true },
   { id: "voice-video", tool: "voice", families: ["video"], name: "Poner subtítulos a un video", words: "subtitular subtitulado pegar quemar letras captions subtitle reels tiktok capcut automaticos add burn", page: "voice", start: "video", files: ["video"] },
   { id: "voice-srt", tool: "voice", families: ["video", "audio"], name: "Crear un archivo SRT o VTT de subtítulos", words: "youtube subtitular captions subtitles file generar", page: "voice", start: "srt", files: ["video", "audio"] },
@@ -97,6 +105,7 @@ export const toolOf = (task: Task): Tool => TOOLS.find((tool) => tool.id === tas
 
 export function fileKind({ name, type }: { name: string; type: string }): FileKind {
   if (/whatsapp.*\.(zip|txt)$|^_chat\.txt$/i.test(name)) return "chat";
+  if (/\.(xlsx|xlsm|xls|ods|csv|tsv)$/i.test(name) || type === "text/csv") return "sheet";
   if (type === "application/pdf" || /\.pdf$/i.test(name)) return "pdf";
   if (type.startsWith("image/") || /\.(heic|heif|avif)$/i.test(name)) return "image";
   if (type.startsWith("audio/") || /\.(mp3|m4a|opus|ogg|flac|wav)$/i.test(name)) return "audio";
@@ -112,7 +121,7 @@ export function tasksFor(kinds: FileKind[]): Task[] {
 }
 
 /** Words that say nothing about what someone needs. */
-const EMPTY = new Set("a al con como de del el en la las lo los mi mis o para por que quiero necesito puedo se su sus tu tus un una unos unas y the an and for from how i in into my of on or to want need with".split(" "));
+const EMPTY = new Set("a al con como de del el en la las lo los mi mis o para por que quiero necesito puedo se su sus tu tus un una unos unas y hacer make the an and for from how i in into my of on or to want need with".split(" "));
 const split = (text: string) => plain(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const wordsOf = (text: string) => split(text).filter((word) => !EMPTY.has(word));
 

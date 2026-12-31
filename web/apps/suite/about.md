@@ -85,6 +85,20 @@ Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el no
 - HEIC: `src/lib/image/open.ts` usa el lector del navegador y, si no puede, libheif (1.5 MB, solo al abrir una).
 - `modulepreload.mjs` añade a cada página la lista de archivos que importa su script, para que se pidan a la vez. Lo que dibuja un script necesita su espacio reservado en CSS (reglas `:empty`), o la página salta al cargar.
 
+## Gafetes y etiquetas
+
+De una lista sale un PDF listo para imprimir: un gafete o una etiqueta por renglón. Páginas `/es/documentos/gafetes/` y `/es/documentos/etiquetas/`, con el mismo código (`views/Labels.astro`, `scripts/labels/`).
+
+- La lista viene de Excel, CSV, pegada o escrita. `lib/lists/` lee los archivos y es copia de la rama `claude/listas`: los cambios van allá.
+- `lib/labels/design.ts` guarda el diseño como datos. `{Columna}` pone el valor del renglón y `{###}` un número seguido. Al cambiar de lista, `follow` relaciona las columnas nuevas con las del diseño.
+- `lib/labels/paint.ts` dibuja con un "lápiz" que tiene dos versiones, pantalla y PDF, así lo que se ve es lo que se imprime.
+- El PDF lo escribe el motor de Chat (`lib/chat/pdf.ts` y `type.ts`), que ahora también acepta Unbounded y trazos. Los QR y los códigos de barras son trazos, no imágenes.
+- `sheets.ts` tiene las medidas de las hojas Avery, los rollos y el corte libre. Una medida nueva debe pasar las pruebas de `labels.test.ts`.
+- Antes de descargar se avisa si un texto no cabe, un código queda muy chico o falta una foto.
+- La última lista y el diseño se quedan en este navegador. Las fotos no: hay que volver a elegirlas.
+
+Falta: impresora real, celulares reales, Safari y Firefox. El código de barras es solo Code 128 (no EAN-13).
+
 ## Video
 
 - `/video/` recorta, comprime y convierte video y audio con Mediabunny (WebCodecs): usa los codificadores del navegador. AAC y MP3 traen los suyos en WASM y solo se descargan si hacen falta.

@@ -116,6 +116,18 @@ export const TOOLS: Tool[] = [
     glyph: '<path d="M20 4 3.500 10.500l6.200 2.300z M20 4l-6.500 16.500-2.500-6.400z" fill="currentColor"/>',
   },
   {
+    id: "labels",
+    name: "Labels",
+    es: "Etiquetas",
+    summary: "Pasa una lista a gafetes y etiquetas listos para imprimir.",
+    page: "badges",
+    family: "documents",
+    color: "#00696f",
+    ink: "#ffffff",
+    glyph:
+      '<path fill-rule="evenodd" d="M7 7.500h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM8 14v2.300h8V14zM8 10.300v1.700h5v-1.700z" fill="currentColor"/><path d="M12 7.500V4" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
+  },
+  {
     id: "metadata",
     name: "Metadata",
     es: "Metadatos",

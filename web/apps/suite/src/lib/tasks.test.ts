@@ -33,7 +33,16 @@ describe("search", () => {
     ["ocr", "scan-text"],
     ["grabar pantalla", "record-screen"],
     ["wifi", "qr-wifi"],
-    ["etiquetas", "qr-bulk"],
+    ["qr en lote", "qr-bulk"],
+    ["hacer gafetes", "badges-list"],
+    ["gafetes para evento desde excel", "badges-list"],
+    ["credencial escolar", "badges-card"],
+    ["etiquetas de precio", "labels-price"],
+    ["codigo de barras", "labels-price"],
+    ["etiquetas para envios", "labels-address"],
+    ["etiquetas con un qr distinto", "labels-qr"],
+    ["impresora termica", "labels-roll"],
+    ["tarjetas para mesas boda", "labels-place"],
     ["mp3", "video-sound"],
     ["estado de cuenta bbva a excel", "pdf-bank"],
     ["bank statement to csv", "pdf-bank"],
@@ -54,6 +63,8 @@ describe("search", () => {
   ])("finds «%s»", (query, id) => expect(es(query)[0]).toBe(id));
   it.each([
     ["merge pdf", "pdf-merge"],
+    ["name badges", "badges-list"],
+    ["address labels", "labels-address"],
     ["remove background", "image-back"],
     ["trim video", "video-cut"],
     ["transcribe interview", "voice-text"],
@@ -73,6 +84,7 @@ describe("files", () => {
   it("offers only what every file allows", () => {
     expect(fileKind({ name: "IMG_1.HEIC", type: "" })).toBe("image");
     expect(fileKind({ name: "a.pdf", type: "" })).toBe("pdf");
+    expect(tasksFor([fileKind({ name: "Invitados.xlsx", type: "" })]).map((task) => task.id)).toContain("badges-list");
     expect(tasksFor([fileKind({ name: "Chat de WhatsApp con Ana.zip", type: "application/zip" })])[0].id).toBe("chat-pdf");
     const both = tasksFor(["pdf", "image"]).map((task) => task.id);
     expect(both).toEqual(["drop-files", "meta-see"]);

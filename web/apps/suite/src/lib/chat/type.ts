@@ -57,6 +57,8 @@ export const BOLD = 1;
 export const ITALIC = 2;
 export const STRIKE = 4;
 export const MONO = 8;
+/** The letters of the brand, when whoever made the typesetter gave a third face. */
+export const DISPLAY = 16;
 
 export interface Run {
   /** Letters our font has, an emoji, or text the browser has to draw. */
@@ -73,6 +75,9 @@ export interface Line {
   /** Written from right to left. */
   back?: boolean;
 }
+
+export type Faces = [regular: Face, bold: Face, display?: Face];
+export const faceOf = (faces: Faces, style: number): 0 | 1 | 2 => (style & DISPLAY && faces[2] ? 2 : style & BOLD ? 1 : 0);
 
 /** Width, for a size of 1, of text our font does not have. */
 export type Measure = (text: string, style: number) => number;
@@ -166,9 +171,9 @@ interface Token {
 const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" });
 
 export class Typesetter {
-  constructor(private faces: [regular: Face, bold: Face], private measure: Measure) {}
+  constructor(private faces: Faces, private measure: Measure) {}
 
-  face = (style: number): Face => this.faces[style & BOLD ? 1 : 0];
+  face = (style: number): Face => this.faces[faceOf(this.faces, style)]!;
   width(text: string, style = 0): number {
     const face = this.face(style);
     let sum = 0;
@@ -177,8 +182,9 @@ export class Typesetter {
   }
   /** Width of a name or label with everything it may have, emojis too. */
   full = (text: string, style = 0): number => Math.max(0, ...this.lines(text, Infinity, style).map((line) => line.width));
-  private knows(cluster: string): boolean {
-    for (const letter of cluster) if (!this.faces[0].glyphs.has(letter.codePointAt(0)!)) return false;
+  private knows(cluster: string, style: number): boolean {
+    const { glyphs } = this.face(style & DISPLAY);
+    for (const letter of cluster) if (!glyphs.has(letter.codePointAt(0)!)) return false;
     return true;
   }
 
@@ -194,7 +200,7 @@ export class Typesetter {
           out.push({ kind: "text", text: bit, width: this.width(bit, style), style, url, space, open: !last || last.space || last.kind === "emoji" });
         }
       };
-      if (this.knows(piece.text)) {
+      if (this.knows(piece.text, style)) {
         plain(piece.text);
         continue;
       }
@@ -204,7 +210,7 @@ export class Typesetter {
         known = "";
       };
       for (const { segment } of segmenter.segment(piece.text.replace(/\t/g, "    ").replace(/[\u00a0\u2000-\u200a\u202f]/g, " ").replace(/[\u0000-\u001f\u200b\u2060\ufffc]/g, "").normalize("NFC"))) {
-        if (this.knows(segment)) {
+        if (this.knows(segment, style)) {
           known += segment;
           continue;
         }
