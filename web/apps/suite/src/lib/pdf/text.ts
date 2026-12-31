@@ -17,20 +17,67 @@ export interface Piece {
   family: string;
   /** The line ends after it. */
   last: boolean;
+  /** Read in a picture, where only the place of the whole word is known: it is covered complete. */
+  whole?: boolean;
 }
 export interface PageText {
   size: PageSize;
   pieces: Piece[];
+  letters?: Letter[];
 }
 /** Width of some text in a family of letters, in any unit. */
 export type Measure = (text: string, family: string) => number;
 
+/** A letter as the file draws it: where its foot starts and how far it goes in the direction of reading. */
+export interface Letter {
+  text: string;
+  x: number;
+  y: number;
+  width: number;
+}
+/** Where each letter of a piece starts and ends, from its beginning. Null when the drawing does not match the text. */
+export function lettersIn(piece: Piece, letters: Letter[]): [from: number, to: number][] | null {
+  const near = letters.flatMap((letter) => {
+    const [x, y] = [letter.x - piece.x, letter.y - piece.y];
+    const along = x * piece.dx + y * piece.dy;
+    const level = Math.abs(y * piece.dx - x * piece.dy) < piece.size * 0.1;
+    return level && letter.text.trim() && along > piece.size * -0.2 && along + letter.width * 0.7 < piece.width + piece.size * 0.05 ? [{ ...letter, along }] : [];
+  }).sort((a, b) => a.along - b.along);
+  const flat = (text: string) => text.normalize("NFKC").replace(/\s/g, "");
+  const ends: [number, number][] = [];
+  let [at, left, last] = [-1, "", 0];
+  for (const one of piece.text) {
+    let place: [number, number] = [last, last];
+    for (const sign of flat(one)) {
+      if (!left) left = flat(near[++at]?.text ?? "");
+      if (!left.startsWith(sign)) return null;
+      left = left.slice(sign.length);
+      place = [near[at].along, near[at].along + near[at].width];
+      last = place[1];
+    }
+    // As many as the parts that JavaScript counts in it.
+    for (let part = 0; part < one.length; part++) ends.push(place);
+  }
+  return !left && at === near.length - 1 ? ends : null;
+}
+
 /** The place of some letters of a piece, in fractions of the page and with a little air. */
-export function boxOf(piece: Piece, from: number, to: number, page: PageSize, measure: Measure): Rect {
-  const whole = measure(piece.text, piece.family) || 1;
-  const part = (at: number) => (measure(piece.text.slice(0, at), piece.family) / whole) * piece.width;
-  const air = piece.size * 0.12;
-  const [start, end] = [part(from) - air, part(to) + air];
+export function boxOf(piece: Piece, from: number, to: number, page: PageSize, measure: Measure, letters?: Letter[]): Rect {
+  let [start, end] = [0, piece.width];
+  let air = piece.size * 0.15;
+  const exact = !piece.whole && letters && lettersIn(piece, letters);
+  if (piece.whole) air = piece.size * 0.25;
+  else if (exact) {
+    const places = exact.slice(from, to);
+    [start, end] = [Math.min(...places.map(([a]) => a)), Math.max(...places.map(([, b]) => b))];
+  } else {
+    // Measured with other letters, the error grows along the line: better too much than too little.
+    const whole = measure(piece.text, piece.family) || 1;
+    const part = (at: number) => (measure(piece.text.slice(0, at), piece.family) / whole) * piece.width;
+    const slack = Math.max(piece.size * 0.6, piece.width * 0.03);
+    [start, end] = [Math.max(0, part(from) - slack), Math.min(piece.width, part(to) + slack)];
+  }
+  [start, end] = [start - air, end + air];
   // Up, seen from the direction of reading.
   const [ux, uy] = [piece.dy, -piece.dx];
   const points = [[start, -0.3], [end, -0.3], [start, 1], [end, 1]].map(([along, up]) => [piece.x + piece.dx * along + ux * up * piece.size, piece.y + piece.dy * along + uy * up * piece.size]);
@@ -59,9 +106,20 @@ export const KINDS: Record<Kind, RegExp> = {
   id: /(^|[^a-z0-9ñ&])(?:[a-z]{4}\d{6}[hmx][a-z]{5}[a-z\d]\d|[a-zñ&]{3,4}[\s-]?\d{6}[\s-]?[a-z\d]{3}|\d{3}-\d{2}-\d{4})(?![a-z0-9])/g,
   account: /(^|[^\d])(?:\d[ -]?){9,18}\d(?!\d)/g,
 };
+/** Digits, and the letters that a scan reader takes for them. */
+const D = "[\\doilsbzgq]";
+/** At least so many true digits ahead, so that words are not taken for numbers. */
+const real = (least: number) => `(?=(?:[oilsbzgq\\s.()+-]*\\d){${least}})`;
+/** The same in a scan, where the reader takes some signs for others: above all the "@", which it often reads as a letter or a space. */
+export const LOOSE: Record<Kind, RegExp> = {
+  mail: /[\w.+-]+ ?@ ?[\w-]+(?:[., ][\w-]+)+|(?:[\w.+-]+ ?)?(?<![\w./])(?!www\.|https?:)[^\s@/]*[\w-]\.(?:com|net|org|edu|gob|gov|info|mx|es|io|co|us|ar|cl|pe)(?![\w])/g,
+  phone: new RegExp(`(^|[^\\w-])${real(8)}(?:\\+?${D}{1,3}[\\s.-]?)?\\(?${D}{2,3}\\)?[\\s.-]?${D}{3,4}[\\s.-]?${D}{4}(?![\\w-])`, "g"),
+  id: new RegExp(`(^|[^a-z0-9ñ&])(?:(?=(?:[a-z]*\\d){4})[a-z\\d]{17,19}|[a-zñ&\\d]{3,5}[\\s-]?${real(4)}${D}{6}[\\s-]?[a-z\\d]{2,4}|${real(7)}${D}{3}-${D}{2}-${D}{4})(?![a-z0-9])`, "g"),
+  account: new RegExp(`(^|[^\\w])${real(8)}(?:${D}[ -]?){9,18}${D}(?!\\w)`, "g"),
+};
 
 /** Every place where it appears on a page. One find can take several boxes, when it goes on in the next line. */
-export function find({ size, pieces }: PageText, pattern: RegExp, measure: Measure): Rect[][] {
+export function find({ size, pieces, letters }: PageText, pattern: RegExp, measure: Measure): Rect[][] {
   let text = "";
   const from: [piece: number, letter: number][] = [];
   pieces.forEach((piece, at) => {
@@ -92,7 +150,7 @@ export function find({ size, pieces }: PageText, pattern: RegExp, measure: Measu
       if (span) span[1] = letter + 1;
       else spans.set(piece, [letter, letter + 1]);
     }
-    const boxes = [...spans].filter(([piece, [a, b]]) => pieces[piece].text.slice(a, b).trim()).map(([piece, [a, b]]) => boxOf(pieces[piece], a, b, size, measure));
+    const boxes = [...spans].filter(([piece, [a, b]]) => pieces[piece].text.slice(a, b).trim()).map(([piece, [a, b]]) => boxOf(pieces[piece], a, b, size, measure, letters));
     if (boxes.length) found.push(boxes);
   }
   return found;

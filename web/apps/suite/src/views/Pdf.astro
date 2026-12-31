@@ -184,6 +184,7 @@ const accept = ".pdf,application/pdf,image/*,.heic,.heif";
           {([["mail", "Correos"], ["phone", "Teléfonos"], ["id", "CURP y RFC"], ["account", "Cuentas y tarjetas"]] as const).map(([value, name]) => <button type="button" class="tile" value={value}>{t(name)}</button>)}
         </div>
         <button type="button" class="quiet" id="hide-read" hidden></button>
+        <p class="note bad" id="hide-scan" hidden>{t("En los escaneos puede faltar algo, porque a veces se confunden letras o números. Revisa cada página y arrastra para tapar lo que falte.")}</p>
         <p class="note">{t("También puedes arrastrar sobre la página para tapar lo que sea. Revisa cada página antes de compartirla.")}</p>
       </div>
       <div class="sec" id="hide-sum" {...on("hide")}>

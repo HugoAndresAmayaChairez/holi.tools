@@ -1,4 +1,4 @@
-import type { Piece, PageText } from "./text";
+import type { Letter, Piece, PageText } from "./text";
 import { load, withPage, type Viewable } from "./view";
 
 /** What a page is made of, as PDF.js reads it: text with its letters, pictures and ruled lines. */
@@ -30,6 +30,99 @@ export const textOf = (file: Viewable, index: number): Promise<PageText> =>
     }
     return { size: { width, height }, pieces };
   });
+
+/** Every letter with its exact place, and what is written in its form, which is not part of the text of a page. */
+export async function lettersOf(file: Viewable, index: number): Promise<{ letters: Letter[]; fields: Piece[] }> {
+  const { OPS } = (await load()).lib;
+  return withPage(file, index, async (page) => {
+    const view = page.getViewport({ scale: 1 }).transform as Matrix;
+    const { fnArray, argsArray } = await page.getOperatorList();
+    type Font = { fontMatrix?: number[]; vertical?: boolean } | null;
+    const fonts = new Map<string, Font>();
+    const named = (name: string) => fonts.has(name) || fonts.set(name, null);
+    fnArray.forEach((code, at) => {
+      if (code === OPS.setFont) named(argsArray[at][0]);
+      else if (code === OPS.setGState) for (const [key, value] of argsArray[at][0]) if (key === "Font") named(value[0]);
+    });
+    await Promise.race([
+      Promise.all([...fonts.keys()].map((id) => new Promise<void>((resolve) => page.commonObjs.get(id, (font: Font) => resolve(void fonts.set(id, font)))))),
+      new Promise((resolve) => setTimeout(resolve, 4000)),
+    ]);
+    const start = { now: view, text: [1, 0, 0, 1, 0, 0] as Matrix, x: 0, y: 0, lineX: 0, lineY: 0, size: 0, font: null as Font, letter: 0, word: 0, across: 1, rise: 0, leading: 0 };
+    let state = { ...start };
+    const kept: (typeof start)[] = [];
+    const letters: Letter[] = [];
+    const fields: Piece[] = [];
+    let inForm = false;
+    const move = (x: number, y: number) => {
+      state.x = state.lineX += x;
+      state.y = state.lineY += y;
+    };
+    const back = () => (state = kept.pop() ?? { ...start });
+    fnArray.forEach((code, at) => {
+      const args = argsArray[at];
+      switch (code) {
+        case OPS.save: kept.push({ ...state }); break;
+        case OPS.restore: case OPS.paintFormXObjectEnd: back(); break;
+        case OPS.transform: state.now = by(state.now, args); break;
+        case OPS.paintFormXObjectBegin:
+          kept.push({ ...state });
+          if (args[0]) state.now = by(state.now, args[0]);
+          break;
+        case OPS.beginAnnotation:
+          kept.push({ ...state });
+          state = { ...start, now: by(by(view, args[2]), args[3]) };
+          inForm = true;
+          break;
+        case OPS.endAnnotation:
+          back();
+          inForm = false;
+          break;
+        case OPS.beginText: Object.assign(state, { text: start.text, x: 0, y: 0, lineX: 0, lineY: 0 }); break;
+        case OPS.setFont: Object.assign(state, { font: fonts.get(args[0]) ?? null, size: args[1] }); break;
+        case OPS.setGState:
+          for (const [key, value] of args[0]) if (key === "Font") Object.assign(state, { font: fonts.get(value[0]) ?? null, size: value[1] });
+          break;
+        case OPS.setCharSpacing: state.letter = args[0]; break;
+        case OPS.setWordSpacing: state.word = args[0]; break;
+        case OPS.setHScale: state.across = args[0] / 100; break;
+        case OPS.setTextRise: state.rise = args[0]; break;
+        case OPS.setLeading: state.leading = -args[0]; break;
+        case OPS.setLeadingMoveText:
+          state.leading = args[1];
+          move(args[0], args[1]);
+          break;
+        case OPS.moveText: move(args[0], args[1]); break;
+        case OPS.nextLine: move(0, state.leading); break;
+        case OPS.setTextMatrix: Object.assign(state, { text: args[0], x: 0, y: 0, lineX: 0, lineY: 0 }); break;
+        case OPS.showText: {
+          const { size, font } = state;
+          const whole = by(state.now, state.text);
+          const [long, tall] = [Math.hypot(whole[0], whole[1]) || 1, Math.hypot(whole[2], whole[3])];
+          const each = size * (font?.fontMatrix?.[0] ?? 0.001);
+          const own: Letter[] = [];
+          for (const glyph of args[0] as (number | { unicode: string; width: number; isSpace: boolean })[]) {
+            if (typeof glyph === "number") {
+              state.x -= (glyph * size * state.across) / 1000;
+              continue;
+            }
+            const width = glyph.width * each * state.across;
+            const [, , , , x, y] = by(whole, [1, 0, 0, 1, state.x, state.y + state.rise]);
+            // Written from top to bottom, the place of each letter is another matter: the measured one is used.
+            if (!font?.vertical) own.push({ text: glyph.unicode, x, y, width: Math.abs(width) * long });
+            state.x += width + (state.letter + (glyph.isSpace ? state.word : 0)) * state.across;
+          }
+          letters.push(...own);
+          const [first, end] = [own[0], own[own.length - 1]];
+          const text = own.map((one) => one.text).join("");
+          if (inForm && text.trim()) fields.push({ text, x: first.x, y: first.y, dx: whole[0] / long, dy: whole[1] / long, width: Math.hypot(end.x - first.x, end.y - first.y) + end.width, size: Math.abs(size) * tall, font: "", family: "sans-serif", last: true });
+          break;
+        }
+      }
+    });
+    return { letters, fields };
+  });
+}
 
 export interface Face {
   name: string;
