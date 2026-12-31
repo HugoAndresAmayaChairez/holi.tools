@@ -1,5 +1,7 @@
-.voice { --ac: #8a3a00; --soft: #ffe9d6; grid-template-columns: minmax(0, 1fr) 340px; }
-.voice:not([data-step="done"]) .ready, .voice[data-step="done"] #ask, .voice[data-sound] .picture-only { display: none; }
+.voice { --ac: #8a3a00; --soft: #ffe9d6; grid-template-columns: 272px minmax(0, 1fr) 340px; }
+.voice[data-step="start"] { grid-template-columns: minmax(0, 1fr) 340px; }
+.voice[data-step="start"] .left { display: none; }
+.voice:not([data-step="done"]) .ready, .voice[data-sound] .picture-only { display: none; }
 .voice .stage { padding: 20px; gap: 16px; flex-direction: row; }
 .voice .drop { margin: auto; }
 .voice[data-step="run"] #ask { opacity: 0.45; pointer-events: none; }
@@ -52,6 +54,20 @@
 .voice[data-step="run"] #cues li:last-child .say { animation: arrive 0.4s; }
 @keyframes arrive { from { opacity: 0; transform: translateY(6px); } }
 
+/* Adding another file is right under the last one. */
+.voice #list { flex: 0 1 auto; }
+.voice .queue .two { margin-top: 8px; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
+.voice .add { border: 2px dashed #8d889e; background: #fff; }
+.voice .add:hover, .over .add { border-color: var(--ac); }
+/* Each file shows how much of it is done. */
+.voice .ph { position: relative; overflow: hidden; }
+.voice .ph::after { content: ""; position: absolute; left: 0; bottom: 0; width: 100%; height: 3px; background: var(--ac); transform: scaleX(var(--done, 0)); transform-origin: left; transition: transform 0.3s linear; pointer-events: none; }
+.voice .ph .blank { display: grid; place-items: center; color: #5d596b; }
+.voice .ph.ok .blank { background: #d9f2e2; color: #0b6331; }
+.voice .ph.bad small { color: #a5310b; font-weight: 600; }
+#again { width: 100%; margin-top: 12px; }
+#again.other { background: var(--ac); color: #fff; }
+
 .looks { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
 .looks .tile { font-size: 15px; font-weight: 800; background: #6d7f91; color: #fff; }
 .looks .tile[aria-pressed="true"] { background: #4e5f70; }
@@ -67,14 +83,22 @@
 .voice .go[data-state="run"] { background: #4c485a; }
 .voice .go[data-state="run"] b { transform: scaleX(var(--done, 0)); transition: transform 0.3s linear; }
 
-@media (max-width: 1100px) {
-  .voice { grid-template-rows: auto minmax(0, 1fr); }
+@media (max-width: 1100px) and (min-width: 761px) {
+  /* The files go in a row above, so the text keeps its width. */
+  .voice, .voice[data-step="start"] { grid-template-columns: minmax(0, 1fr) 320px; }
+  .voice[data-step="start"] { grid-template-rows: auto minmax(0, 1fr); }
+  .voice .queue { flex-direction: row; align-items: center; gap: 12px; padding-top: 10px; padding-bottom: 10px; }
+  .voice .queue h2 { display: none; }
+  .voice .queue .two { flex: none; margin: 0; grid-template-columns: repeat(2, auto); }
+  .voice .queue .quiet { padding: 0 16px; }
+  .voice #list { flex: 1; min-width: 0; flex-direction: row; overflow: auto hidden; }
+  .voice .ph { width: 230px; }
 }
 @media (min-width: 761px) {
   .app.voice { height: 100dvh; }
   .voice .right { overflow-y: auto; scrollbar-width: thin; }
 }
-@media (max-width: 1240px) and (min-width: 761px) {
+@media (max-width: 1360px) and (min-width: 761px) {
   .voice .stage { flex-direction: column; }
   .watch { flex: 0 0 46%; }
   .voice[data-sound] .watch { flex: none; }
