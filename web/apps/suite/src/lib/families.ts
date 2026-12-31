@@ -37,7 +37,10 @@ export const shelf = (lang: Lang, t: (text: Text) => string) => [
 ];
 /** Where "back" goes from a page: the list someone came from, if this page is in it, or its main one. */
 export function familyOf(page: PageId, from?: string | null): Family | undefined {
-  const here = TASKS.filter((task) => task.page === page);
+  return listOf(TASKS.filter((task) => task.page === page), from);
+}
+/** The same for tasks with a page of their own. */
+export function listOf(here: Task[], from?: string | null): Family | undefined {
   const id = here.some((task) => task.families.some((family) => family === from)) ? from : here[0]?.families[0];
   return FAMILIES.find((family) => family.id === id);
 }

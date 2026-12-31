@@ -298,7 +298,7 @@ async function exportAll() {
           throw error;
         }
         packing = null;
-        await saveFile(done.length > 1 ? `${t("videos")}.zip` : `${baseOf(done[0])}.zip`, zip);
+        await saveFile(done.length > 1 ? `${t("videos")}.zip` : `${baseOf(done[0])}.zip`, zip, files);
       } else {
         packing = null;
         for (const { name, blob } of files) await saveFile(name, blob);

@@ -5,6 +5,7 @@ import Glyph from "../components/Glyph.astro";
 import Icon from "../components/Icon.astro";
 import { FAMILIES, shelf, tasksIn, type FamilyId } from "../lib/families";
 import { LANGS, PAGES, pathOf, REPORT } from "../lib/site";
+import { hrefOf } from "../lib/landings";
 import { linkOf, toolOf } from "../lib/tasks";
 import { nameOf } from "../lib/tools";
 import "../styles/home.css";
@@ -41,7 +42,7 @@ const family = FAMILIES.find((item) => item.id === id)!;
       <p class="sr" id="found-count" role="status"></p>
       <ul class="found" id="family-tasks">
         {tasksIn(id).map((task) => (
-          <li><a class="hit" href={linkOf(task, lang)} data-files={task.files?.join(" ")}><Glyph tool={toolOf(task)} size={44} /><span><b>{t(task.name)}</b><span>{nameOf(toolOf(task), lang)}</span></span></a></li>
+          <li><a class="hit" href={hrefOf(task, lang)} data-to={linkOf(task, lang)} data-files={task.files?.join(" ")}><Glyph tool={toolOf(task)} size={44} /><span><b>{t(task.name)}</b><span>{nameOf(toolOf(task), lang)}</span></span></a></li>
         ))}
       </ul>
       <p class="nothing" id="nothing" hidden>{t("Aquí no hay nada para ese archivo.")} <a href={pathOf("home", lang)}>{t("Buscar en todo Holi")}</a></p>

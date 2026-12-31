@@ -5,6 +5,16 @@ interface Words {
   title: string;
   description: string;
 }
+/** A page that is not in `PAGES`: one task, or a guide. A guide may exist in one language only. */
+export interface Meta {
+  paths: Partial<Record<Lang, string>>;
+  title: string;
+  description: string;
+  /** Only for guides, as year-month-day. */
+  date?: string;
+  updated?: string;
+  trail?: { name: string; path: string }[];
+}
 /** Every page, in every language. Menus, canonical links and the sitemap read this list. */
 export const PAGES = {
   home: {
@@ -106,6 +116,10 @@ export const PAGES = {
   unzip: {
     en: { path: "/compress/open/", title: "Open RAR, ZIP and 7z files online, free | Holi", description: "See what is inside a RAR, ZIP, 7z or ISO, take out only what you need or everything. Works with passwords and parts. Nothing to install or upload." },
     es: { path: "/es/comprimir/abrir/", title: "Abrir archivos RAR, ZIP y 7z gratis, sin instalar | Holi", description: "Mira qué trae un RAR, ZIP, 7z o ISO y saca solo lo que necesitas o todo. Abre los que tienen contraseña o partes. Sin instalar nada y sin subirlos." },
+  },
+  guides: {
+    en: { path: "/guides/", title: "Guides: how to do everyday things | Holi", description: "Short guides to send long videos, make ID photos, scan paper, save WhatsApp chats and more, each with a free tool ready to use." },
+    es: { path: "/es/guias/", title: "Guías: cómo hacer lo de todos los días | Holi", description: "Guías cortas para enviar videos largos, hacer tu foto infantil, escanear hojas, guardar chats y más, con la herramienta gratis lista." },
   },
   /* Families: pages that list tools. A tool has one address and can be listed in several (families.ts). */
   pdfAll: {

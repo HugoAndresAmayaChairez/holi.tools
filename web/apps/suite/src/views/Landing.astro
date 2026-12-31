@@ -1,0 +1,59 @@
+---
+import Also from "../components/Also.astro";
+import Give from "../components/Give.astro";
+import Doc from "../layouts/Doc.astro";
+import { listOf } from "../lib/families";
+import { guidesIn } from "../lib/guides";
+import { say, type Lang } from "../lib/i18n";
+import type { Landing } from "../lib/landings";
+import { LANGS, pathOf } from "../lib/site";
+import { TASKS, toolOf } from "../lib/tasks";
+import { nameOf } from "../lib/tools";
+import "../styles/learn.css";
+
+interface Props {
+  lang: Lang;
+  landing: Landing;
+}
+const { lang, landing } = Astro.props;
+const t = say(lang);
+const page = landing[lang];
+const task = TASKS.find((item) => item.id === landing.task)!;
+const tool = toolOf(task);
+const list = listOf([task]);
+/** The list this task lives in; the script changes it for the one the person came from. */
+const up = list ? { name: t(list.name), path: pathOf(list.page, lang) } : { name: nameOf(tool, lang), path: pathOf(tool.page!, lang) };
+const guides = guidesIn(lang).filter((guide) => guide.task === task.id || guide.also.includes(task.id));
+const meta = {
+  paths: Object.fromEntries(LANGS.map(({ id }) => [id, landing[id].path])),
+  title: `${page.title} | Holi`,
+  description: page.description,
+  trail: [
+    { name: "Holi", path: pathOf("home", lang) },
+    up,
+    { name: page.heading, path: page.path },
+  ],
+};
+---
+
+<Doc lang={lang} page={meta}>
+  <article class="learn">
+    <nav class="trail" aria-label={t("Migas")}><a href={pathOf("home", lang)}>Holi</a><span aria-hidden="true">/</span><a href={up.path} id="up" data-task={list && task.id}>{up.name}</a></nav>
+    <h1>{page.heading}</h1>
+    <p class="lead">{page.lead}</p>
+    <Give lang={lang} task={task} />
+    <h2>{t("Cómo se hace")}</h2>
+    <ol class="steps">{page.steps.map((step) => <li>{step}</li>)}</ol>
+    {page.more.map(([question, answer]) => <section><h2>{question}</h2><p>{answer}</p></section>)}
+    <h2>{t("También puedes")}</h2>
+    <Also lang={lang} tasks={landing.also} />
+    {
+      guides.length > 0 && (
+        <>
+          <h2>{t("Guías")}</h2>
+          <ul>{guides.map((guide) => <li><a href={guide.path}>{guide.heading}</a></li>)}</ul>
+        </>
+      )
+    }
+  </article>
+</Doc>
