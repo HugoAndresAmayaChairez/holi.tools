@@ -2,7 +2,6 @@
 export const speak = {
   "Escucha un texto o un PDF y descárgalo en MP3.": "Listen to a text or a PDF and save it as MP3.",
   "Leer textos y PDF en voz alta": "Read text and PDF aloud",
-  "Tu texto": "Your text",
   "Desde la página": "From page",
   "Hasta la página": "To page",
   "Editar texto": "Edit text",
@@ -35,7 +34,6 @@ export const speak = {
   "La primera vez descarga las voces: {0} MB.": "The first time it downloads the voices: {0} MB.",
   "Quedan unos {0} min.": "About {0} min left.",
   "Listo: {0} de audio.": "Done: {0} of audio.",
-  "No pudimos abrir ese archivo. Puede estar dañado.": "We could not open that file. It may be damaged.",
   "Ese tipo de archivo no se puede leer. Abre un PDF, un Word (.docx) o un TXT.": "That kind of file cannot be read. Open a PDF, a Word file (.docx) or a TXT.",
   "Ese PDF tiene contraseña. Quítasela primero en Holi PDF.": "That PDF has a password. Remove it first in Holi PDF.",
   "Esas páginas son fotos, no texto. Saca el texto con Holi Scan y pégalo aquí.": "Those pages are pictures, not text. Get the text with Holi Scan and paste it here.",
