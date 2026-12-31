@@ -73,3 +73,6 @@
 @media (prefers-reduced-motion: reduce) {
   .speak .play[data-wait]::after { animation-duration: 3s; }
 }
+
+/* What comes next stays above the controls. */
+@media (min-width: 900px) { body .next { left: 36px; bottom: 116px; } }
