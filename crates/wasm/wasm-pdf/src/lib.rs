@@ -1,5 +1,5 @@
 //! Thin browser adapter for `holi-pdf`.
-use holi_pdf::{build, image_data, images, jpeg_facts, photo_page, replace_image, save, Document, ImageData, Mark, PagePlan, Paper, Photo, Picture, Source, Trouble};
+use holi_pdf::{build, image_data, images, jpeg_facts, photo_page, replace_image, save, scrub, Document, ImageData, Line, Mark, PagePlan, Paper, Photo, Picture, Source, Trouble};
 use std::collections::HashMap;
 use wasm_bindgen::prelude::*;
 
@@ -19,6 +19,8 @@ fn word(trouble: Trouble) -> JsValue {
 pub struct Desk {
     sources: HashMap<u32, Source>,
     pictures: Vec<Picture>,
+    /// Lines to write, with the page of the document being made they go on.
+    lines: Vec<(usize, Line)>,
     out: Option<Document>,
 }
 
@@ -44,6 +46,20 @@ impl Desk {
     pub fn add_picture(&mut self, width: u32, height: u32, rgba: Vec<u8>) {
         self.pictures.push(Picture { width, height, rgba });
     }
+    /// A line for the next `build`. The numbers are turn, x, y, size, width,
+    /// angle, anchor, red, green, blue, alpha, bold and hidden.
+    pub fn add_line(&mut self, page: usize, text: String, look: &[f32]) {
+        if let [turn, x, y, size, width, angle, anchor, red, green, blue, alpha, bold, hidden] = *look {
+            let line = Line { text, turn: turn as i64, x, y, size, width, angle, anchor, color: [red, green, blue], alpha, bold: bold > 0., hidden: hidden > 0. };
+            self.lines.push((page, line));
+        }
+    }
+    /// Take out everything the document says besides its pages.
+    pub fn scrub(&mut self) {
+        if let Some(doc) = &mut self.out {
+            scrub(doc);
+        }
+    }
     /// Numbers in a row, page after page: source, page, turn, how many marks
     /// and, for each mark, picture, turn, x, y, width and height.
     pub fn build(&mut self, plan: &[f32]) -> Result<(), JsValue> {
@@ -63,8 +79,13 @@ impl Desk {
                 .chunks_exact(6)
                 .map(|mark| Mark { picture: mark[0] as usize, turn: mark[1] as i64, x: mark[2], y: mark[3], width: mark[4], height: mark[5] })
                 .collect();
-            pages.push(PagePlan { source, page: *page as usize, turn: *turn as i64, marks });
+            pages.push(PagePlan { source, page: *page as usize, turn: *turn as i64, marks, lines: Vec::new() });
             rest = &tail[count..];
+        }
+        for (page, line) in self.lines.drain(..) {
+            if let Some(page) = pages.get_mut(page) {
+                page.lines.push(line);
+            }
         }
         let sources: Option<Vec<&Source>> = order.iter().map(|id| self.sources.get(id)).collect();
         self.out = Some(build(&sources.ok_or_else(|| word(Trouble::Broken))?, &pages, &self.pictures).map_err(word)?);

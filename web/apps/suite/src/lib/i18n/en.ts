@@ -10,6 +10,8 @@ import { lists } from "./lists";
 import { scan } from "./scan";
 import { tasks } from "./tasks";
 import { families } from "./families";
+import { pdf } from "./pdf";
+import { pack } from "./pack";
 import { voice } from "./voice";
 import { zip } from "./zip";
 
@@ -26,6 +28,8 @@ export const en = {
   ...learn,
   ...tasks,
   ...families,
+  ...pdf,
+  ...pack,
   ...voice,
   ...zip,
   ...enLive,

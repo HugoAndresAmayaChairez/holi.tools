@@ -22,7 +22,7 @@ fn main() {
     let mut plan: Vec<PagePlan> = sources
         .iter()
         .enumerate()
-        .flat_map(|(source, file)| (0..file.page_count()).map(move |page| PagePlan { source, page, turn: 0, marks: Vec::new() }))
+        .flat_map(|(source, file)| (0..file.page_count()).map(move |page| PagePlan { source, page, turn: 0, marks: Vec::new(), lines: Vec::new() }))
         .collect();
     if drop_last {
         plan.pop();

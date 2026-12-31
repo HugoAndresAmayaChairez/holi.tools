@@ -59,7 +59,8 @@ export const newSource = (): number => ++sources;
 
 export const openPdf = (file: SourceFile): Promise<Opened> => ask({ type: "open", file });
 /** One photo as a one-page PDF. Any tool that ends in a PDF can use this and `makePdf`. */
-export const photoPage = (blob: Blob, paper: Paper): Promise<Blob> => ask({ type: "photo", blob, paper });
+/** `sheet` is an exact size in points, in place of the one the paper has. */
+export const photoPage = (blob: Blob, paper: Paper, sheet?: readonly [number, number]): Promise<Blob> => ask({ type: "photo", blob, paper, sheet });
 export const closePdf = (source: number): Promise<void> => ask({ type: "close", source });
 export const makePdf = (job: MakeJob, progress?: (share: number) => void): Promise<Made[]> => ask({ type: "make", job }, progress);
 

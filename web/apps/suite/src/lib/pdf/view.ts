@@ -5,7 +5,7 @@ import type { Word } from "./bank";
 type Library = typeof import("pdfjs-dist");
 let library: Promise<{ lib: Library; worker: InstanceType<Library["PDFWorker"]>; parts: object }> | null = null;
 
-function load() {
+export function load() {
   library ??= (async () => {
     const [lib, { default: url }, { Parts }] = await Promise.all([
       // The "legacy" build also runs on browsers from a few years ago.
@@ -32,12 +32,12 @@ export interface Viewable {
 const open = new Map<string, { task: Promise<PDFDocumentLoadingTask>; doc: Promise<PDFDocumentProxy>; busy: number }>();
 const MOST = 6;
 
-async function withPage<T>(file: Viewable, index: number, run: (page: PDFPageProxy) => Promise<T>): Promise<T> {
+export async function withPage<T>(file: Viewable, index: number, run: (page: PDFPageProxy) => Promise<T>): Promise<T> {
   let entry = open.get(file.id);
   if (!entry) {
     const task = load().then(async ({ lib, worker, parts }) =>
       lib.getDocument({
-        data: new Uint8Array(await file.blob.arrayBuffer()), password: file.password, worker, verbosity: 0,
+        data: new Uint8Array(await file.blob.arrayBuffer()), password: file.password, worker, verbosity: 0, fontExtraProperties: true,
         BinaryDataFactory: parts, useWorkerFetch: false, cMapUrl: "cmaps/", standardFontDataUrl: "fonts/", wasmUrl: "wasm/",
       }));
     entry = { task, doc: task.then((made) => made.promise), busy: 0 };
@@ -81,7 +81,8 @@ export const pageSize = (file: Viewable, index: number, turn: number): Promise<P
 /** Phones refuse canvases larger than this. */
 const AREA = 16e6;
 
-export function drawPage(file: Viewable, index: number, turn: number, fit: { width: number; height: number }, stale = () => false): Promise<HTMLCanvasElement | null> {
+/** `textless` leaves out the letters, for the pictures under them. */
+export function drawPage(file: Viewable, index: number, turn: number, fit: { width: number; height: number }, stale = () => false, textless = false): Promise<HTMLCanvasElement | null> {
   return withPage(file, index, async (page) => {
     if (stale()) return null;
     const rotation = page.rotate + turn;
@@ -91,7 +92,10 @@ export function drawPage(file: Viewable, index: number, turn: number, fit: { wid
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(viewport.width));
     canvas.height = Math.max(1, Math.round(viewport.height));
-    await page.render({ canvas, viewport, background: "#fff" }).promise;
+    const { OPS } = (await load()).lib;
+    const letters = new Set<number>([OPS.showText, OPS.showSpacedText, OPS.nextLineShowText, OPS.nextLineSetSpacingShowText]);
+    const operationsFilter = textless ? (at: number, list: { fnArray: number[] }) => !letters.has(list.fnArray[at]) : undefined;
+    await page.render({ canvas, viewport, background: "#fff", ...(operationsFilter && { operationsFilter }) } as Parameters<typeof page.render>[0]).promise;
     return stale() ? null : canvas;
   });
 }

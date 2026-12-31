@@ -6,6 +6,7 @@
 
 mod build;
 mod images;
+mod ink;
 mod outline;
 mod photo;
 mod save;
@@ -14,6 +15,7 @@ mod walk;
 
 pub use build::{build, Mark, PagePlan, Picture};
 pub use images::{image_data, images, replace_image, ImageData, ImageInfo};
+pub use ink::{scrub, Line};
 pub use lopdf::Document;
 pub use photo::{jpeg_facts, photo_page, JpegFacts, Paper, Photo};
 pub use save::save;

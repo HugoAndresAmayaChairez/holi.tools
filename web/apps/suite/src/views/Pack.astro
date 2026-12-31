@@ -1,0 +1,80 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import "../styles/work.css";
+import "../styles/files.css";
+import "../styles/pack.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+const kinds = ["Identificación oficial", ...(lang === "es" ? (["CURP"] as const) : []), "Acta de nacimiento", "Comprobante de domicilio", ...(lang === "es" ? (["Constancia fiscal"] as const) : []), "Comprobante de ingresos", "Fotografía", "Solicitud"] as const;
+---
+
+<Base lang={lang} page="pdfPack">
+  <div class="app files pack">
+    <ToolBar lang={lang} tool="pdf" page="pdfPack" history />
+    <main class="stage" aria-label={t("Documentos del trámite")}>
+      <div class="desk">
+        <h1>{t("Expediente para un trámite")}</h1>
+        <p class="lead">{t("Junta tus fotos y PDF en el orden que piden y descárgalos con el peso que piden.")}</p>
+        <label class="field for">{t("¿Para qué trámite es?")}<input id="title" maxlength="80" autocomplete="off" placeholder={t("Por ejemplo: inscripción a la universidad")} /></label>
+        <ol id="papers" aria-label={t("Documentos del trámite")}></ol>
+        <label class="drop" id="start">
+          <Icon d="M12 16V5M7 10l5-5 5 5M5 19h14" size={40} />
+          <b>{t("Suelta aquí tus papeles")}</b>
+          <span>{t("Fotos o PDF, todos juntos. O arma primero la lista de lo que te piden, aquí abajo.")}</span>
+          <input type="file" accept="image/*,.heic,.heif,application/pdf,.pdf" multiple data-add aria-label={t("Elegir PDF o fotos")} />
+        </label>
+        <section class="adder" aria-label={t("Agregar documento")}>
+          <h2>{t("Agregar documento")}</h2>
+          <div id="kinds">
+            {kinds.map((kind) => <button type="button" class="kind-chip press" value={t(kind)} data-pair={kind === "Identificación oficial" ? "true" : undefined}><Icon d="M12 6v12M6 12h12" size={16} />{t(kind)}</button>)}
+            <button type="button" class="kind-chip press" value=""><Icon d="M12 6v12M6 12h12" size={16} />{t("Otro")}</button>
+            <label class="kind-chip press" id="add-more" hidden><Icon d="M12 16V5M7 10l5-5 5 5M5 19h14" size={16} />{t("Desde archivos")}<input type="file" accept="image/*,.heic,.heif,application/pdf,.pdf" multiple data-add aria-label={t("Elegir PDF o fotos")} /></label>
+          </div>
+        </section>
+      </div>
+    </main>
+    <aside class="panel right" aria-label={t("Ajustes")}>
+      <div class="sec">
+        <h2>{t("Peso máximo")}</h2>
+        <div class="limits" id="limits">
+          {[1, 2, 3, 5, 10].map((mb) => <button type="button" class="tile" value={String(mb * 1000)} aria-pressed={mb === 5 ? "true" : "false"}>{mb} MB</button>)}
+          <button type="button" class="tile" value="0" aria-pressed="false">{t("Sin límite")}</button>
+        </div>
+        <label class="field row-field">{t("Otro peso, en MB")}<input id="limit" type="text" inputmode="decimal" value="5" autocomplete="off" /></label>
+      </div>
+      <div class="sec">
+        <h2>{t("Cómo lo entregas")}</h2>
+        <Seg id="out" label={t("Cómo lo entregas")} options={[["one", t("Un solo PDF")], ["each", t("Uno por documento")]]} value="one" />
+        <h2>{t("Hoja para las fotos")}</h2>
+        <Seg id="paper" label={t("Hoja para las fotos")} options={[["letter", t("Carta")], ["legal", t("Oficio")], ["a4", "A4"]]} value="letter" />
+      </div>
+      <div class="sec">
+        <div class="toggle-row" id="cover-row"><span id="cover-name">{t("Portada con la lista")}</span><button type="button" class="toggle" id="cover" role="switch" aria-checked="false" aria-labelledby="cover-name"></button></div>
+        <div class="toggle-row"><span id="numbers-name">{t("Numerar las hojas")}</span><button type="button" class="toggle" id="numbers" role="switch" aria-checked="false" aria-labelledby="numbers-name"></button></div>
+        <div class="toggle-row"><span id="stamp-name">{t("Marcar para qué es")}</span><button type="button" class="toggle" id="stamp" role="switch" aria-checked="false" aria-labelledby="stamp-name"></button></div>
+        <div id="words-box" hidden>
+          <label class="field">{t("Texto de la marca")}<input id="words" maxlength="60" autocomplete="off" /></label>
+          <p class="note">{t("Se escribe sobre cada hoja, para que nadie use tus papeles en otra cosa. Revisa antes si te los aceptan así.")}</p>
+        </div>
+      </div>
+      <div class="sec foot">
+        <p class="note bad" id="missing" role="status" hidden></p>
+        <p id="sum" role="status" hidden></p>
+        <p class="note" id="sum-note"></p>
+        <button type="button" class="go press" id="export" disabled><b></b><span>{t("Descargar PDF")}</span></button>
+        <p class="note">{t("Tus papeles no se suben: todo pasa en tu equipo.")}</p>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/pdf/pack";
+</script>
