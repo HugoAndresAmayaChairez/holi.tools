@@ -17,5 +17,6 @@ export const learn = {
   "Seguir con {0}": "Continue with {0}",
   "Descargado. ¿Qué sigue?": "Downloaded. What next?",
   "Cerrar sugerencias": "Close suggestions",
+  "Pasarlo a otro equipo": "Send it to another device",
   "{0} archivos": "{0} files",
 } as const;

@@ -41,6 +41,6 @@ export function offer(saved: File[]): void {
   box = el("section", { class: "next", "aria-label": t("Descargado. ¿Qué sigue?") },
     el("header", {}, el("b", {}, t("Descargado. ¿Qué sigue?")), el("button", { type: "button", class: "icon", "aria-label": t("Cerrar sugerencias"), onclick: close }, line("M6 6l12 12M18 6 6 18"))),
     el("p", {}, t("Seguir con {0}", name)),
-    ...tasks.map((task) => taskLink(task, "mi", 36, (event, link) => void go(event, link))));
+    ...tasks.map((task) => taskLink(task, "mi", 36, (event, link) => void go(event, link), task.id === "drop-files" ? t("Pasarlo a otro equipo") : undefined)));
   document.body.append(box);
 }

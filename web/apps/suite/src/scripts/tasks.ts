@@ -10,9 +10,9 @@ export function glyph(tool: Tool, size: number): SVGSVGElement {
   return art;
 }
 /** A task as a link to the page that does it. */
-export function taskLink(task: Task, className: string, size: number, go?: (event: MouseEvent, link: HTMLAnchorElement) => void): HTMLAnchorElement {
+export function taskLink(task: Task, className: string, size: number, go?: (event: MouseEvent, link: HTMLAnchorElement) => void, name = t(task.name)): HTMLAnchorElement {
   const tool = toolOf(task);
-  const link = el("a", { class: className, href: linkOf(task, LANG) }, glyph(tool, size), el("span", {}, el("b", {}, t(task.name)), el("span", {}, nameOf(tool, LANG))));
+  const link = el("a", { class: className, href: linkOf(task, LANG) }, glyph(tool, size), el("span", {}, el("b", {}, name), el("span", {}, nameOf(tool, LANG))));
   if (go) link.addEventListener("click", (event) => go(event, link));
   return link;
 }
