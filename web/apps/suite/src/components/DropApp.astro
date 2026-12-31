@@ -1,7 +1,7 @@
 ---
 import Icon from "./Icon.astro";
 import { say, type Lang } from "../lib/i18n";
-import { pathOf } from "../lib/site";
+import { DROP_TURN, pathOf } from "../lib/site";
 import "../styles/drop.css";
 
 interface Props {
@@ -55,7 +55,7 @@ const COPY = "M9 9h11v11H9zM5 15H4V4h11v1";
         <p class="hint">{t("La contraseña no sale de tu equipo: con ella se descifra la sala.")}</p>
       </form>
       <label class="as"><span id="g-face"></span><span>{t("Te verán como")}<input id="g-name" maxlength="30" autocomplete="nickname" aria-label={t("Tu nombre")} /></span></label>
-      <label class="veil"><input type="checkbox" id="g-hide" /><span><b>{t("Ocultar mi IP")}</b>{t("Las demás personas no verán tu dirección de internet. Todo pasa cifrado por un servidor y puede ir más lento.")}</span></label>
+      <label class="veil" hidden={!DROP_TURN}><input type="checkbox" id="g-hide" /><span><b>{t("Ocultar mi IP")}</b>{t("Las demás personas no verán tu dirección de internet. Todo pasa cifrado por un servidor y puede ir más lento.")}</span></label>
     </div>
   </div>
 </section>

@@ -1,6 +1,7 @@
 /** The first screen: open a room, or enter one with its code and then its password. */
 import { t } from "../../lib/i18n";
 import { showCode } from "../../lib/drop/room";
+import { DROP_TURN } from "../../lib/site";
 import { $, bindSeg, store } from "../ui";
 import { avatar } from "./avatar";
 
@@ -30,7 +31,7 @@ export function showGate(gate: Gate, face: string, guess: string) {
     store.write(NAME, name.value);
   };
   const hide = $<HTMLInputElement>("#g-hide");
-  hide.checked = store.read<boolean>(HIDE) === true;
+  hide.checked = DROP_TURN && store.read<boolean>(HIDE) === true;
   hide.onchange = () => store.write(HIDE, hide.checked);
   bindSeg("g-time", (value) => (minutes = Number(value))).set("60");
 

@@ -4,10 +4,11 @@
  * agrees on keys that encrypt the introduction. Chat and files go directly.
  */
 import init, { Handshake, type Keys } from "@holi/wasm-room";
+import { DROP_TURN } from "../site";
 import { hideCandidate, hideSdp } from "./ice";
 import type { Channel } from "./session";
 
-/** For example wss://drop.holi.tools. */
+/** For example wss://rooms.holi.tools. */
 const RELAY = ((import.meta.env.PUBLIC_DROP_RELAY as string | undefined) ?? "").replace(/\/$/, "");
 const HTTP = RELAY.replace(/^ws/, "http");
 const STUN: RTCIceServer = { urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] };
@@ -93,6 +94,7 @@ export async function isOpen(code: string): Promise<boolean | null> {
   }
 }
 async function turn(): Promise<RTCIceServer[]> {
+  if (!DROP_TURN) return [];
   try {
     const reply = await fetch(`${HTTP}/turn`, { method: "POST", signal: AbortSignal.timeout(4000) });
     return reply.ok ? ((await reply.json()) as { iceServers: RTCIceServer[] }).iceServers : [];

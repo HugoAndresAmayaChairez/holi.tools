@@ -124,11 +124,12 @@ Salas temporales para chatear y pasar archivos por conexiones directas (WebRTC),
 - Un archivo vive en el equipo de quien lo comparte: si sale o recarga, deja de estar disponible. Lo recibido se escribe en el disco privado del navegador y se borra al día siguiente.
 - `web/apps/drop-relay` es el servidor, en Rust sobre Cloudflare. Sabe el código, cuántos equipos hay, sus direcciones IP y la hora. No ve nombres, mensajes ni archivos.
 - Quienes están en una sala pueden conocer la dirección IP de los demás, como en toda conexión directa. "Ocultar mi IP" se elige antes de entrar: solo usa TURN y quita la dirección propia de lo que se envía (`ice.ts`). Si no hay TURN, no deja entrar.
+- La opción solo aparece si se compila con `PUBLIC_DROP_TURN=on`. En holi.tools no está: falta un tope real de GB. Sin TURN, dos equipos sin camino directo no se conectan.
 - TURN también rescata a quienes no logran conexión directa. Cuesta 0.05 USD por GB después de 1,000 GB al mes. `TURN_PER_DAY` limita cuántas credenciales se dan al día, no los GB.
 - La pantalla (`screen.ts`) viaja en una conexión aparte por espectador y solo si la pide. Los navegadores de celular pueden verla, no compartirla.
 - Las notas (`note.ts`) usan Yjs, que une lo que varios escriben a la vez. Se carga al abrirlas. Viven en los equipos de la sala y se pierden cuando todos se van.
 - Al sacar a alguien cambia la contraseña. No se borra lo que esa persona ya había descargado.
-- `PUBLIC_DROP_RELAY` indica la dirección del servidor (`wss://…`) al compilar. `relay-headers.mjs` la añade a `connect-src` en `_headers`. El servidor debe tener el sitio en `ORIGINS`.
+- `PUBLIC_DROP_RELAY` indica la dirección del servidor (`wss://…`) al compilar. `relay-headers.mjs` la añade, junto con `PUBLIC_QR_API`, a `connect-src` en `_headers`. El servidor debe tener el sitio en `ORIGINS`.
 - El servidor cuenta a cuántos se ha sacado. Quien no recibió la contraseña nueva se entera por esa cuenta y no deja entrar a nadie con la vieja.
 
 Falta: Safari, Firefox, celulares reales, redes distintas y desplegar el servidor en `holi.tools`.

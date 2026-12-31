@@ -4,17 +4,18 @@ import type { Lang } from "./i18n";
 export const NEWS: { version: string; date: string; items: Record<Lang, string[]> }[] = [
   {
     version: "1.1.0",
-    date: "2026-12-30",
+    date: "2026-12-31",
     items: {
       en: [
         "Home: type what you need to do, or drop a file, and Holi takes you to the right tool with your file already open.",
         "PDF: merge, split, reorder, compress, sign and lock PDFs, turn photos into a PDF, and turn Mexican bank statements into Excel.",
         "Scan: photograph paper, straighten it, remove shadows and save it as a PDF, or copy its text.",
-        "Video: compress for WhatsApp or email, trim, make a GIF save the sound as MP3, or split a song into vocals and music.",
+        "Video: compress for WhatsApp or email, trim, make a GIF, save the sound as MP3, or split a song into vocals and music.",
         "Transcribe: turn speech in audio and video into text and subtitles, without sending it anywhere.",
         "Chat: turn an exported WhatsApp chat into a PDF, with its photos and emoji.",
         "Record: your screen, camera and voice, with cuts and silence removal at the end.",
         "Drop: rooms to chat and pass files straight from one device to another, share your screen and write notes together.",
+        "QR: editable codes, which you can point somewhere else after printing them, and pages with your links, your menu or your contact details.",
         "Image: remove the background, cover faces and data, add a watermark, sizes for social networks, and passport, visa and ID photos ready to print.",
       ],
       es: [
@@ -26,6 +27,7 @@ export const NEWS: { version: string; date: string; items: Record<Lang, string[]
         "Chat: pasa un chat exportado de WhatsApp a PDF, con sus fotos y emojis.",
         "Grabar: tu pantalla, tu cámara y tu voz, con cortes y sin silencios al terminar.",
         "Drop: salas para chatear y pasar archivos directo de un equipo a otro, compartir pantalla y escribir notas juntos.",
+        "QR: códigos editables, que puedes cambiar de destino después de imprimirlos, y páginas con tus enlaces, tu menú o tus datos de contacto.",
         "Image: quita el fondo, tapa caras y datos, pon marca de agua, usa medidas para redes y haz fotos de pasaporte, visa e infantiles listas para imprimir.",
       ],
     },
