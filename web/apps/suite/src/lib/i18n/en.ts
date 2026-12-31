@@ -4,6 +4,7 @@ import { docs } from "./docs";
 import { compare } from "./compare";
 import { enLive } from "./en-live";
 import { labels } from "./labels";
+import { invoices } from "./invoices";
 import { learn } from "./learn";
 import { lists } from "./lists";
 import { scan } from "./scan";
@@ -20,6 +21,7 @@ export const en = {
   ...lists,
   ...docs,
   ...compare,
+  ...invoices,
   ...scan,
   ...learn,
   ...tasks,

@@ -1,0 +1,134 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import "../styles/work.css";
+import "../styles/files.css";
+import "../styles/invoices.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+const colors = ["#0f5c4a", "#0b63b5", "#4b3fd0", "#a5310b", "#a0246a", "#17151f"];
+---
+
+<Base lang={lang} page="invoices">
+  <div class="app files bills" id="app">
+    <ToolBar lang={lang} tool="invoices" page="invoices" />
+    <aside class="panel left" aria-label={t("Tus facturas")}>
+      <div id="pile" hidden>
+        <div class="sec">
+          <label class="field">{t("Las cuentas son de")}<select id="me"></select></label>
+          <label class="field">{t("Periodo")}<select id="period"></select></label>
+        </div>
+        <div class="sec kinds" id="filters" role="group" aria-label={t("Qué ver")}></div>
+        <div class="sec last">
+          <div class="two">
+            <label class="quiet">{t("Agregar")}<input type="file" multiple data-add accept=".xml,.zip,.txt" aria-label={t("Agregar más facturas")} /></label>
+            <button type="button" class="quiet" id="clear">{t("Quitar todas")}</button>
+          </div>
+          <p class="note" id="listed"></p>
+        </div>
+      </div>
+      <div class="sec how" id="how">
+        <h2>{t("¿De dónde saco mis XML?")}</h2>
+        <ol>
+          <li><span>{t("Entra a la página de facturas del SAT con tu RFC y tu contraseña.")} <a href="https://portalcfdi.facturaelectronica.sat.gob.mx/" target="_blank" rel="noopener">{t("Abrirla")}</a></span></li>
+          <li>{t("Busca tus facturas emitidas o recibidas por fecha.")}</li>
+          <li>{t("Selecciónalas y toca Descargar seleccionados: baja un ZIP.")}</li>
+          <li>{t("Suelta aquí ese ZIP, sin abrirlo. Puedes juntar varios.")}</li>
+        </ol>
+        <p class="note">{t("También sirven los XML que te llegan por correo.")}</p>
+      </div>
+    </aside>
+    <main class="stage" aria-label={t("Lista de facturas")}>
+      <div class="start" id="start">
+        <label class="drop">
+          <Icon d="M7 3.5h7.500L19 8v12.500H7zM14 3.500V8.500h5M10 12.500h6M10 16h6" size={44} />
+          <b id="invite">{t("Suelta tus facturas XML o el ZIP del SAT")}</b>
+          <span>{t("Te doy un PDF de cada una y un Excel con los totales. Se leen aquí, en tu equipo: no se suben.")}</span>
+          <input type="file" multiple data-add accept=".xml,.zip,.txt" aria-label={t("Elegir facturas")} />
+        </label>
+      </div>
+      <div class="book" id="book" hidden>
+        <div class="strip" id="strip"></div>
+        <div class="find">
+          <input type="search" id="find" placeholder={t("Buscar por nombre, RFC, folio, concepto o monto")} aria-label={t("Buscar facturas")} autocomplete="off" />
+          <output id="shown"></output>
+        </div>
+        <div class="rows" id="rows" role="list" tabindex="-1"></div>
+        <p class="none" id="none" hidden>{t("Ninguna factura coincide.")}</p>
+      </div>
+    </main>
+    <aside class="panel right" aria-label={t("Descargar")}>
+      <fieldset id="options" disabled>
+        <div class="sec">
+          <h2>Excel</h2>
+          <p class="note">{t("Totales por mes, IVA, clientes, proveedores, lo que falta por cobrar y pagar, y cada concepto en su renglón.")}</p>
+          <button type="button" class="go press" id="excel" disabled><b></b><span>{t("Descargar Excel")}</span></button>
+        </div>
+        <div class="sec">
+          <h2>PDF</h2>
+          <Seg id="single" label={t("Archivos")} value="many" options={[["many", t("Uno por factura")], ["one", t("Todas en uno")]]} />
+          <div class="swatches" id="color" role="group" aria-label={t("Color")}>
+            {colors.map((color, at) => <button type="button" class="sw" value={color} style={`background:${color}`} aria-pressed={at ? "false" : "true"} aria-label={t("Color {0}", at + 1)}></button>)}
+          </div>
+          <div class="logo-row">
+            <label class="quiet" id="logo-pick"><span>{t("Poner tu logo")}</span><input type="file" id="logo" accept="image/*" aria-label={t("Elegir tu logo")} /></label>
+            <button type="button" class="icon" id="logo-off" aria-label={t("Quitar el logo")} title={t("Quitar el logo")} hidden><Icon d="M6 6l12 12M18 6 6 18" /></button>
+          </div>
+          <p class="note" id="logo-note">{t("Sale solo en las que emitiste tú. Se recuerda en este navegador.")}</p>
+        </div>
+        <div class="sec" id="naming">
+          <label class="field">{t("Nombre de cada archivo")}
+            <select id="name">
+              <option value="full">{t("Fecha, nombre y folio")}</option>
+              <option value="uuid">{t("Folio fiscal (UUID)")}</option>
+              <option value="file">{t("Igual que el XML")}</option>
+            </select>
+          </label>
+          <label class="field">{t("Carpetas")}
+            <select id="folders">
+              <option value="none">{t("Sin carpetas")}</option>
+              <option value="month">{t("Una por mes")}</option>
+              <option value="person">{t("Una por cliente o proveedor")}</option>
+            </select>
+          </label>
+          <div class="toggle-row">{t("Incluir también los XML")}<button type="button" class="toggle" id="xml" role="switch" aria-checked="true" aria-label={t("Incluir también los XML")}></button></div>
+        </div>
+        <div class="sec last">
+          <h2>{t("Tamaño de hoja")}</h2>
+          <Seg id="paper" label={t("Tamaño de hoja")} value="letter" options={[["letter", t("Carta")], ["a4", "A4"]]} />
+        </div>
+      </fieldset>
+      <div class="sec foot">
+        <div class="save">
+          <button type="button" class="quiet" id="stop" hidden>{t("Detener")}</button>
+          <button type="button" class="go press" id="pdf" disabled><b></b><span>{t("Descargar PDF")}</span></button>
+        </div>
+        <p class="note">{t("El comprobante que vale ante el SAT es el XML: guárdalo siempre.")}</p>
+      </div>
+    </aside>
+  </div>
+  <dialog class="paper" id="view" aria-labelledby="view-title">
+    <header>
+      <div><h2 id="view-title"></h2><p id="view-who"></p></div>
+      <button type="button" class="icon" id="prev" aria-label={t("Anterior")} title={t("Anterior")}><Icon d="M14.500 6 8.500 12l6 6" /></button>
+      <button type="button" class="icon" id="next" aria-label={t("Siguiente")} title={t("Siguiente")}><Icon d="M9.500 6l6 6-6 6" /></button>
+      <button type="button" class="icon" id="close" aria-label={t("Cerrar")} title={t("Cerrar")}><Icon d="M6 6l12 12M18 6 6 18" /></button>
+    </header>
+    <ul class="warn" id="view-notices" hidden></ul>
+    <div class="leaves" id="leaves" tabindex="0"></div>
+    <footer>
+      <a class="quiet" id="check" target="_blank" rel="noopener">{t("Ver en el SAT si sigue vigente")}</a>
+      <button type="button" class="go press" id="save-one"><b></b><span>{t("Descargar este PDF")}</span></button>
+    </footer>
+  </dialog>
+</Base>
+<script>
+  import "../scripts/invoices/invoices";
+</script>

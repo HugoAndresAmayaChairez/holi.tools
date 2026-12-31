@@ -67,3 +67,6 @@ Archivo, Bricolage Grotesque, EB Garamond, Figtree, Fraunces, Instrument Sans an
   (WinRAR) compatible archiver.
   Source: https://github.com/arktronic/sevenzip-wasm and https://www.7-zip.org
   License: /licenses-7zip.txt
+
+SAT catalogs of codes for invoices, taken from satcfdi (MIT, Copyright (c) SAT-CFDI):
+  https://github.com/SAT-CFDI/python-satcfdi

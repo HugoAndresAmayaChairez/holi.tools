@@ -53,6 +53,91 @@ export function readFace(bytes: Uint8Array): Face {
   };
 }
 
+/**
+ * The same font with only the letters in use, for documents of a page or two.
+ * Glyphs keep their number, so the text that was already written still fits.
+ */
+export function trimFace({ bytes }: Face, used: Iterable<number>): Uint8Array {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const tables = new Map<string, Uint8Array>();
+  for (let n = 0; n < view.getUint16(4); n++) {
+    const p = 12 + n * 16;
+    const start = view.getUint32(p + 8);
+    tables.set(String.fromCharCode(...bytes.subarray(p, p + 4)), bytes.subarray(start, start + view.getUint32(p + 12)));
+  }
+  const look = (name: string) => {
+    const table = tables.get(name)!;
+    return new DataView(table.buffer, table.byteOffset, table.byteLength);
+  };
+  const long = look("head").getInt16(50) === 1;
+  const total = look("maxp").getUint16(4);
+  const loca = look("loca");
+  const glyf = tables.get("glyf")!;
+  const place = (glyph: number) => (long ? loca.getUint32(glyph * 4) : loca.getUint16(glyph * 2) * 2);
+  const keep = new Set([0]);
+  const visit = (glyph: number): void => {
+    if (glyph >= total || (keep.has(glyph) && glyph)) return;
+    keep.add(glyph);
+    const [start, end] = [place(glyph), place(glyph + 1)];
+    if (end <= start) return;
+    const data = new DataView(glyf.buffer, glyf.byteOffset + start, end - start);
+    if (data.getInt16(0) >= 0) return;
+    // An accented letter is made of others.
+    for (let p = 10, flags = 32; flags & 32; ) {
+      flags = data.getUint16(p);
+      visit(data.getUint16(p + 2));
+      p += 4 + (flags & 1 ? 4 : 2) + (flags & 8 ? 2 : flags & 64 ? 4 : flags & 128 ? 8 : 0);
+    }
+  };
+  for (const glyph of used) visit(glyph);
+
+  const parts: Uint8Array[] = [];
+  const index = new DataView(new ArrayBuffer((total + 1) * 4));
+  let size = 0;
+  for (let glyph = 0; glyph < total; glyph++) {
+    index.setUint32(glyph * 4, size);
+    if (!keep.has(glyph)) continue;
+    const part = glyf.subarray(place(glyph), place(glyph + 1));
+    parts.push(part);
+    size += part.length + (-part.length & 3);
+  }
+  index.setUint32(total * 4, size);
+  const shapes = new Uint8Array(size);
+  let at = 0;
+  for (const part of parts) {
+    shapes.set(part, at);
+    at += part.length + (-part.length & 3);
+  }
+  const head = tables.get("head")!.slice();
+  new DataView(head.buffer).setInt16(50, 1);
+  // What a PDF needs to draw letters it already picked; the rest is for typing.
+  const out: [string, Uint8Array][] = [];
+  for (const name of ["cvt ", "fpgm", "glyf", "head", "hhea", "hmtx", "loca", "maxp", "prep"]) {
+    const table = name === "glyf" ? shapes : name === "loca" ? new Uint8Array(index.buffer) : name === "head" ? head : tables.get(name);
+    if (table) out.push([name, table]);
+  }
+  const start = 12 + out.length * 16;
+  const file = new Uint8Array(out.reduce((all, [, table]) => all + table.length + (-table.length & 3), start));
+  const top = new DataView(file.buffer);
+  const power = Math.floor(Math.log2(out.length));
+  top.setUint32(0, 0x00010000);
+  [out.length, 16 << power, power, (out.length - (1 << power)) * 16].forEach((value, n) => top.setUint16(4 + n * 2, value));
+  let next = start;
+  out.forEach(([name, table], n) => {
+    const p = 12 + n * 16;
+    [...name].forEach((letter, k) => (file[p + k] = letter.charCodeAt(0)));
+    file.set(table, next);
+    const wide = table.length + (-table.length & 3);
+    let check = 0;
+    for (let q = next; q < next + wide; q += 4) check = (check + top.getUint32(q)) >>> 0;
+    top.setUint32(p + 4, check);
+    top.setUint32(p + 8, next);
+    top.setUint32(p + 12, table.length);
+    next += wide;
+  });
+  return file;
+}
+
 export const BOLD = 1;
 export const ITALIC = 2;
 export const STRIKE = 4;
