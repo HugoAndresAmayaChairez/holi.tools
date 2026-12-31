@@ -1,0 +1,28 @@
+---
+import Icon from "./Icon.astro";
+import { say, type Lang, type Text } from "../lib/i18n";
+/** The documents kept in this browser. */
+interface Props {
+  lang: Lang;
+  title: Text;
+  create: Text;
+}
+const { lang, title, create } = Astro.props;
+const t = say(lang);
+---
+
+<div class="mine">
+  <button type="button" class="mine-open" id="mine" aria-expanded="false" aria-controls="mine-menu">
+    <span><small>{t(title)}</small><b id="mine-name">{t(create)}</b></span><Icon d="M7 10l5 5 5-5" size={18} />
+  </button>
+  <div class="menu" id="mine-menu" hidden>
+    <div id="mine-list"></div>
+    <p class="note" id="mine-none">{t("Lo que escribas se guarda aquí, solo en este navegador.")}</p>
+    <div class="mine-acts">
+      <button type="button" class="quiet" id="mine-new">{t(create)}</button>
+      <button type="button" class="quiet" id="mine-copy">{t("Duplicar")}</button>
+      <button type="button" class="quiet" id="mine-pack">{t("Descargar respaldo")}</button>
+      <label class="quiet">{t("Abrir respaldo")}<input type="file" accept=".json,application/json" data-add aria-label={t("Abrir respaldo")} /></label>
+    </div>
+  </div>
+</div>

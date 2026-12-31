@@ -131,8 +131,8 @@ export const PAGES = {
     es: { path: "/es/audio/", title: "Herramientas de audio: MP3, recortar, transcribir | Holi", description: "Convierte audios a MP3, recorta canciones, separa la voz de la música, pasa voz a texto o graba tu voz. Gratis y en tu navegador." },
   },
   documentsAll: {
-    en: { path: "/documents/", title: "Document tools: scan, sign and prepare, free | Holi", description: "Scan paper with your phone, copy its text, sign, make badges and labels and prepare ID photos. Free, with no sign-up." },
-    es: { path: "/es/documentos/", title: "Herramientas para documentos y trámites, gratis | Holi", description: "Escanea hojas con tu celular, saca su texto, firma, haz gafetes y etiquetas y prepara fotos para trámites. Gratis y sin registro." },
+    en: { path: "/documents/", title: "Document tools: resumes, quotes and scans, free | Holi", description: "Make a resume, quotes, receipts and badges, scan paper with your phone, copy its text, sign and prepare ID photos. Free, with no sign-up." },
+    es: { path: "/es/documentos/", title: "Herramientas para documentos y trámites, gratis | Holi", description: "Haz tu currículum, cotizaciones, recibos y gafetes, escanea hojas con tu celular, firma y prepara fotos para trámites. Gratis y sin registro." },
   },
   listClean: {
     en: { path: "/excel/clean-list/", title: "Clean an Excel list and remove duplicates, free | Holi", description: "Fix names, phones, emails and dates, remove duplicates and see every change. Opens Excel and CSV. In your browser, no sign-up." },
@@ -149,6 +149,22 @@ export const PAGES = {
   listContacts: {
     en: { path: "/excel/to-contacts/", title: "Excel to phone contacts (VCF), free | Holi", description: "Turn an Excel or CSV list into a VCF file and add everyone to your iPhone, Android or Google Contacts at once. Nothing is uploaded." },
     es: { path: "/es/excel/a-contactos/", title: "Pasar contactos de Excel a tu celular (VCF) | Holi", description: "Convierte una lista de Excel o CSV en un archivo VCF y agrega a todos a tu iPhone, Android o Google Contactos de una vez. Sin subirla." },
+  },
+  resume: {
+    en: { path: "/documents/resume/", title: "Free resume builder: PDF, no watermark, no sign-up | Holi", description: "Write your resume, pick one of six designs and download a PDF with real text. It fits itself to the page. Free, no sign-up, no watermark." },
+    es: { path: "/es/documentos/curriculum/", title: "Hacer un currículum en PDF gratis y sin registro | Holi", description: "Escribe tus datos, elige entre seis diseños y descarga tu currículum en PDF. Se acomoda solo a la hoja. Gratis, sin registro ni marca de agua." },
+  },
+  quote: {
+    en: { path: "/documents/quote/", title: "Free quote maker: PDF with your logo | Holi", description: "Make a quote with your logo, items, discount and tax, and download the PDF. It remembers your business and numbers the next one. No sign-up." },
+    es: { path: "/es/documentos/cotizacion/", title: "Hacer una cotización en PDF gratis, con tu logo | Holi", description: "Haz una cotización con tu logo, conceptos, descuento e IVA, y descárgala en PDF. Recuerda tu negocio y numera la siguiente. Sin registro." },
+  },
+  receipt: {
+    en: { path: "/documents/receipt/", title: "Free receipt maker: printable PDF | Holi", description: "Make a payment receipt with the amount in words and space to sign, and download the PDF. For rent, deposits and services. No sign-up." },
+    es: { path: "/es/documentos/recibo/", title: "Hacer un recibo de pago en PDF gratis | Holi", description: "Haz un recibo de pago o de renta con la cantidad en letra y espacio para firmar, y descárgalo en PDF. Gratis, sin registro ni marca de agua." },
+  },
+  salesNote: {
+    en: { path: "/documents/sales-note/", title: "Free sales note maker: PDF with your logo | Holi", description: "Make a sales note on half a letter page with your logo, items and total in words, and download the PDF. Free, with no sign-up." },
+    es: { path: "/es/documentos/nota-de-venta/", title: "Hacer una nota de venta en PDF gratis | Holi", description: "Haz una nota de venta en media carta con tu logo, conceptos y total en letra, y descárgala en PDF. Gratis, sin registro ni marca de agua." },
   },
   excelAll: {
     en: { path: "/excel/", title: "Tools that go to or from Excel, free | Holi", description: "Clean, merge and compare lists, turn bank statements into a spreadsheet and lists into QR labels. In your browser, with no sign-up." },
@@ -227,6 +243,11 @@ export const IMAGE_TABS: [page: PageId, name: Text][] = [
 export const LABEL_TABS: [page: PageId, name: Text][] = [
   ["badges", "Gafetes"],
   ["labels", "Etiquetas"],
+];
+export const SALE_TABS: [page: PageId, name: Text][] = [
+  ["quote", "Cotización"],
+  ["receipt", "Recibo"],
+  ["salesNote", "Nota de venta"],
 ];
 export const QR_TABS = TABS.filter(([page]) => PAGE_IDS.includes(page));
 /** Sections of one workspace: they switch without leaving the page, so open files stay. */

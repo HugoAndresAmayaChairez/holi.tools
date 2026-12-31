@@ -2094,6 +2094,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "holi_wasm_docs"
+version = "0.1.0"
+dependencies = [
+ "comemo",
+ "typst",
+ "typst-layout",
+ "typst-pdf",
+ "typst-svg",
+ "wasm-bindgen",
+]
+
+[[package]]
 name = "holi_wasm_p2p"
 version = "0.1.0"
 dependencies = [

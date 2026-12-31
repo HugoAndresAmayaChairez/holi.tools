@@ -55,3 +55,8 @@ Spleeter 2stems (MIT, Copyright (c) 2019-present Deezer SA): splits voice and mu
   https://github.com/k2-fsa/sherpa-onnx
 Twemoji Country Flags font (artwork CC-BY 4.0, by Twitter and contributors), through
   country-flag-emoji-polyfill (MIT): https://github.com/talkjs/country-flag-emoji-polyfill
+Typst (Apache-2.0): lays out résumés, quotes and receipts and writes their PDF. Compiled to
+  WebAssembly without changes. https://github.com/typst/typst
+Archivo, Bricolage Grotesque, EB Garamond, Figtree, Fraunces, Instrument Sans and Onest fonts
+  (SIL Open Font License 1.1), from Google Fonts, with fewer letters and axes.
+  https://github.com/google/fonts

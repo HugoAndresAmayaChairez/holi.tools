@@ -67,6 +67,8 @@ importers:
 
   crates/wasm/wasm-crypto: {}
 
+  crates/wasm/wasm-docs: {}
+
   crates/wasm/wasm-p2p: {}
 
   crates/wasm/wasm-pdf: {}
@@ -383,6 +385,9 @@ importers:
       '@holi/qr-live':
         specifier: workspace:*
         version: link:../../packages/qr-live
+      '@holi/wasm-docs':
+        specifier: workspace:*
+        version: link:../../../crates/wasm/wasm-docs
       '@holi/wasm-pdf':
         specifier: workspace:*
         version: link:../../../crates/wasm/wasm-pdf

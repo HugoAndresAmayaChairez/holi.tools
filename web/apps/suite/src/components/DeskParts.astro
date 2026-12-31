@@ -1,0 +1,23 @@
+---
+import Icon from "./Icon.astro";
+import { say, type Lang, type Text } from "../lib/i18n";
+/** The page in the middle, the same for every kind of document. */
+interface Props {
+  lang: Lang;
+  hello: Text;
+}
+const { lang, hello } = Astro.props;
+const t = say(lang);
+---
+
+<main class="stage" aria-label={t("Vista previa")}>
+  <p class="hello" id="hello" hidden><span>{t(hello)}</span><button type="button" class="link" id="example">{t("Llenar con el ejemplo")}</button></p>
+  <div class="paper-wait" id="wait">
+    <div><Icon d="M6.500 4.500h8l3.500 3.500v11.500h-11.500zM9.500 11.500h5M9.500 15.500h5" size={40} /><b>{t("Preparando la imprenta…")}</b><span>{t("Solo la primera vez. Puedes empezar a escribir.")}</span><i id="wait-bar"></i></div>
+  </div>
+  <div class="paper-wait" id="broken" hidden>
+    <div><b>{t("No pudimos dibujar la página")}</b><span>{t("Lo que escribiste sigue aquí. Revisa tu conexión.")}</span><button type="button" class="quiet" id="again">{t("Intentar de nuevo")}</button></div>
+  </div>
+  <div class="pages" id="pages" tabindex="0" aria-label={t("Páginas")}></div>
+  <output class="where" id="where" hidden></output>
+</main>

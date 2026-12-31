@@ -1,0 +1,68 @@
+---
+import { say, type Lang, type Text } from "../lib/i18n";
+import { DESIGNS, type Design } from "../lib/docs/resume";
+import Base from "../layouts/Base.astro";
+import Colors from "../components/Colors.astro";
+import DeskParts from "../components/DeskParts.astro";
+import Mine from "../components/Mine.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import Views from "../components/Views.astro";
+import "../styles/work.css";
+import "../styles/docs.css";
+
+const { lang } = Astro.props as { lang: Lang };
+const t = say(lang);
+const names: Record<Design, Text> = { claro: "Claro", suizo: "Suizo", clasico: "Clásico", revista: "Revista", columna: "Columna", bloque: "Bloque" };
+const thumbs = import.meta.glob<{ default: ImageMetadata }>("../lib/docs/thumbs/*.webp", { eager: true });
+const thumb = (name: string) => thumbs[`../lib/docs/thumbs/${name}.webp`].default.src;
+---
+
+<Base lang={lang} page="resume">
+  <div class="app docs" id="app" data-show="write">
+    <ToolBar lang={lang} tool="resume" page="resume" history />
+    <Views lang={lang} />
+    <aside class="panel left" aria-label={t("Tus datos")}>
+      <h1 class="sr">{t("Crear un currículum")}</h1>
+      <Mine lang={lang} title="Mis currículums" create="Nuevo currículum" />
+      <div class="form" id="form"></div>
+    </aside>
+    <DeskParts lang={lang} hello="Este es un ejemplo. Escribe tus datos y aparecen aquí." />
+    <aside class="panel right" aria-label={t("Diseño")}>
+      <div class="sec">
+        <h2>{t("Diseño")}</h2>
+        <div class="designs" id="designs" role="group" aria-label={t("Diseño")}>
+          {DESIGNS.map((id) => <button type="button" class="design" value={id} aria-pressed="false"><img src={thumb(id)} alt="" width="198" height="150" loading="lazy" decoding="async" /><span>{t(names[id])}</span></button>)}
+        </div>
+        <p class="note" id="two-columns" hidden>{t("Va en dos columnas. Si lo subes a un portal de empleo, los de una columna se leen mejor.")}</p>
+        <Colors lang={lang} />
+      </div>
+      <div class="sec">
+        <h2>{t("Página")}</h2>
+        <Seg id="paper" label={t("Tamaño de hoja")} value="us-letter" options={[["us-letter", t("Carta")], ["a4", "A4"]]} />
+        <div class="toggle-row"><span id="fit-name">{t("Acomodar a la hoja")}</span><button type="button" class="toggle" id="fit" role="switch" aria-checked="true" aria-labelledby="fit-name"></button></div>
+        <p class="note">{t("Reparte el espacio y, si falta poco, lo aprieta para ahorrar una página.")}</p>
+        <label class="h" for="size">{t("Letra")}<span class="v" id="size-v"></span></label>
+        <input type="range" id="size" min="8.5" max="12" step="0.5" value="10" />
+        <div id="gap-box">
+          <label class="h" for="gap">{t("Espacio")}<span class="v" id="gap-v"></span></label>
+          <input type="range" id="gap" min="0.6" max="1.6" step="0.1" value="1" />
+        </div>
+        <span class="h">{t("Idioma del currículum")}</span>
+        <Seg id="lang" label={t("Idioma del currículum")} value={lang} options={[["es", "Español"], ["en", "English"]]} />
+        <p class="note">{t("Cambia los títulos y las fechas. Lo que escribiste no se traduce.")}</p>
+      </div>
+      <div class="sec" id="review-box" hidden>
+        <h2>{t("Antes de enviarlo")}</h2>
+        <div id="review"></div>
+      </div>
+      <div class="sec foot">
+        <button type="button" class="go press" id="export" disabled><b></b><span>{t("Descargar PDF")}</span></button>
+        <p class="note">{t("Sin marca de agua. Se guarda solo en este navegador.")}</p>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/docs/resume";
+</script>

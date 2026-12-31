@@ -9,6 +9,7 @@ members = [
   "crates/core/holi-room",
   "crates/wasm/wasm-core",
   "crates/wasm/wasm-crypto",
+  "crates/wasm/wasm-docs",
   "crates/wasm/wasm-p2p",
   "crates/wasm/wasm-pdf",
   "crates/wasm/wasm-png",

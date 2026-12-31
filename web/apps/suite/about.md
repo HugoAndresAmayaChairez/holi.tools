@@ -58,6 +58,18 @@ La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, S
 - Para otro país, agrega su entrada en `COUNTRIES` con sus dígitos y la forma de escribirlos.
 - El Excel se escribe con `src/lib/pdf/sheet.ts`, que comparte con los estados de cuenta.
 
+## Documentos
+
+Currículum (`/es/documentos/curriculum/`) y cotización, recibo y nota de venta (`/es/documentos/cotizacion/`, `recibo/`, `nota-de-venta/`), dentro de la familia Documentos.
+
+- **Motor**: Typst dentro de `crates/wasm/wasm-docs` (`@holi/wasm-docs`, unos 23 MB y 8 MB comprimido). Baja la primera vez que se abre la página y corre en un worker (`src/lib/docs/docs.worker.ts`), que solo dibuja la última versión pedida. `pkg` no va en git: `wasm-pack build --target web --release` en esa carpeta. Cloudflare Pages no acepta archivos de más de 25 MiB: revisa el tamaño al subir Typst de versión.
+- **Diseños**: `src/lib/docs/designs/*.typ`. Lo que escribe la persona viaja siempre como datos (`data.json`), nunca como código. `base.typ` tiene lo común: espacio (`gap`), pie de página cuando hay más de una, nombres largos y direcciones que no se cortan.
+- **Acomodar a la hoja**: el worker prueba espacios más chicos o más grandes hasta que el currículum llena la página o ahorra una.
+- **Vista previa**: cada pieza es un enlace `#campo` que lleva a donde se escribe (`data-at`). El PDF final no los tiene.
+- **Dinero**: todas las sumas van en centavos (`sale.ts`), con la cantidad en letra en español e inglés. Ninguno de estos documentos es una factura fiscal, y la página lo dice.
+- **Guardado**: IndexedDB `holi-docs` de ese navegador, con copia para descargar y volver a abrir. Los datos del negocio y el folio siguiente pasan al documento nuevo.
+- **Letras**: `public/fonts/docs`, recortadas a los alfabetos latinos. Un nombre en otro alfabeto no saldría.
+
 ## Chat
 
 - `/chat/` pasa una exportación de WhatsApp (ZIP, o el TXT con sus archivos sueltos) a PDF. Flujo: archivo → memoria → descarga. No guarda nada.
