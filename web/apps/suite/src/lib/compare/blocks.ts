@@ -3,6 +3,8 @@ export interface Block {
   text: string;
   /** Its number or bullet, apart from the text: adding one clause renumbers all the rest. */
   label: string;
+  /** In Word: the program writes the number (true) or someone typed it (false). */
+  auto?: boolean;
   /** Page it starts on, when the file has pages. */
   page?: number;
   /** A title inside the document. */

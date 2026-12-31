@@ -323,7 +323,8 @@ export function readWord(bytes: Uint8Array): { blocks: Block[]; notices: Notice[
         if (plain !== text) home.paras = [];
         text = plain;
       }
-      blocks.push({ text, label: label || (paras.length > 1 || margin ? "" : unlabel(paras[0].text).label), ...(title && { title }), ...(margin && { margin }) });
+      const typed = label || paras.length > 1 || margin ? "" : unlabel(paras[0].text).label;
+      blocks.push({ text, label: label || typed, ...((label || typed) && { auto: !!label }), ...(title && { title }), ...(margin && { margin }) });
       homes.push(home);
     };
     for (let at = 0; at < part.paras.length; ) {
@@ -389,6 +390,22 @@ export function trackedWord(a: Block[], b: Block[], rows: Row[], source: WordFil
     for (const one of home.paras) if (one.at <= at) found = one;
     return found && { para: found.para, at: Math.min(at - found.at, found.para.text.length - found.skip) + found.skip };
   };
+  /** 7. and 12. belong to the same list; 7. and a) do not. */
+  const shape = (label: string) => label.replace(/\d+/g, "1").replace(/\p{Lu}+/gu, "A").replace(/\p{Ll}+/gu, "a");
+  /** Properties of a paragraph of the new file that would write this number by itself. */
+  const listFor = (row: Row, index: number): string => {
+    const { label, auto } = a[row.a[0]];
+    if (!label || auto === false) return "";
+    const fits = (at: number | undefined) => at !== undefined && b[at].auto === true && !!homes[at].paras[0]?.para.props && shape(b[at].label) === shape(label);
+    let found = row.twin === undefined ? undefined : rows[row.twin].b[0];
+    for (let far = 1; !fits(found) && far < rows.length; far++) found = [rows[index - far]?.b[0], rows[index + far]?.b[0]].find(fits);
+    if (found === undefined || !fits(found)) return "";
+    const home = homes[found];
+    return parts[home.part].xml
+      .slice(...home.paras[0].para.props!)
+      .replace(/<w:(sectPr|rPr)\b(?:[^>]*[^/])?>[\s\S]*?<\/w:\1>|<w:(?:sectPr|rPr)\b[^>]*\/>/g, "")
+      .replace(/^<w:pPr[^>]*?\/?>|<\/w:pPr>$/g, "");
+  };
   rows.forEach((row, index) => {
     if (row.kind === "same" && !row.number) return;
     if (row.kind === "del") {
@@ -402,7 +419,8 @@ export function trackedWord(a: Block[], b: Block[], rows: Row[], source: WordFil
       if (text.margin && (!near || !/header|footer/.test(parts[part].path))) return;
       const place = near ? near.paras[0].para.outer[near === homes[next ?? -1] ? 0 : 1] : (/<w:body[^>]*>/.exec(parts[0].xml)?.index ?? 0) + (/<w:body[^>]*>/.exec(parts[0].xml)?.[0].length ?? 0);
       const style = [...(near?.paras[0].para.runs ?? [])].sort((one, two) => two.length - one.length)[0]?.style ?? "";
-      edits[part].push({ at: place, end: place, xml: `<w:p><w:pPr><w:rPr><w:del ${by()}/></w:rPr></w:pPr><w:del ${by()}><w:r>${style}${inside(text.label ? `${text.label} ${text.text}` : text.text, "delText")}</w:r></w:del></w:p>` });
+      const list = listFor(row, index);
+      edits[part].push({ at: place, end: place, xml: `<w:p><w:pPr>${list}<w:rPr><w:del ${by()}/></w:rPr></w:pPr><w:del ${by()}><w:r>${style}${inside(text.label && !list ? `${text.label} ${text.text}` : text.text, "delText")}</w:r></w:del></w:p>` });
       return;
     }
     if (row.kind === "add") {
