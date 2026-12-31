@@ -590,3 +590,4 @@ label.tile:focus-within, label.quiet:focus-within { outline: 3px solid var(--ac)
 .menu .more { display: flex; flex-wrap: wrap; gap: 2px 4px; margin-top: 6px; padding-top: 8px; border-top: 1px solid #e2e0ea; }
 .menu .more a { padding: 9px 10px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #4c485a; text-decoration: none; }
 .menu .more a:hover { background: #eeedf3; color: #17151f; }
+@media (max-width: 350px) { .sw-app .turn { display: none; } }
