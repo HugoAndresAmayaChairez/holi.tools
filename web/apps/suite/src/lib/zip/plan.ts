@@ -101,10 +101,13 @@ function when(text: string): number | null {
 }
 
 /** Why a job failed, from what 7-Zip printed. */
-export function trouble(errors: string[], name = ""): Trouble {
+export function trouble(errors: string[], name = "", listing = false): Trouble {
   const said = errors.join("\n");
   if (/wrong password|encrypted archive/i.test(said)) return "password";
   if (/^TAPE/m.test(said)) return "space";
+  // This 7-Zip cannot catch its own errors, so it stops dead both when a ZIP is cut short and when memory runs out.
+  // Reading the list needs almost no memory: there it is the archive.
+  if (listing && /^CRASH/m.test(said) && !/OOM/.test(said)) return /\.0*1$/.test(name) ? "missing" : "damaged";
   if (/^CRASH|can't allocate|not enough memory|memory limit/im.test(said)) return "memory";
   if (/Missing volume/.test(said) || (/\.0*1$/.test(name) && /Unexpected end/.test(said))) return "missing";
   if (/Unexpected end|Data Error|CRC Failed|Headers Error/.test(said)) return "damaged";
