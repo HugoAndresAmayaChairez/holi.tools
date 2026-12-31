@@ -1,6 +1,6 @@
 import { COVER, type Reading } from "../../lib/pdf/ink";
 import { turnRect, type Item, type Rect } from "../../lib/pdf/plan";
-import { looksScanned, type PageText } from "../../lib/pdf/text";
+import { garbled, looksScanned, type PageText } from "../../lib/pdf/text";
 import { textOf } from "../../lib/pdf/inside";
 import { drawPage, pageSize } from "../../lib/pdf/view";
 import { docs, viewOf } from "./state";
@@ -25,6 +25,12 @@ export const readBefore = (item: Item): Reading | undefined => readingOf(item) ?
 export const wordless = (item: Item): boolean => {
   const text = texts.get(place(item));
   return !!text && looksScanned(text);
+};
+
+/** Its own text is of no use, so what was read in its picture takes its place. */
+export const isGarbled = (item: Item): boolean => {
+  const text = texts.get(place(item));
+  return !!text && garbled(text);
 };
 
 const texts = new Map<string, PageText>();

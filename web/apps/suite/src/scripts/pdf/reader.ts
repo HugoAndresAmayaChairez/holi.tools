@@ -50,8 +50,14 @@ export async function readAll(items = app.state.items): Promise<boolean> {
       const { text, words } = await readPage(await blobOf(canvas, "image/png"), pixels, tongue, (share) => {
         own.share = share;
         changed();
+      }, true);
+      // The lines of a table can make a word look as tall as its cell.
+      const usual = words.map(({ height }) => height).sort((a, b) => a - b)[words.length >> 1] ?? 1;
+      const fair = words.map((word) => {
+        const most = Math.max(usual, (word.width * size.width) / Math.max(1, word.text.length * 0.36) / size.height);
+        return word.height > Math.max(most, usual * 1.5) ? { ...word, y: word.y + (word.height - most) / 2, height: most } : word;
       });
-      keepReading(key, { turn: item.turn, page: size, text, words });
+      keepReading(key, { turn: item.turn, page: size, text, words: fair });
       own.done++;
       own.share = 0;
       changed();
@@ -121,7 +127,7 @@ export function drawReader(): void {
   go.hidden = !state && !left;
   go.replaceChildren(el("span", {}, state ? (state.stop ? t("Deteniendo…") : t("Leyendo {0} de {1}… {2} %. Detener", Math.min(state.done + 1, state.all), state.all, Math.round(state.share * 100))) : count(left, "Leer {0} página", "Leer {0} páginas")));
   const item = itemOf(app.at);
-  $("#read-box").hidden = !item;
+  $("#read-box").hidden = !item || app.mode !== "read";
   if (item && app.mode === "read") {
     const key = `${pageKey(item)} ${readingOf(item)?.text.length} ${isScan(item)}`;
     if (key !== shown) {

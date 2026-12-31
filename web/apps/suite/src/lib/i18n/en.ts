@@ -3,6 +3,7 @@ import { enLive } from "./en-live";
 import { scan } from "./scan";
 import { tasks } from "./tasks";
 import { families } from "./families";
+import { pdf } from "./pdf";
 import { voice } from "./voice";
 
 /** Every text people read. The Spanish text is its own key. `{0}` marks a value. */
@@ -11,6 +12,7 @@ export const en = {
   ...scan,
   ...tasks,
   ...families,
+  ...pdf,
   ...voice,
   ...enLive,
   "Volver al inicio de Holi": "Back to the Holi home page",

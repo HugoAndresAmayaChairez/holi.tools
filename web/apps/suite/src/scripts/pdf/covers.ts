@@ -101,6 +101,6 @@ export function drawCovers(): void {
   read.hidden = !blind && !state;
   read.disabled = !!state;
   read.textContent = state ? t("Leyendo {0} de {1}…", Math.min(state.done + 1, state.all), state.all) : count(blind, "Leer {0} escaneo para buscar en él", "Leer {0} escaneos para buscar en ellos");
-  $("#hide-sum").hidden = !all;
+  $("#hide-sum").hidden = !all || app.mode !== "hide";
   $("#hide-count").textContent = `${count(all, "{0} zona tapada", "{0} zonas tapadas")}, ${count(pages.length, "en {0} página", "en {0} páginas")}`;
 }

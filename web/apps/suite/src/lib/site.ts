@@ -188,7 +188,9 @@ export const pathOf = (page: PageId, lang: Lang): string => PAGES[page][lang].pa
 export const DONATE = "https://ko-fi.com/holitools";
 export const REPORT = "https://github.com/HugoAndresAmayaChairez/holi.tools/issues/new";
 
-const TABS: [page: PageId, name: Text][] = [
+/** Page, name, what the workspace calls it and whether it waits in the menu of the bar. */
+type Tab = [page: PageId, name: Text, mode?: string, more?: true];
+const TABS: Tab[] = [
   ["qr", "Crear"],
   ["codes", "Mis códigos"],
   ["pages", "Páginas"],
@@ -196,7 +198,7 @@ const TABS: [page: PageId, name: Text][] = [
   ["read", "Leer"],
 ];
 
-export const IMAGE_TABS: [page: PageId, name: Text][] = [
+export const IMAGE_TABS: Tab[] = [
   ["image", "Editar fotos"],
   ["idphoto", "Para documentos"],
 ];
@@ -204,13 +206,13 @@ export const QR_TABS = TABS.filter(([page]) => PAGE_IDS.includes(page));
 /** Sections of one workspace: they switch without leaving the page, so open files stay. */
 export const PDF_TABS: [page: PageId, name: Text, mode: "organize" | "photos" | "split" | "compress" | "sign" | "lock" | "bank" | "hide" | "jpg" | "number" | "water" | "read" | "word", more?: true][] = [
   ["pdf", "Organizar", "organize"],
-  ["pdfPhotos", "Fotos a PDF", "photos"],
   ["pdfSplit", "Dividir", "split"],
   ["pdfCompress", "Comprimir", "compress"],
   ["pdfSign", "Firmar", "sign"],
   ["pdfHide", "Tachar", "hide"],
   ["pdfWord", "PDF a Word", "word"],
   // The rest of the sections wait in a menu.
+  ["pdfPhotos", "Fotos a PDF", "photos", true],
   ["pdfJpg", "PDF a JPG", "jpg", true],
   ["pdfRead", "Leer escaneos", "read", true],
   ["pdfNumber", "Numerar páginas", "number", true],

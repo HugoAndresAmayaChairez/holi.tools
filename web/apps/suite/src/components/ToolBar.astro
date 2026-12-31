@@ -15,7 +15,10 @@ const { lang, tool, page, history = false } = Astro.props;
 const t = say(lang);
 const current = TOOLS.find((item) => item.id === tool)!;
 const home = familyOf(page);
-const tabs = tool === "qr" ? QR_TABS : tool === "pdf" ? PDF_TABS : tool === "image" ? IMAGE_TABS : [];
+const all = tool === "qr" ? QR_TABS : tool === "pdf" ? PDF_TABS : tool === "image" ? IMAGE_TABS : [];
+const tabs = all.filter(([, , , more]) => !more);
+const rest = all.filter(([, , , more]) => more);
+const now = rest.find(([id]) => id === page);
 ---
 
 <header class="bar">
@@ -53,6 +56,14 @@ const tabs = tool === "qr" ? QR_TABS : tool === "pdf" ? PDF_TABS : tool === "ima
   </div>
   <nav class="tabs" aria-label={t("Secciones de {0}", nameOf(current, lang))}>
     {tabs.map(([id, name, mode]) => <a href={pathOf(id, lang)} data-page={id} data-mode={mode} data-title={mode && PAGES[id][lang].title} class:list={{ on: id === page }} aria-current={id === page ? "page" : undefined}>{t(name)}</a>)}
+    {rest.length > 0 && (
+      <>
+        <button type="button" id="rest" class:list={["rest", { on: now }]} aria-expanded="false" aria-controls="rest-list"><span>{t(now?.[1] ?? "Más")}</span><Icon d="M7 10l5 5 5-5" size={16} /></button>
+        <div class="menu rest-list" id="rest-list" hidden>
+          {rest.map(([id, name, mode]) => <a class:list={["mi", { on: id === page }]} href={pathOf(id, lang)} data-page={id} data-mode={mode} data-title={mode && PAGES[id][lang].title} aria-current={id === page ? "page" : undefined}>{t(name)}</a>)}
+        </div>
+      </>
+    )}
   </nav>
   <div class="acts">
     {

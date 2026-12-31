@@ -58,6 +58,7 @@ export async function insideOf(file: Viewable, index: number): Promise<Insides> 
     const faces = new Map<string, Face>();
     const pictures: Area[] = [];
     const rules: Area[] = [];
+    const fonts = new Set<string>();
     let now = view;
     const kept: Matrix[] = [];
     const area = (x0: number, y0: number, x1: number, y1: number): Area => {
@@ -85,10 +86,7 @@ export async function insideOf(file: Viewable, index: number): Promise<Insides> 
           break;
         case OPS.endAnnotation: now = kept.pop() ?? view; break;
         case OPS.setFont: {
-          const id = args[0] as string;
-          if (faces.has(id) || !page.commonObjs.has(id)) break;
-          const { name = "", bold, black, italic } = page.commonObjs.get(id) as { name?: string; bold?: boolean; black?: boolean; italic?: boolean };
-          faces.set(id, { name, bold: !!bold || !!black || /bold|black|heavy|semibold|demi/i.test(name), italic: !!italic || /italic|oblique/i.test(name) });
+          fonts.add(args[0] as string);
           break;
         }
         case OPS.paintImageXObject: case OPS.paintInlineImageXObject: case OPS.paintImageMaskXObject:
@@ -117,6 +115,17 @@ export async function insideOf(file: Viewable, index: number): Promise<Insides> 
         }
       }
     });
+    // The letters inside a file take a moment to be ready.
+    await Promise.race([
+      Promise.all([...fonts].map((id) => new Promise<void>((resolve) => {
+        page.commonObjs.get(id, (font: { name?: string; bold?: boolean; black?: boolean; italic?: boolean } | null) => {
+          const name = font?.name ?? "";
+          faces.set(id, { name, bold: !!font?.bold || !!font?.black || /bold|black|heavy|demi|medi(?!um)|cmb/i.test(name), italic: !!font?.italic || /ital|obli|cmti/i.test(name) });
+          resolve();
+        });
+      }))),
+      new Promise((resolve) => setTimeout(resolve, 4000)),
+    ]);
     return { faces, pictures, rules };
   });
 }

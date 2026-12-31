@@ -4,7 +4,7 @@ import { encode, type Item } from "../../lib/pdf/plan";
 import { pageSize } from "../../lib/pdf/view";
 import { arts, pixelsOf } from "./arts";
 import { inkOf, waterArt } from "./ink";
-import { blobOf, coversOf, pageKey, readingOf, shoot } from "./readings";
+import { blobOf, coversOf, isGarbled, pageKey, readingOf, shoot } from "./readings";
 import { app, docs, used, viewOf } from "./state";
 
 /** Everything the engine needs to make some files. "bare" leaves out numbers, watermark, compression and password. */
@@ -13,6 +13,7 @@ export type Kind = "pdf" | "shots" | "bare";
 /** Pages with covered parts, turned into pictures. */
 const burned = new Map<string, Promise<{ id: number; blob: Blob }>>();
 const DPI = 200;
+const flat = (item: Item, kind: Kind) => coversOf(item).length > 0 || kind === "bare" && !!readingOf(item) && isGarbled(item);
 function burn(item: Item): Promise<{ id: number; blob: Blob }> {
   const key = pageKey(item);
   const known = burned.get(key);
@@ -26,7 +27,7 @@ function burn(item: Item): Promise<{ id: number; blob: Blob }> {
   return made;
 }
 function sweepBurned() {
-  const now = new Set(app.state.items.filter((item) => coversOf(item).length).map(pageKey));
+  const now = new Set(app.state.items.filter((item) => flat(item, "bare")).map(pageKey));
   for (const [key, made] of burned) {
     if (now.has(key)) continue;
     burned.delete(key);
@@ -74,7 +75,7 @@ export async function prepare(groups: Item[][], kind: Kind, current: () => boole
     for (const [page, item] of group.entries()) {
       const doc = docs.get(item.source)!;
       let own = item;
-      if (coversOf(item).length) {
+      if (flat(item, kind)) {
         const { id, blob } = await burn(item);
         sources.set(id, { id, blob });
         own = { ...item, source: id, page: 0 };

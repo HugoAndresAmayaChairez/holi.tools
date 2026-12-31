@@ -36,11 +36,30 @@ function go(mode: Mode) {
   changed();
 }
 let touched = false;
+const rest = $("#rest");
+const restList = $("#rest-list");
+function openRest(on: boolean) {
+  const { left, bottom } = rest.getBoundingClientRect();
+  restList.hidden = !on;
+  restList.style.top = `${bottom + 4}px`;
+  restList.style.left = `${Math.max(12, Math.min(left, innerWidth - restList.offsetWidth - 12))}px`;
+  rest.setAttribute("aria-expanded", String(on));
+}
+rest.addEventListener("click", () => openRest(restList.hidden));
+document.addEventListener("pointerdown", (event) => {
+  if (!restList.hidden && !(event.target as Element).closest("#rest, #rest-list")) openRest(false);
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "Escape" || restList.hidden) return;
+  openRest(false);
+  rest.focus();
+});
 tabs.forEach((tab) =>
   tab.addEventListener("click", (event) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey) return;
     // Same page underneath: changing section keeps the open files.
     event.preventDefault();
+    openRest(false);
     history.replaceState(null, "", tab.href);
     document.title = tab.dataset.title ?? document.title;
     go(tab.dataset.mode as Mode);
@@ -388,7 +407,7 @@ function drawStage() {
   $("#sheet").hidden = !alone;
   $("#dock").hidden = !items.length || alone || bank;
   $("#dock-alone").hidden = !alone;
-  $("#back").hidden = lone();
+  $("#all-pages").hidden = lone();
   root.dataset.mode = app.mode;
   tabs.forEach((tab) => {
     const on = tab.dataset.mode === app.mode;
@@ -396,6 +415,9 @@ function drawStage() {
     if (on) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
   });
+  const inside = restList.querySelector("a.on");
+  rest.classList.toggle("on", !!inside);
+  $("span", rest).textContent = inside?.textContent ?? t("Más");
   lockBox.hidden = !locked;
   if (locked && lockBox.dataset.doc !== String(locked.id)) {
     lockBox.dataset.doc = String(locked.id);
@@ -458,14 +480,14 @@ $("#pick-all").addEventListener("click", () => (picked.size === app.state.items.
 $("#look").addEventListener("click", () => openAlone([...app.state.items].find((item) => picked.has(item.id))?.id ?? app.state.items[0].id));
 const pages = $<HTMLInputElement>("#pages");
 pages.addEventListener("input", () => pages.setAttribute("aria-invalid", String(!chooseText(pages.value))));
-$("#back").addEventListener("click", () => { app.alone = false; changed(); });
+$("#all-pages").addEventListener("click", () => { app.alone = false; changed(); });
 $("#prior").addEventListener("click", () => step(-1));
 $("#next").addEventListener("click", () => step(1));
 addEventListener("keydown", (event) => {
   if (!app.alone || app.mode === "bank" || (event.target as Element).closest?.("input, textarea, .mark, [role=slider]")) return;
   if (event.key === "ArrowRight" || event.key === "PageDown") step(1);
   else if (event.key === "ArrowLeft" || event.key === "PageUp") step(-1);
-  else if (event.key === "Escape" && !lone()) $("#back").click();
+  else if (event.key === "Escape" && !lone()) $("#all-pages").click();
   else return;
   event.preventDefault();
 });

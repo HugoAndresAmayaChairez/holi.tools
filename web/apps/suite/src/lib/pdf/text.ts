@@ -97,5 +97,15 @@ export function find({ size, pieces }: PageText, pattern: RegExp, measure: Measu
   }
   return found;
 }
+/** Some files don't say which letter each drawing is: the page looks fine, but its text is nonsense. */
+export function garbled({ pieces }: PageText): boolean {
+  let [all, odd] = [0, 0];
+  for (const { text } of pieces) for (const letter of text) {
+    if (/\s/.test(letter)) continue;
+    all++;
+    if (/[\p{C}\ufffd]/u.test(letter)) odd++;
+  }
+  return all > 20 && odd > all * 0.3;
+}
 /** A page with hardly a word is a scan or a photo. */
-export const looksScanned = ({ pieces }: PageText): boolean => pieces.reduce((sum, { text }) => sum + text.replace(/\s/g, "").length, 0) < 12;
+export const looksScanned = (page: PageText): boolean => garbled(page) || page.pieces.reduce((sum, { text }) => sum + text.replace(/\s/g, "").length, 0) < 12;

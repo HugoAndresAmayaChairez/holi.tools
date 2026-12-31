@@ -31,7 +31,8 @@ async function start(tongue: Tongue): Promise<Reader> {
   });
 }
 
-export async function readPage(picture: Blob, size: Size, tongue: Tongue, progress: (part: number) => void): Promise<Reading> {
+/** `loose` also keeps the words it is not sure about, as emails and codes often are. */
+export async function readPage(picture: Blob, size: Size, tongue: Tongue, progress: (part: number) => void, loose = false): Promise<Reading> {
   if (ready?.tongue !== tongue) {
     void ready?.reader.then((old) => old.terminate()).catch(() => {});
     const reader = start(tongue);
@@ -47,7 +48,7 @@ export async function readPage(picture: Blob, size: Size, tongue: Tongue, progre
     .flatMap((block) => block.paragraphs.flatMap((paragraph) => paragraph.lines))
     .flatMap((line) =>
       line.words
-        .filter((word) => word.confidence > 20 && word.text.trim())
+        .filter((word) => (word.confidence > 20 || (loose && /[\p{L}\d]{3}/u.test(word.text))) && word.text.trim())
         .map(({ text, bbox }) => ({
           text,
           x: bbox.x0 / size.width,

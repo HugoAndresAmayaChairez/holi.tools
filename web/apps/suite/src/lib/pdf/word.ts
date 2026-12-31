@@ -78,7 +78,7 @@ function fontOf(name: string, family: string): string {
   const known = KNOWN.find(([pattern]) => pattern.test(name));
   if (known) return known[1];
   if (/mono/.test(family)) return "Courier New";
-  return /serif/.test(family) && !/sans/.test(family) || /roman|serif|cmr\d|lmroman|minion|book/i.test(name) && !/sans/i.test(name) ? "Times New Roman" : "Arial";
+  return /serif/.test(family) && !/sans/.test(family) || /roman|serif|cm[rbt]|lmroman|minion|book/i.test(name) && !/sans/i.test(name) ? "Times New Roman" : "Arial";
 }
 
 /* ---------- lines ---------- */
@@ -271,11 +271,19 @@ function columnsOf(rows: Stack[][]): Column[] {
       if (columns.every((other) => other === column || across(other, { x0, x1 }) <= 1)) [column.x0, column.x1] = [x0, x1];
     }
   }
-  return columns.sort((a, b) => a.x0 - b.x0);
+  columns.sort((a, b) => a.x0 - b.x0);
+  // A heading on the left and its amounts on the right are one column: no row has both.
+  for (let at = 0; at + 1 < columns.length; ) {
+    const [one, two] = [columns[at], columns[at + 1]];
+    const both = rows.some((row) => row.some((cell) => across(one, cell) > 1) && row.some((cell) => across(two, cell) > 1));
+    if (both || columns.length < 3) at++;
+    else columns.splice(at, 2, { x0: one.x0, x1: two.x1 });
+  }
+  return columns;
 }
 function tableOf(rows: Stack[][], frame: Frame, rules: Area[], body: number): Table & { top: number; foot: number } {
   const columns = columnsOf(rows);
-  const edges = [Math.min(frame.left, columns[0].x0), ...columns.slice(1).map((column, at) => (columns[at].x1 + column.x0) / 2), Math.max(columns[columns.length - 1].x1 + 4, Math.min(frame.right, columns[columns.length - 1].x1 + 40))];
+  const edges = [Math.max(0, columns[0].x0 - 3), ...columns.slice(1).map((column, at) => (columns[at].x1 + column.x0) / 2), Math.max(columns[columns.length - 1].x1 + 4, Math.min(frame.right, columns[columns.length - 1].x1 + 40))];
   const tops = rows.map((row) => Math.min(...row.map((cell) => cell.top)));
   const foot = Math.max(...rows[rows.length - 1].map((cell) => cell.bottom));
   // Words lined up by their right side, as amounts are.
@@ -307,7 +315,8 @@ function tableOf(rows: Stack[][], frame: Frame, rules: Area[], body: number): Ta
       at = to + 1;
     }
     while (at++ < columns.length) cells.push({ paras: [], span: 1 });
-    return { cells, height: Math.max(0, (tops[line + 1] ?? foot) - tops[line]) };
+    const own = (tops[line + 1] ?? foot) - tops[line];
+    return { cells, height: Math.max(0, tops[line + 1] === undefined && line ? Math.max(own, Math.min(tops[line] - tops[line - 1], own * 2)) : own) };
   });
   const [left, right] = [edges[0], edges[edges.length - 1]];
   const levels = new Set(rules.filter((rule) => rule.y > tops[0] - 14 && rule.y < foot + 14 && rule.x < right && rule.x + rule.width > left).map((rule) => Math.round(rule.y / 3)));
@@ -331,6 +340,15 @@ function tabbed(row: Stack[], frame: Frame): { para: Para; top: number; foot: nu
   };
 }
 
+/** About how much of the page something takes. */
+function tallness(block: Block, frame: Frame): number {
+  if (block.kind === "picture") return block.height + 3;
+  if (block.kind === "table") return block.rows.reduce((sum, row) => sum + row.height, 0) + 2;
+  const { runs, pitch, indent } = block;
+  const letters = runs.reduce((sum, run) => sum + run.text.length * run.size * 0.5, 0);
+  return pitch * Math.max(1, Math.ceil(letters / Math.max(40, frame.right - frame.left - indent)));
+}
+
 /** Join pictures that touch: some programs cut one into strips. */
 export function joinPictures(pictures: Area[], page: PageSize): Area[] {
   const kept: Area[] = [];
@@ -350,6 +368,27 @@ export function joinPictures(pictures: Area[], page: PageSize): Area[] {
     kept.push(one);
   }
   return kept.filter(({ width, height }) => width > 8 && height > 8).slice(0, 60);
+}
+/** Pictures side by side are one, unless there is text between them. */
+export function joinRows(pictures: Area[], pieces: Piece[]): Area[] {
+  const kept: Area[] = [];
+  for (let one of pictures) {
+    for (let at = 0; at < kept.length; at++) {
+      const other = kept[at];
+      const shared = Math.min(one.y + one.height, other.y + other.height) - Math.max(one.y, other.y);
+      if (shared < Math.min(one.height, other.height) * 0.5) continue;
+      const [x, y] = [Math.min(one.x, other.x), Math.min(one.y, other.y)];
+      const both = { x, y, width: Math.max(one.x + one.width, other.x + other.width) - x, height: Math.max(one.y + one.height, other.y + other.height) - y };
+      const holds = (area: Area, piece: Piece) => piece.x + piece.width / 2 > area.x && piece.x + piece.width / 2 < area.x + area.width && piece.y > area.y && piece.y - piece.size / 2 < area.y + area.height;
+      const [a, b] = [one, other];
+      if (pieces.some((piece) => piece.text.trim() && holds(both, piece) && !holds(a, piece) && !holds(b, piece))) continue;
+      one = both;
+      kept.splice(at, 1);
+      at = -1;
+    }
+    kept.push(one);
+  }
+  return kept;
 }
 
 /** Size of the letters most of the text has. */
@@ -425,6 +464,18 @@ export function layPage(parts: PageParts, body: number): Sheet {
     foot = end + (block.kind === "table" ? 2 : height * 0.22);
   }
   waiting.forEach(show);
+  // The foot of a full page would fall to the next one with the smallest difference, so the widest gaps give way.
+  const tall = blocks.reduce((sum, block) => sum + block.before + tallness(block, frame), margin);
+  let over = Math.min(tall - (size.height - 18 - 22), blocks.reduce((sum, { before }) => sum + before, 0));
+  while (over > 0.5) {
+    const most = Math.max(...blocks.map(({ before }) => before));
+    const wide = blocks.filter(({ before }) => before > most - 0.5);
+    const next = Math.max(0, ...blocks.map(({ before }) => before).filter((before) => before <= most - 0.5));
+    const cut = Math.min(over / wide.length, most - next);
+    if (cut <= 0) break;
+    for (const block of wide) block.before = Math.max(0, block.before - cut);
+    over -= cut * wide.length;
+  }
   // A little room, because the same letters never measure exactly the same.
   return { size, margin: [margin, Math.max(12, size.width - frame.right - 6), 18, frame.left], blocks };
 }
