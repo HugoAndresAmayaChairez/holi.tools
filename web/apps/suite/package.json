@@ -18,6 +18,7 @@
     "@fontsource/great-vibes": "^6.0.2",
     "@fontsource/homemade-apple": "^6.0.0",
     "@holi/qr-live": "workspace:*",
+    "@holi/wasm-docs": "workspace:*",
     "@holi/wasm-pdf": "workspace:*",
     "@holi/wasm-png": "workspace:*",
     "@holi/wasm-qr-paths": "workspace:*",
