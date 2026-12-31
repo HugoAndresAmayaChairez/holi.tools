@@ -1,3 +1,4 @@
+import { LANG, type Lang } from "../i18n";
 import type { Rect } from "./plan";
 import type { PageSize } from "./view";
 
@@ -52,13 +53,35 @@ export function wanted(query: string): RegExp | null {
   return new RegExp(words.map(safe).join("\\s+"), "g");
 }
 export type Kind = "mail" | "phone" | "id" | "account";
-/** Written over text without accents or capitals. The first group, if any, is not part of what was found. */
-export const KINDS: Record<Kind, RegExp> = {
-  mail: /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g,
-  phone: /(^|[^\d-])(?:\+?\d{1,3}[\s.-]?)?\(?\d{2,3}\)?[\s.-]?\d{3,4}[\s.-]?\d{4}(?![\d-])/g,
-  id: /(^|[^a-z0-9ñ&])(?:[a-z]{4}\d{6}[hmx][a-z]{5}[a-z\d]\d|[a-zñ&]{3,4}[\s-]?\d{6}[\s-]?[a-z\d]{3}|\d{3}-\d{2}-\d{4})(?![a-z0-9])/g,
-  account: /(^|[^\d])(?:\d[ -]?){9,18}\d(?!\d)/g,
+const MAIL = /[\w.+-]+@[\w-]+(?:\.[\w-]+)+/g;
+const PHONE = String.raw`(?:\+?\d{1,3}[\s.-]?)?\(?\d{2,3}\)?[\s.-]?\d{3,4}[\s.-]?\d{4}`;
+const ACCOUNT = String.raw`(?:\d[ -]?){9,18}\d`;
+/** European account number: letters and digits in groups of four, with a dozen digits at least. */
+const IBAN = String.raw`[a-z]{2}\d{2}(?=(?:[a-z\s]*\d){10})(?:\s?[a-z\d]{4}){3,7}(?:\s?[a-z\d]{1,3})?`;
+/** How each country writes its phones and the numbers that identify a person. The rest use the ones of Mexico and the United States. */
+const OWN: Partial<Record<Lang, { phone: string; id: string; account?: string }>> = {
+  // CPF, CNPJ and RG.
+  pt: { phone: String.raw`(?:\+?55\s?)?\(?\d{2}\)?\s?9?\d{4}[\s.-]?\d{4}`, id: String.raw`\d{3}\.\d{3}\.\d{3}-\d{2}|\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}|\d{1,2}\.\d{3}\.\d{3}-[\dx]` },
+  // Social security number.
+  fr: { phone: String.raw`(?:(?:\+|00)33\s?(?:\(0\)\s?)?|0)[1-9](?:[\s.-]?\d{2}){4}`, id: String.raw`[12]\s?\d{2}\s?\d{2}\s?(?:\d{2}|2[ab])\s?\d{3}\s?\d{3}(?:\s?\d{2})?`, account: IBAN },
+  // Tax and social insurance numbers.
+  de: { phone: String.raw`(?:(?:\+|00)49[\s/-]?(?:\(0\)\s?)?|\(?0)[1-9]\d{1,4}\)?[\s/-]{0,3}\d{2,}(?:[\s-]?\d{2,}){0,3}`, id: String.raw`\d{2}\s?\d{3}\s?\d{3}\s?\d{3}|\d{2}\s?\d{6}\s?[a-z]\s?\d{3}`, account: IBAN },
+  // Codice fiscale.
+  it: { phone: String.raw`(?:(?:\+|00)39\s?)?(?:3\d{2}[\s.-]?\d{3}[\s.-]?\d{3,4}|0\d{1,3}[\s./-]?\d{5,8})`, id: String.raw`[a-z]{6}\s?\d{2}[a-z]\d{2}\s?[a-z]\d{3}[a-z]`, account: IBAN },
 };
+/** Written over text without accents or capitals. The first group, if any, is not part of what was found. */
+export function kindsOf(lang: Lang): Record<Kind, RegExp> {
+  const own = OWN[lang];
+  return {
+    mail: MAIL,
+    phone: new RegExp(String.raw`(^|[^\d-])(?:${own ? `${own.phone}|` : ""}${PHONE})(?![\d-])`, "g"),
+    id: own
+      ? new RegExp(String.raw`(^|[^a-z0-9])(?:${own.id})(?![a-z0-9])`, "g")
+      : /(^|[^a-z0-9ñ&])(?:[a-z]{4}\d{6}[hmx][a-z]{5}[a-z\d]\d|[a-zñ&]{3,4}[\s-]?\d{6}[\s-]?[a-z\d]{3}|\d{3}-\d{2}-\d{4})(?![a-z0-9])/g,
+    account: new RegExp(own?.account ? String.raw`(^|[^a-z\d])(?:${own.account}|${ACCOUNT})(?![a-z\d])` : String.raw`(^|[^\d])${ACCOUNT}(?!\d)`, "g"),
+  };
+}
+export const KINDS = kindsOf(LANG);
 
 /** Every place where it appears on a page. One find can take several boxes, when it goes on in the next line. */
 export function find({ size, pieces }: PageText, pattern: RegExp, measure: Measure): Rect[][] {

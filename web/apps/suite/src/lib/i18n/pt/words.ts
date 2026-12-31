@@ -886,7 +886,7 @@ export const words: Words = {
   "Buscar y tapar": "Buscar e tarjar",
   "Un nombre, un número…": "Um nome, um número…",
   "Tapar": "Tarjar",
-  "CURP y RFC": "CURP e RFC",
+  "CURP y RFC": "CPF, CNPJ e RG",
   "Cuentas y tarjetas": "Contas e cartões",
   "También puedes arrastrar sobre la página para tapar lo que sea. Revisa cada página antes de compartirla.": "Você também pode arrastar sobre a página para tarjar o que quiser. Confira cada página antes de compartilhar.",
   "Las páginas con algo tapado se guardan como imagen: lo que había debajo ya no existe en el archivo. También quitamos el autor, el título, los marcadores y los archivos adjuntos.": "As páginas com algo tarjado são salvas como imagem: o que havia embaixo não existe mais no arquivo. Também tiramos o autor, o título, os marcadores e os anexos.",

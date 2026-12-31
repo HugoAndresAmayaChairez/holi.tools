@@ -20,6 +20,9 @@ export const LANGS: Facts[] = [
   { id: "en", name: "English", locale: "en-US", reader: "eng", paper: "letter", country: "US" },
   { id: "es", name: "Español", locale: "es-MX", reader: "spa", paper: "letter", country: "MX" },
   { id: "pt", name: "Português", locale: "pt-BR", reader: "por", paper: "a4", country: "BR" },
+  { id: "fr", name: "Français", locale: "fr-FR", reader: "fra", paper: "a4", country: "FR" },
+  { id: "de", name: "Deutsch", locale: "de-DE", reader: "deu", paper: "a4", country: "DE" },
+  { id: "it", name: "Italiano", locale: "it-IT", reader: "ita", paper: "a4", country: "IT" },
 ];
 export const factsOf = (lang: string): Facts => LANGS.find((item) => item.id === lang) ?? LANGS[1];
 /** The languages the text reader offers on a page, with their names: its own, or Spanish on the English one, and English. */

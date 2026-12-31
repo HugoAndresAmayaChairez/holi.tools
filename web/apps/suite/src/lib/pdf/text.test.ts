@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { find, garbled, KINDS, looksScanned, sense, wanted, type Piece } from "./text";
+import { find, garbled, KINDS, kindsOf, looksScanned, sense, wanted, type Piece } from "./text";
 import { NUMBERS, numberLine, plainLetters, WATER_START, waterLines } from "./ink";
 import { coverLines, pairOn, perCover, plainText, sheetsOf } from "./pack";
 import { bodySize, layPage, type PageParts } from "./word";
@@ -28,6 +28,22 @@ describe("looking for what to cover", () => {
   ] as const)("knows a %s", (kind, yes, no) => {
     expect(find(page(piece(yes, 50, 100)), KINDS[kind], measure)).toHaveLength(1);
     expect(find(page(piece(no, 50, 100)), KINDS[kind], measure)).toHaveLength(0);
+  });
+  it.each([
+    ["pt", "phone", "ligue (11) 91234-5678", "pedido 12345"],
+    ["pt", "id", "CPF 123.456.789-09", "valor 1.234,56"],
+    ["pt", "id", "CNPJ 12.345.678/0001-95", "lei 13.709/2018"],
+    ["fr", "phone", "tél. 06 12 34 56 78", "le 12 34"],
+    ["fr", "id", "n° 2 85 05 78 006 084 36", "article 2 85"],
+    ["fr", "account", "FR76 3000 6000 0112 3456 7890 189", "en 2026 pour cette fois seulement"],
+    ["de", "phone", "Tel. 030 1234567", "PLZ 10115"],
+    ["de", "id", "Steuer-ID 12 345 678 901", "Seite 12 345"],
+    ["de", "account", "DE89 3704 0044 0532 0130 00", "am 12 Mai 2026 hier dort"],
+    ["it", "phone", "cell. 333 123 4567", "n. 333"],
+    ["it", "id", "CF RSSMRA85T10A562S", "ROSSI MARIO"],
+  ] as const)("in %s knows a %s", (lang, kind, yes, no) => {
+    expect(find(page(piece(yes, 50, 100)), kindsOf(lang)[kind], measure)).toHaveLength(1);
+    expect(find(page(piece(no, 50, 100)), kindsOf(lang)[kind], measure)).toHaveLength(0);
   });
   it("tells pages that must be read as a picture", () => {
     expect(looksScanned(page(piece("1", 0, 0)))).toBe(true);
