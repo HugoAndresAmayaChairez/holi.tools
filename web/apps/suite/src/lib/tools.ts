@@ -76,6 +76,18 @@ export const TOOLS: Tool[] = [
       '<path d="M5 8.5V5h3.5M15.5 5H19v3.5M19 15.5V19h-3.5M8.5 19H5v-3.5M7.5 12h9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
   },
   {
+    id: "lists",
+    name: "Lists",
+    es: "Listas",
+    family: "excel",
+    summary: "Une listas de Excel, quita repetidos y arregla nombres y teléfonos.",
+    page: "listClean",
+    color: "#2fc6a4",
+    ink: "#17151f",
+    glyph:
+      '<path d="M5 6.500h9M5 12h6M5 17.500h5M13.500 15.500l2.500 2.500 4.500-5.500" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  },
+  {
     id: "chat",
     name: "Chat",
     summary: "Pasa un chat de WhatsApp a PDF, con fotos y emojis.",

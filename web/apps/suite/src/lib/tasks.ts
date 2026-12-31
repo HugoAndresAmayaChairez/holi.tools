@@ -4,7 +4,7 @@ import { LIVE, pathOf, type PageId } from "./site";
 import { plain, TOOLS, type Tool } from "./tools";
 
 /** What a file is, to offer only what can be done with it. */
-export type FileKind = "image" | "video" | "audio" | "pdf" | "chat" | "other";
+export type FileKind = "image" | "video" | "audio" | "pdf" | "chat" | "sheet" | "other";
 
 /**
  * One thing a person comes to do. Tools stay few and tasks can be many: a new
@@ -27,7 +27,7 @@ export interface Task {
   top?: true;
 }
 
-const ANY: FileKind[] = ["image", "video", "audio", "pdf", "chat", "other"];
+const ANY: FileKind[] = ["image", "video", "audio", "pdf", "chat", "sheet", "other"];
 
 const ALL: Task[] = [
   { id: "pdf-merge", tool: "pdf", families: ["pdf", "documents"], name: "Unir varios PDF en uno", words: "juntar combinar pegar documentos merge join combine", page: "pdf", files: ["pdf"], top: true },
@@ -71,6 +71,12 @@ const ALL: Task[] = [
   { id: "record-voice", tool: "record", families: ["audio"], name: "Grabar tu voz", words: "audio microfono nota podcast grabadora sonido voice recorder mic sound note", page: "record", start: "voice" },
   { id: "record-camera", tool: "record", families: ["video"], name: "Grabarte con la cámara", words: "video webcam selfie camera record yourself", page: "record", start: "camera" },
 
+  { id: "list-clean", tool: "lists", families: ["excel"], name: "Limpiar una lista de Excel", words: "arreglar corregir ordenar nombres mayusculas telefonos correos fechas espacios csv base datos formato clean fix names phones spreadsheet data", page: "listClean", files: ["sheet"] },
+  { id: "list-dupes", tool: "lists", families: ["excel"], name: "Quitar repetidos de una lista de Excel", words: "duplicados eliminar borrar dobles clientes contactos depurar csv duplicates remove dedupe repeated", page: "listClean", files: ["sheet"] },
+  { id: "list-merge", tool: "lists", families: ["excel"], name: "Unir varias listas de Excel en una", words: "juntar combinar consolidar archivos hojas libros csv merge join combine files sheets", page: "listMerge", files: ["sheet"] },
+  { id: "list-compare", tool: "lists", families: ["excel"], name: "Comparar o cruzar dos listas de Excel", words: "buscarv buscarx vlookup xlookup diferencias faltan coinciden csv compare match differences missing", page: "listCompare", files: ["sheet"] },
+  { id: "list-contacts", tool: "lists", families: ["excel", "convert"], name: "Pasar una lista de Excel a los contactos del celular", words: "vcf vcard importar agregar agenda telefonos android iphone google whatsapp csv import phone contacts", page: "listContacts", files: ["sheet"] },
+
   { id: "qr-link", tool: "qr", families: [], name: "Crear un código QR para un enlace", words: "generador pagina web sitio link url logo menu generator make website", page: "qr", start: "url", top: true },
   { id: "qr-wifi", tool: "qr", families: [], name: "Código QR de tu wifi", words: "red internet contrasena compartir network password share guests", page: "qr", start: "wifi" },
   { id: "qr-contact", tool: "qr", families: [], name: "Código QR con tus datos de contacto", words: "tarjeta presentacion vcard telefono agenda business card phone", page: "qr", start: "vcard" },
@@ -101,6 +107,7 @@ export function fileKind({ name, type }: { name: string; type: string }): FileKi
   if (type.startsWith("image/") || /\.(heic|heif|avif)$/i.test(name)) return "image";
   if (type.startsWith("audio/") || /\.(mp3|m4a|opus|ogg|flac|wav)$/i.test(name)) return "audio";
   if (type.startsWith("video/") || /\.(mkv|mov|mp4|webm)$/i.test(name)) return "video";
+  if (/\.(xlsx|xlsm|xls|ods|csv|tsv)$/i.test(name)) return "sheet";
   return "other";
 }
 /** What can be done with all of these files at once. */

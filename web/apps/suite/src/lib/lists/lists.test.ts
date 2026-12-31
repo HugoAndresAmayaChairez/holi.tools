@@ -27,6 +27,10 @@ describe("reading", () => {
     const page = "<html><table><tr><th>Nombre</th><th colspan=2>Tel</th></tr><tr><td>Jos&eacute;</td><td>1</td><td>2</td></tr></table></html>";
     expect(readSheets(new TextEncoder().encode(page))[0].rows).toEqual([["Nombre", "Tel"], ["José", "1", "2"]]);
   });
+  it("reads the XML that Excel 2003 wrote", () => {
+    const page = '<?xml version="1.0"?><?mso-application progid="Excel.Sheet"?><Workbook xmlns:ss="x"><Worksheet ss:Name="Uno"><Table><Row><Cell><Data ss:Type="String">Alta</Data></Cell><Cell ss:Index="3"><Data ss:Type="String">Total</Data></Cell></Row><Row ss:Index="3"><Cell><Data ss:Type="DateTime">2024-03-05T00:00:00.000</Data></Cell><Cell ss:Index="3"><Data ss:Type="Number">12.5</Data></Cell></Row></Table></Worksheet></Workbook>';
+    expect(readSheets(new TextEncoder().encode(page))).toEqual([{ name: "Uno", rows: [["Alta", null, "Total"], [], [{ n: 45356, f: "dd/mm/yyyy" }, null, 12.5]] }]);
+  });
   it("finds the titles under a heading, and knows when there are none", () => {
     expect(findHeader([["Reporte 2026"], [], ["Nombre", "Teléfono"], ["Ana", "3312345678"], ["Luis", "3312345679"]])).toBe(2);
     expect(findHeader([["Ana Ruiz", "3312345678"], ["Luis Paz", "3312345679"]])).toBe(-1);
@@ -177,6 +181,7 @@ describe("putting lists together", () => {
     expect(made.doubts.get("1|telefono")).toBe("phone");
     const edited = run(sources(list), recipe({ edits: { "1|telefono": "33 0000 1111" } }), words);
     expect(edited.doubts.size).toBe(0);
+    expect(edited.tally.phone).toEqual({ fixed: 2, doubt: 0 });
     expect(edited.rows[0].marks[1]).toBe(3);
   });
   it("sorts with the empty ones at the end, and moves columns with their cells", () => {
@@ -195,14 +200,14 @@ describe("putting lists together", () => {
 
 describe("saving", () => {
   const list: Cell[][] = [["Nombre", "Teléfono", "Correo"], ["ana ruiz", "3312345678", "ana@a.com"], ["Sin datos", null, null]];
-  const fixes: Fixes = { ...FRESH.fixes, phones: "world" };
+  const fixes: Fixes = { ...FRESH.fixes, phones: "spaced" };
   it("keeps formulas asleep and phones as they are in a CSV", () => {
     const text = writeCsv([{ name: "a" }, { name: "b" }], [["=1+1", "+52 33 1234 5678"], ["a,b", "-"]]);
     expect(text).toBe("\ufeffa,b\r\n'=1+1,+52 33 1234 5678\r\n\"a,b\",-\r\n");
   });
   it("makes contacts for the phone", () => {
     const { columns, rows } = run(sources(list), recipe({ fixes }), words);
-    const { text, people } = writeCards(columns, rows);
+    const { text, people } = writeCards(columns, rows, "MX");
     expect(people).toBe(1);
     expect(text).toContain("FN:Ana Ruiz\r\nTEL;TYPE=CELL:+523312345678\r\nEMAIL;TYPE=INTERNET:ana@a.com");
   });

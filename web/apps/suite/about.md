@@ -47,6 +47,17 @@ La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, S
 - Las letras de firma se cargan con `FontFace`, no con CSS: Astro borra el CSS de un `import()` y luego da 404.
 - `cargo run -p holi-pdf --example arrange -- salida.pdf entradas…` une archivos sin navegador, útil para comparar.
 
+## Listas
+
+- `/excel/clean-list/`, `merge-lists`, `compare-lists` y `to-contacts` son la misma pantalla (`src/views/Lists.astro`) con otra invitación y otro punto de partida. Flujo: archivo → memoria → descarga. Solo los ajustes quedan en `localStorage` (`holi.lists`).
+- Las celdas viven en `src/lib/lists/lists.worker.ts`; la pantalla pide los renglones que se ven (`src/scripts/lists/table.ts`). Medido aquí con 100,000 renglones y 5 columnas: abre en 3.3 s y cambiar la regla de repetidos tarda 0.4 s.
+- `read.ts` abre XLSX, XLS (1997 a 2003), ODS, CSV, tablas HTML y XML llamadas .xls. Decide por el contenido, no por el nombre. Otras herramientas pueden usar `openTable(archivo)` y `findHeader(renglones)`. No abre XLSB, Excel 95 ni archivos con contraseña.
+- Un número con formato conserva su formato (`Styled` en `cell.ts`), así no se pierden fechas, moneda ni los ceros de un código postal.
+- `plan.ts` va de lo leído a lo que se guarda: juntar, arreglar, cambios a mano, repetidos y orden. Todo lo que decide la persona está en `Recipe`, pequeño y sin celdas; por eso se puede deshacer. `kind.ts` reconoce columnas y `fix.ts` las arregla.
+- Nada dudoso se cambia: se marca para revisar. Los nombres parecidos siempre se preguntan. Se muestran hasta 300 pares, y en listas enormes puede quedar alguno sin comparar.
+- Para otro país, agrega su entrada en `COUNTRIES` con sus dígitos y la forma de escribirlos.
+- El Excel se escribe con `src/lib/pdf/sheet.ts`, que comparte con los estados de cuenta.
+
 ## Chat
 
 - `/chat/` pasa una exportación de WhatsApp (ZIP, o el TXT con sus archivos sueltos) a PDF. Flujo: archivo → memoria → descarga. No guarda nada.

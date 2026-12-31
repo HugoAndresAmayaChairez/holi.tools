@@ -1,5 +1,6 @@
 import { csv as sheetCsv, workbook, type Cell as Out, type Sheet as Page } from "../pdf/sheet";
 import { fold, isStyled, show, type Cell } from "./cell";
+import { readPhone, writePhone } from "./fix";
 import { groupOf } from "./kind";
 import type { Column, Row } from "./plan";
 
@@ -16,8 +17,8 @@ export const writeXlsx = (pages: Page[]): Uint8Array => workbook(pages);
 export const writeCsv = (columns: { name: string }[], rows: Cell[][]): string => sheetCsv({ head: columns.map(({ name }) => name), rows: rows.map((row) => row.map((cell) => (cell === null ? null : show(cell)))) });
 
 const line = (text: string) => text.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/([,;])/g, "\\$1");
-/** Phones and Gmail read this and add everyone at once. */
-export function writeCards(columns: Column[], rows: Row[]): { text: string; people: number } {
+/** Phones and Gmail read this and add everyone at once. Numbers carry their country, so they also work abroad and in WhatsApp. */
+export function writeCards(columns: Column[], rows: Row[], country: string): { text: string; people: number } {
   const at = (test: (column: Column) => boolean) => columns.flatMap((column, place) => (test(column) ? [place] : []));
   const titled = (group: string) => at(({ name, from }) => groupOf(name) === group || (from.length > 0 && groupOf(from[0].title) === group));
   const [last, phones, mails, company, address, birth, city] = [titled("last"), at(({ kind }) => kind === "phone"), at(({ kind }) => kind === "email"), titled("company"), titled("address"), titled("birth"), titled("city")];
@@ -31,7 +32,8 @@ export function writeCards(columns: Column[], rows: Row[]): { text: string; peop
     const name = [say(first), say(last)].filter(Boolean).join(" ") || say(company) || numbers[0] || addresses[0];
     const card = ["BEGIN:VCARD", "VERSION:3.0", `N:${line(say(last))};${line(say(first) || (say(last) ? "" : name))};;;`, `FN:${line(name)}`];
     for (const number of numbers) {
-      const [main, extension] = number.split(" ext. ");
+      const phone = readPhone(number, country);
+      const [main, extension] = (phone ? writePhone(phone, country, "world") : number).split(" ext. ");
       card.push(`TEL;TYPE=CELL:${line(main.replace(/ /g, ""))}${extension ? `;ext=${extension}` : ""}`);
     }
     for (const mail of addresses) card.push(`EMAIL;TYPE=INTERNET:${line(mail)}`);

@@ -1,7 +1,7 @@
 import { t } from "../i18n";
 import { fold, isBlank, show, type Cell } from "./cell";
 import { keyOf, type Doubt } from "./fix";
-import type { Kind } from "./kind";
+import { titleKey, type Kind } from "./kind";
 import { columnsOf, guessMatch, lineOf, run, sourceOf, type Recipe, type Row, type Source, type Tally } from "./plan";
 import { findHeader, readCsv, readTables } from "./read";
 import { canCard, pageOf, writeCards, writeCsv, writeXlsx } from "./write";
@@ -14,6 +14,8 @@ export interface Info {
   rows: number;
   header: number;
   hidden: boolean;
+  /** All its titles, to know which sheets are alike. */
+  titles: string;
 }
 export type View = "all" | "fixed" | "doubt" | "repeats";
 export interface Shown {
@@ -86,7 +88,7 @@ function add(file: string, sheet: string, rows: Cell[][], hidden = false): Info 
   const source: Source = { id: next++, file, sheet, rows };
   sources.push(source);
   const header = findHeader(rows);
-  return { id: source.id, file, sheet, hidden, header, rows: rows.slice(header + 1).filter((row) => !row.every(isBlank)).length };
+  return { id: source.id, file, sheet, hidden, header, titles: (rows[header] ?? [rows.length]).map((cell) => titleKey(show(cell ?? null))).join("|"), rows: rows.slice(header + 1).filter((row) => !row.every(isBlank)).length };
 }
 async function open(files: { name: string; blob: Blob }[]): Promise<Answers["open"]> {
   const added: Info[] = [];
@@ -137,7 +139,7 @@ function summary(): Summary {
         name,
         kind,
         // A single endless note must not stretch the whole column.
-        wide: Math.max(name.length + 4, lengths[Math.floor(lengths.length * 0.95)] ?? 0),
+        wide: lengths[Math.floor(lengths.length * 0.95)] ?? 0,
         right: kind === "number",
         chance: chances[id] ?? 0,
         from: from.map((one) => ({ key: `${one.source}:${one.at}`, file: names.get(one.source) ?? "", title: one.title })),
@@ -202,7 +204,7 @@ function build(out: Out, aside: boolean): Answers["build"] {
   const columns = places.map((at) => result!.columns[at]);
   const pick = (list: Row[]) => list.map(({ cells }) => places.map((at) => cells[at]));
   if (out === "vcf") {
-    const { text, people } = writeCards(columns, rows.map((row) => ({ ...row, cells: places.map((at) => row.cells[at]) })));
+    const { text, people } = writeCards(columns, rows.map((row) => ({ ...row, cells: places.map((at) => row.cells[at]) })), recipe!.fixes.country);
     return { blob: new Blob([text], { type: "text/vcard" }), amount: people };
   }
   if (out === "csv") return { blob: new Blob([writeCsv(columns, pick(rows))], { type: "text/csv" }), amount: rows.length };

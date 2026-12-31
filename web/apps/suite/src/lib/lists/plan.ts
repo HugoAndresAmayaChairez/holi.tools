@@ -342,6 +342,10 @@ function clean({ columns, rows }: Table, recipe: Recipe): { tally: Tally; doubts
     const row = byId!.get(Number(key.slice(0, bar)));
     const at = places.get(key.slice(bar + 1));
     if (!row || at === undefined) continue;
+    // It is no longer an automatic fix, nor something to check.
+    const count = tally[columns[at].kind];
+    if (count && row.marks[at] === 1) count.fixed--;
+    if (count && row.marks[at] === 2) count.doubt--;
     row.cells[at] = typed(text, columns[at].kind, row.raw[at], recipe.fixes);
     row.marks[at] = 3;
     doubts.delete(key);
