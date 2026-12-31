@@ -2,6 +2,7 @@
 import Glyph from "./Glyph.astro";
 import Icon from "./Icon.astro";
 import { say, type Lang } from "../lib/i18n";
+import { familyOf, shelf } from "../lib/families";
 import { nameOf, TOOLS } from "../lib/tools";
 import { ACCOUNT_PREVIEW, DONATE, IMAGE_TABS, LANGS, PAGES, pathOf, PDF_TABS, QR_TABS, REPORT, type PageId } from "../lib/site";
 interface Props {
@@ -13,11 +14,17 @@ interface Props {
 const { lang, tool, page, history = false } = Astro.props;
 const t = say(lang);
 const current = TOOLS.find((item) => item.id === tool)!;
+const home = familyOf(page);
 const tabs = tool === "qr" ? QR_TABS : tool === "pdf" ? PDF_TABS : tool === "image" ? IMAGE_TABS : [];
 ---
 
-<header class="bar">
+<header class="bar" data-tool={tool}>
   <a href={pathOf("home", lang)} class="press logo" aria-label={t("Volver al inicio de Holi")}>holi</a>
+  {home && (
+    <a href={pathOf(home.page, lang)} class="press back" id="back" data-page={page} aria-label={t("Volver a {0}", t(home.name))}>
+      <Icon d="M14.500 6 8.500 12l6 6" size={18} /><span>{t(home.name)}</span>
+    </a>
+  )}
   <div class="switch">
     <button type="button" class="sw-app press" id="tools" aria-expanded="false" aria-controls="tools-menu">
       <Glyph tool={current} size={28} /><span>{nameOf(current, lang)}</span>
@@ -26,9 +33,9 @@ const tabs = tool === "qr" ? QR_TABS : tool === "pdf" ? PDF_TABS : tool === "ima
     <div class="menu" id="tools-menu" hidden>
       <input id="tools-find" type="search" aria-label={t("Buscar una tarea")} placeholder={t("¿Qué necesitas hacer?")} autocomplete="off" />
       <div class="apps" id="tools-all">
-        {TOOLS.filter((item) => item.page).map((item) => (
-          <a class="mi" href={pathOf(item.page!, lang)} title={t(item.summary)} aria-current={item.id === tool ? "true" : undefined}>
-            <Glyph tool={item} size={36} /><b>{nameOf(item, lang)}</b>
+        {shelf(lang, t).map((item) => (
+          <a class="mi" href={item.href} title={t(item.summary)} aria-current={item.id === tool ? "true" : undefined}>
+            <Glyph tool={item.look} size={36} /><b>{item.name}</b>
           </a>
         ))}
         <a class="mi every" href={pathOf("all", lang)}>{t("Todo lo que puedes hacer")}</a>
@@ -37,6 +44,7 @@ const tabs = tool === "qr" ? QR_TABS : tool === "pdf" ? PDF_TABS : tool === "ima
       <p class="note" id="tools-none" hidden>{t("Todavía no hay una herramienta para eso.")}</p>
       <div class="more">
         {LANGS.filter((item) => item.id !== lang).map((item) => <a href={pathOf(page, item.id)} lang={item.id} hreflang={item.id} data-lang={item.id}>{item.name}</a>)}
+        <a href={pathOf("guides", lang)}>{t("Guías")}</a>
         <a href={pathOf("privacy", lang)}>{t("Privacidad")}</a>
         <a href={pathOf("news", lang)}>{t("Novedades")}</a>
         <a href={REPORT} target="_blank" rel="noopener">{t("Reportar un problema")}</a>

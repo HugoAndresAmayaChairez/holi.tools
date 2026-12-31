@@ -71,6 +71,10 @@ Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el no
 
 - Una función nueva es una **tarea** (una línea en `src/lib/tasks.ts` y su nombre en inglés en `i18n/tasks.ts`) si trabaja con lo mismo que una herramienta que ya existe: un PDF, una foto, un video, un código. Con eso aparece en la portada, el menú, la búsqueda y `/todo/`.
 - Es una **herramienta** nueva solo si trabaja con otro tipo de cosa o necesita otra pantalla.
+- `families` dice en qué listas sale la tarea, tantas como haga falta; la primera es la principal. Las listas están en `src/lib/families.ts` (por tipo de archivo: PDF, Imagen, Video, Audio, Documentos, Excel; por acción: Comprimir, Convertir, Proteger) y se dibujan con `src/views/Family.astro`.
+- Una tarea se repite en las listas, pero su página tiene una sola dirección, dentro de su familia principal: `/es/<familia>/<tarea>/`. Así Google no ve páginas iguales. Las rutas `/pdf/`, `/image/` y `/video/` son listas; los talleres son `pdf`, `image` y `video` en `site.ts`.
+- El botón de volver de `ToolBar` lleva a la lista de donde vino la persona o, si llegó de fuera, a la principal.
+- Una herramienta con `family` en `tools.ts` no sale suelta en la portada ni en el menú: la representa su familia.
 - `start` va después de `#` en la dirección y deja la página lista: cada pantalla lo lee con `startWith` (`src/scripts/start.ts`).
 - `files` dice con qué archivos sirve la tarea. Al soltar un archivo en la portada solo se ofrecen esas.
 - El archivo viaja a la herramienta por IndexedDB (`src/lib/pass.ts`) y se borra al llegar. `takeFiles` ya lo recibe; una pantalla que no lo use debe llamar a `receive`.
@@ -80,6 +84,15 @@ Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el no
 - `public/_headers` y `_redirects` son para Cloudflare. `public/sw.js` retira el service worker de la web anterior.
 - HEIC: `src/lib/image/open.ts` usa el lector del navegador y, si no puede, libheif (1.5 MB, solo al abrir una).
 - `modulepreload.mjs` añade a cada página la lista de archivos que importa su script, para que se pidan a la vez. Lo que dibuja un script necesita su espacio reservado en CSS (reglas `:empty`), o la página salta al cargar.
+
+## Páginas para buscadores, guías y siguiente paso
+
+- `src/lib/landings.ts` da página propia a las tareas que la gente busca por su nombre. Google no toma en cuenta lo que va después de `#`. La página recibe el archivo (`Give.astro`, `scripts/give.ts`) y abre la herramienta lista; la herramienta sigue en un solo lugar.
+- `hrefOf(task, lang)` da esa página o, si no hay, la herramienta. Úsala en las listas que se escriben al compilar; `linkOf` va directo a la herramienta y es lo que usan la búsqueda y todo lo que ya lleva un archivo (`data-to`), porque solo la herramienta puede recibirlo. No importes `landings.ts` en un script: son 40 KB de texto.
+- Las guías son Markdown en `src/guides/<idioma>/`. El mismo nombre de archivo en los dos idiomas es la misma guía; puede existir en uno solo. Los nombres de botones que citan deben coincidir con la pantalla: revisa las guías al cambiar uno.
+- Una guía responde una pregunta ("cómo…") y una página de tarea hace la tarea: no escribas las dos para la misma búsqueda. Solo guías de funciones estables y con datos comprobados.
+- El sitemap, `llms.txt` y los datos estructurados salen solos de estas listas. No se usan `FAQPage` ni `HowTo`: Google ya no los muestra.
+- Al descargar, `saveFile` avisa con el evento `holi-saved` y `scripts/next.ts` ofrece seguir en otra herramienta con ese archivo. `AFTER`, en `tasks.ts`, dice qué ofrecer. Si guardas un ZIP, pasa sus archivos como tercer dato.
 
 ## Video
 
@@ -95,7 +108,9 @@ Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el no
 
 ## Transcribir
 
-- `/transcribe/` pasa audio y video a texto, lo deja corregir y lo entrega como TXT, SRT, VTT o MP4 con los subtítulos dibujados. Todo ocurre en `src/lib/voice/voice.worker.ts`; cancelar es terminar el worker.
+- `/transcribe/` pasa audio y video a texto, lo deja corregir y lo entrega como TXT, SRT, VTT o MP4 con los subtítulos dibujados. Todo ocurre en workers; cancelar es terminar el worker.
+- Varios archivos: cada uno es un `Item` en `scripts/voice/voice.ts` con su texto, su historial y su paso. Se escuchan de uno en uno, en fila; abrir (`media.worker.ts`), escuchar (`voice.worker.ts`) y crear el video van en workers distintos, así que se puede corregir uno mientras otro avanza. Transcribir otra vez conserva el texto anterior hasta terminar, y Deshacer lo recupera.
+- Los formatos que el navegador no lee (AVI, WMV, WMA, AMR, AIFF, CAF, FLV, Apple Lossless) pasan por FFmpeg en WebAssembly (`convert.ts`, 12 MB, GPL, programa aparte), que solo se baja al abrir uno. Si la imagen es H.264, HEVC, VP9 o AV1 se conserva; si no, queda solo el sonido.
 - Un motor es una entrada de `ENGINES` en `voice.worker.ts` que cumple `Engine` (`engine.ts`): recibe un tramo de voz de hasta 29 s y devuelve palabras con su hora. La pantalla y las descargas no saben cuál es.
 - Hoy son dos: Rápida (Whisper base, 77 MB) y Precisa (Whisper small, 249 MB), en 8 bits y sobre el procesador. Medido con 25 frases de FLEURS es_419: se equivocan en 8.8 % y 4.4 % de las palabras.
 - Candidato pendiente: Cohere Transcribe 2 Nano (`@vpalmisano/cohere-nano-web`, MIT, unos 216 a 244 MB). Necesita WebGPU y su calidad en español no está medida aquí. Parakeet v3 falló en 3.1 %, pero pesa unos 490 MB.
@@ -113,6 +128,13 @@ Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el no
 - `/qr/paginas/` edita páginas de enlaces, menús y contactos; la vista previa usa el mismo HTML que publica el servidor (`packages/qr-live`).
 - El servidor, cómo correrlo y cómo publicarlo: `../qr-links/about.md`.
 - `PUBLIC_QR_ACCOUNT=preview` enseña cómo se verá entrar con Google (`src/scripts/qr/account.ts`). No conecta nada y es solo para versiones de prueba.
+
+## Agentes
+
+- Solo aparece si `PUBLIC_AGENTS` está puesta al compilar, junto con las dos de QR editables. El servidor es `../agents`.
+- `/agents/` explica cómo conectar un asistente. `/connect/` es la pantalla donde se da permiso: usa la clave de este navegador y el asistente nunca la ve. No va en el sitemap.
+- `/tools.json` sale de `tasks.ts` y lo lee el servidor de agentes, así que una tarea nueva les llega sola. `/.well-known/ai-catalog.json` anuncia el servidor.
+- `/qr/#url=https://…` y `/qr/#text=…` abren el creador con el contenido puesto.
 
 ## Holi Drop
 

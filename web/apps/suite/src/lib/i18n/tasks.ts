@@ -52,7 +52,6 @@ export const tasks = {
   "Escribe lo que necesitas. O abre o suelta un archivo y te digo qué puedes hacer con él.": "Type what you need. Or open or drop a file to see what you can do with it.",
   "Atajos": "Shortcuts",
   "Todo lo que puedes hacer": "Everything you can do",
-  "{0} tareas en {1} herramientas. Todas gratis, sin registro y sin marca de agua.": "{0} tasks in {1} tools. All free, with no sign-up and no watermark.",
   "Ver las {0} tareas": "See all {0} tasks",
   "¿Qué quieres hacer con {0}?": "What do you want to do with {0}?",
   "{0} y {1} más": "{0} and {1} more",

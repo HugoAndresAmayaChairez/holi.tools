@@ -3,10 +3,10 @@ import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { gunzipSync } from "node:zlib";
+import { gunzipSync, gzipSync } from "node:zlib";
 
 /**
- * Brings the speech models from npm the first time the site is built, because
+ * Brings the speech models, and the converter for rare formats, from npm the first time the site is built, because
  * they are too heavy for the repository. Every file is checked against the
  * SHA-256 of the original on Hugging Face, and split in parts
  * because Cloudflare Pages takes no file over 25 MiB.
@@ -45,6 +45,12 @@ const MODELS = {
 };
 const PART = 20 * 2 ** 20;
 const ROOT = fileURLToPath(new URL("./public/models/voice/", import.meta.url));
+/** FFmpeg as WebAssembly, for the recordings no browser reads. https://github.com/ffmpegwasm/ffmpeg.wasm */
+const FFMPEG = {
+  folder: fileURLToPath(new URL("./public/models/media/ffmpeg-1/", import.meta.url)),
+  pack: "@ffmpeg/core/-/core-0.13.0.tgz",
+  hash: "X1UxYeEXkfL26KLzw6sRw/fOq42rtNDHGyue1sX8gOTGVe5QHTaEgvD7Tu/fgQdoCqONrVHLaV2DZeK8xGJdPQ==",
+};
 
 /** The files of a tar, as views of the same memory. */
 function* untar(data) {
@@ -85,6 +91,24 @@ async function bring(name, { pack, from, files: hashes }, log) {
   // Last, so a download cut short starts over.
   await writeFile(list, JSON.stringify(parts));
 }
+/** The program goes compressed, which also keeps it under the limit of 25 MiB. */
+async function bringFfmpeg(log) {
+  const list = path.join(FFMPEG.folder, "parts.json");
+  if (existsSync(list)) return;
+  log("ffmpeg: downloading");
+  const answer = await fetch(`https://registry.npmjs.org/${FFMPEG.pack}`);
+  if (!answer.ok) fail(`ffmpeg: the npm registry answered ${answer.status}`);
+  const pack = Buffer.from(await answer.arrayBuffer());
+  if (createHash("sha512").update(pack).digest("base64") !== FFMPEG.hash) fail("ffmpeg: this is not the pack that was reviewed");
+  const files = new Map(untar(gunzipSync(pack)));
+  const take = (file) => files.get(`package/dist/esm/${file}`) ?? fail(`ffmpeg: ${file} is missing`);
+  const small = gzipSync(take("ffmpeg-core.wasm"), { level: 9 });
+  if (small.length > PART) fail("ffmpeg: too heavy for one part");
+  await mkdir(FFMPEG.folder, { recursive: true });
+  await writeFile(path.join(FFMPEG.folder, "core.js"), take("ffmpeg-core.js"));
+  await writeFile(path.join(FFMPEG.folder, "core.wasm.gz"), small);
+  await writeFile(list, JSON.stringify({ "core.wasm.gz": { size: small.length, parts: ["core.wasm.gz"] } }));
+}
 function fail(message) {
   throw new Error(message);
 }
@@ -94,6 +118,7 @@ export default () => ({
   hooks: {
     "astro:config:setup": async ({ logger }) => {
       for (const [name, model] of Object.entries(MODELS)) await bring(name, model, (text) => logger.info(text));
+      await bringFfmpeg((text) => logger.info(text));
     },
   },
 });

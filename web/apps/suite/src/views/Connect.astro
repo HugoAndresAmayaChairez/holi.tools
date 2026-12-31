@@ -1,0 +1,18 @@
+---
+import Doc from "../layouts/Doc.astro";
+import { say, type Lang } from "../lib/i18n";
+import "../styles/agents.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+---
+
+<Doc lang={lang} page="connect">
+  <div class="agents" id="ask" aria-live="polite"><p class="lead">{t("Revisando quién pide permiso…")}</p></div>
+</Doc>
+<script>
+  import "../scripts/connect";
+</script>
