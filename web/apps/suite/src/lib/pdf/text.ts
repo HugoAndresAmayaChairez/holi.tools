@@ -17,8 +17,8 @@ export interface Piece {
   family: string;
   /** The line ends after it. */
   last: boolean;
-  /** Read in a picture, where only the place of the whole word is known: it is covered complete. */
-  whole?: boolean;
+  /** Read in a picture, where only the place of the whole word is known, from top to bottom: it is covered complete. */
+  whole?: { top: number; bottom: number };
 }
 export interface PageText {
   size: PageSize;
@@ -63,11 +63,12 @@ export function lettersIn(piece: Piece, letters: Letter[]): [from: number, to: n
 
 /** The place of some letters of a piece, in fractions of the page and with a little air. */
 export function boxOf(piece: Piece, from: number, to: number, page: PageSize, measure: Measure, letters?: Letter[]): Rect {
+  // The picture says later how far its ink goes.
+  if (piece.whole) return { x: piece.x / page.width, y: piece.whole.top / page.height, width: piece.width / page.width, height: (piece.whole.bottom - piece.whole.top) / page.height };
   let [start, end] = [0, piece.width];
-  let air = piece.size * 0.15;
-  const exact = !piece.whole && letters && lettersIn(piece, letters);
-  if (piece.whole) air = piece.size * 0.25;
-  else if (exact) {
+  const air = piece.size * 0.15;
+  const exact = letters && lettersIn(piece, letters);
+  if (exact) {
     const places = exact.slice(from, to);
     [start, end] = [Math.min(...places.map(([a]) => a)), Math.max(...places.map(([, b]) => b))];
   } else {
@@ -112,7 +113,7 @@ const D = "[\\doilsbzgq]";
 const real = (least: number) => `(?=(?:[oilsbzgq\\s.()+-]*\\d){${least}})`;
 /** The same in a scan, where the reader takes some signs for others: above all the "@", which it often reads as a letter or a space. */
 export const LOOSE: Record<Kind, RegExp> = {
-  mail: /[\w.+-]+ ?@ ?[\w-]+(?:[., ][\w-]+)+|(?:[\w.+-]+ ?)?(?<![\w./])(?!www\.|https?:)[^\s@/]*[\w-]\.(?:com|net|org|edu|gob|gov|info|mx|es|io|co|us|ar|cl|pe)(?![\w])/g,
+  mail: /(?:[\w.+-]+[^\w\s@]{0,2} ?)?[^\s@]*@+ ?[\w-]+(?:[., ][\w-]+)+|(?:[\w.+-]+ ?)?(?<![\w./])(?!www\.|https?:)[^\s@/]*[\w-]\.(?:com|net|org|edu|gob|gov|info|mx|es|io|co|us|ar|cl|pe)(?![\w])/g,
   phone: new RegExp(`(^|[^\\w-])${real(8)}(?:\\+?${D}{1,3}[\\s.-]?)?\\(?${D}{2,3}\\)?[\\s.-]?${D}{3,4}[\\s.-]?${D}{4}(?![\\w-])`, "g"),
   id: new RegExp(`(^|[^a-z0-9ñ&])(?:(?=(?:[a-z]*\\d){4})[a-z\\d]{17,19}|[a-zñ&\\d]{3,5}[\\s-]?${real(4)}${D}{6}[\\s-]?[a-z\\d]{2,4}|${real(7)}${D}{3}-${D}{2}-${D}{4})(?![a-z0-9])`, "g"),
   account: new RegExp(`(^|[^\\w])${real(8)}(?:${D}[ -]?){9,18}${D}(?!\\w)`, "g"),
