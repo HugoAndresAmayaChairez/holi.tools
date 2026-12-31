@@ -49,8 +49,8 @@ async function bring(progress: (done: number, total: number) => void): Promise<C
   return core;
 }
 
-/** Turns a recording the browser cannot read into one it can. Null when there is no sound to be had. */
-export async function convert(file: File, bytes: (done: number, total: number) => void, part: (done: number) => void): Promise<Converted | null> {
+/** Turns a recording the browser cannot read into one it can. `mute` when it holds no sound, null when it cannot be read. */
+export async function convert(file: File, bytes: (done: number, total: number) => void, part: (done: number) => void): Promise<Converted | "mute" | null> {
   const { FS } = await bring(bytes);
   const run = (...args: string[]) => {
     core!.setTimeout(-1);
@@ -64,7 +64,7 @@ export async function convert(file: File, bytes: (done: number, total: number) =
     log = [];
     run("-i", "/in/file");
     const about = log.join("\n");
-    if (!/Stream #.*Audio:/.test(about)) return null;
+    if (!/Stream #.*Audio:/.test(about)) return /Stream #.*Video:/.test(about) ? "mute" : null;
     const [, h, m, s] = /Duration: (\d+):(\d+):([\d.]+)/.exec(about) ?? [];
     const length = h ? Number(h) * 3600 + Number(m) * 60 + Number(s) : 0;
     core!.setLogger(({ message }) => {
