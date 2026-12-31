@@ -1,6 +1,6 @@
 # holi-suite
 
-La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, Scan, Grabar, Drop, Chat y Metadata.
+La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, Scan, Comparar, Grabar, Drop, Chat y Metadata.
 
 - Todo corre en el navegador. Los códigos guardados viven en IndexedDB (`holi-qr`) y se respaldan en un JSON.
 - `src/lib/qr/scene.ts` describe el dibujo una sola vez. La vista previa, los cinco formatos y la revisión salen de ahí.
@@ -80,6 +80,16 @@ Currículum (`/es/documentos/curriculum/`) y cotización, recibo y nota de venta
 - Los videos muestran un cuadro, que toma la página porque un worker no puede abrirlos. Las notas de voz muestran su duración.
 - WhatsApp no dice quién exportó: en un chat de dos se deduce por el nombre del archivo y en grupos se elige.
 - No promete validez legal, y así lo dice la pantalla.
+
+## Comparar
+
+- `/documents/compare/` marca lo que cambió entre dos versiones: DOCX, ODT, PDF, texto pegado o en archivo, y fotos o escaneos. Flujo: archivo → memoria → descarga. No guarda nada salvo la vista elegida (`holi.compare`).
+- Cada lector entrega lo mismo: una lista de párrafos (`Block`, en `src/lib/compare/blocks.ts`) con su número aparte del texto. Por eso se puede comparar un Word contra un PDF, y una cláusula nueva no marca como cambiadas todas las que renumera.
+- `diff.ts` no toca el navegador. Alinea párrafos (también divididos o juntados), compara palabra por palabra y al final busca los que cambiaron de lugar. `compareText` devuelve tramos que cubren los dos textos completos: las pruebas lo comprueban con miles de textos al azar.
+- `word.ts` lee DOCX y ODT y escribe el Word con control de cambios sobre el archivo nuevo, sin rehacerlo: aceptar todo deja el texto nuevo y rechazar todo, el anterior. Los cambios que el archivo ya traía se dan por aceptados y la pantalla lo avisa.
+- `pages.ts` arma párrafos con las palabras sueltas de un PDF: quita encabezados repetidos y números de página, une líneas y celdas partidas, y lee dos columnas en orden.
+- Los escaneos usan el lector de Scan (`lib/scan/read.ts`), después de borrar las líneas de las tablas, y se comparan sin acentos.
+- Límites: compara texto, no diseño, imágenes ni firmas. No abre `.doc` ni RTF. En el Word con control de cambios, un párrafo movido sale como quitado y agregado, y los encabezados que se quitaron no aparecen.
 
 ## Idiomas y páginas
 

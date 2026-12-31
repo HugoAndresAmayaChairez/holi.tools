@@ -31,6 +31,8 @@ describe("search", () => {
     ["desbloquear pdf", "pdf-unlock"],
     ["escanear", "scan-pdf"],
     ["ocr", "scan-text"],
+    ["comparar dos contratos", "compare-files"],
+    ["que cambió en el documento", "compare-files"],
     ["grabar pantalla", "record-screen"],
     ["wifi", "qr-wifi"],
     ["qr en lote", "qr-bulk"],
@@ -81,6 +83,7 @@ describe("search", () => {
     ["resume builder", "resume-make"],
     ["rent receipt", "sale-receipt"],
     ["estimate", "sale-quote"],
+    ["compare two word documents", "compare-files"],
     ["remove background", "image-back"],
     ["trim video", "video-cut"],
     ["remove duplicates excel", "list-dupes"],
@@ -105,6 +108,7 @@ describe("files", () => {
     expect(tasksFor([fileKind({ name: "Invitados.xlsx", type: "" })]).map((task) => task.id)).toContain("badges-list");
     expect(tasksFor([fileKind({ name: "clientes.xlsx", type: "" })])[0].tool).toBe("lists");
     expect(tasksFor([fileKind({ name: "Chat de WhatsApp con Ana.zip", type: "application/zip" })])[0].id).toBe("chat-pdf");
+    expect(tasksFor([fileKind({ name: "Contrato v1.docx", type: "" }), "pdf"])[0].id).toBe("compare-files");
     const both = tasksFor(["pdf", "image"]).map((task) => task.id);
     expect(both).toEqual(["drop-files", "meta-see"]);
     expect(tasksFor(["pdf"])[0].tool).toBe("pdf");

@@ -53,6 +53,10 @@ export const PAGES = {
     en: { path: "/video/edit/", title: "Compress, trim and convert video and audio, free | Holi", description: "Make a video fit in WhatsApp or email, cut it, turn it into a GIF or save its sound as MP3. In your browser, no upload and no watermark." },
     es: { path: "/es/video/editar/", title: "Comprimir, recortar y convertir video y audio | Holi", description: "Haz que un video quepa en WhatsApp o en un correo, recórtalo, conviértelo en GIF o saca su audio en MP3. Gratis, sin subirlo y sin marca de agua." },
   },
+  compare: {
+    en: { path: "/documents/compare/", title: "Compare two Word or PDF documents online, free | Holi", description: "See what changed between two versions of a contract or text: words, amounts, dates and moved clauses. Save it as PDF or Word. No upload." },
+    es: { path: "/es/documentos/comparar/", title: "Comparar dos documentos Word o PDF gratis | Holi", description: "Mira qué cambió entre dos versiones de un contrato: palabras, montos, fechas y cláusulas movidas. Guárdalo en PDF o Word. Sin subirlo." },
+  },
   metadata: {
     en: { path: "/metadata/", title: "See and remove hidden data from photos and files | Holi", description: "Find the location, author and dates inside your photos, videos, PDFs and Office documents, and download clean copies." },
     es: { path: "/es/metadatos/", title: "Ver y quitar los datos ocultos de fotos y archivos | Holi", description: "Descubre la ubicación, el autor y las fechas que guardan tus fotos, videos, PDF y documentos de Office, y descarga copias limpias." },

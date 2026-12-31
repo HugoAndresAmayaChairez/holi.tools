@@ -164,6 +164,17 @@ export const TOOLS: Tool[] = [
       '<path fill-rule="evenodd" d="M7 7.500h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2zM8 14v2.300h8V14zM8 10.300v1.700h5v-1.700z" fill="currentColor"/><path d="M12 7.500V4" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
   },
   {
+    id: "compare",
+    family: "documents",
+    name: "Compare",
+    es: "Comparar",
+    summary: "Mira qué cambió entre dos versiones de un contrato o un texto.",
+    page: "compare",
+    color: "#5fd3c4",
+    ink: "#17151f",
+    glyph: '<path d="M5 9.300h14M5 14.700h14M15.800 4.800 8.200 19.200" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/>',
+  },
+  {
     id: "metadata",
     name: "Metadata",
     es: "Metadatos",

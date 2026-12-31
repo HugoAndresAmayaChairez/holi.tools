@@ -15,6 +15,7 @@ export const NEWS: { version: string; date: string; items: Record<Lang, string[]
         "Transcribe: open several files at once, add more while one is being written and switch models without losing your text. More video and audio formats open.",
         "Badges and labels: turn an Excel list into badges, ID cards, price tags or address labels, with a QR code, a barcode or a photo on each one, and download the sheet ready to print.",
         "Lists: join Excel and CSV files, remove duplicates, fix names, phones, emails and dates, compare two lists, and turn a list into phone contacts.",
+        "Compare: open two versions of a contract or text, in Word, PDF or scanned, and see every change. Save it as a PDF or as Word tracked changes.",
         ...(AGENTS ? ["QR: connect Holi to Claude, ChatGPT or another assistant, and ask it to create or change your editable codes and pages."] : []),
       ],
       es: [
@@ -25,6 +26,7 @@ export const NEWS: { version: string; date: string; items: Record<Lang, string[]
         "Transcribir: abre varios archivos a la vez, agrega más mientras otro se escribe y cambia de modelo sin perder el texto. También abre más formatos de audio y video.",
         "Gafetes y etiquetas: pasa una lista de Excel a gafetes, credenciales, etiquetas de precio o de dirección, con un QR, un código de barras o una foto en cada una, y descarga la hoja lista para imprimir.",
         "Listas: une archivos de Excel y CSV, quita repetidos, arregla nombres, teléfonos, correos y fechas, compara dos listas y pasa una lista a los contactos de tu celular.",
+        "Comparar: abre dos versiones de un contrato o un texto, en Word, PDF o escaneado, y mira cada cambio. Guárdalo en PDF o en Word con control de cambios.",
         ...(AGENTS ? ["QR: conecta Holi con Claude, ChatGPT u otro asistente y pídele crear o cambiar tus códigos editables y tus páginas."] : []),
       ],
     },
