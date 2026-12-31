@@ -1,0 +1,21 @@
+/** Texts around the pages of single tasks, the guides and what to do next with a file. */
+export const learn = {
+  "Guías": "Guides",
+  "Cómo se hace": "How it works",
+  "También puedes": "You can also",
+  "Más guías": "More guides",
+  "Elegir archivo": "Choose a file",
+  "o suéltalo aquí": "or drop it here",
+  "Empezar": "Start",
+  "Tu archivo no se sube: todo pasa en tu equipo.": "Your file is not uploaded: it all happens on your device.",
+  "Ese archivo no sirve para esto. Elige otro o búscale otra tarea.": "That file does not work for this. Choose another one or look for another task.",
+  "No pudimos llevar el archivo. Ábrelo en la siguiente página.": "We could not carry the file over. Open it on the next page.",
+  "Hazlo aquí": "Do it here",
+  "Actualizada el {0}": "Updated {0}",
+  "Explicaciones cortas para resolver lo de todos los días, con la herramienta lista en cada una.": "Short explanations for everyday problems, each with the tool ready to use.",
+  "Migas": "Breadcrumb",
+  "Seguir con {0}": "Continue with {0}",
+  "Descargado. ¿Qué sigue?": "Downloaded. What next?",
+  "Cerrar sugerencias": "Close suggestions",
+  "{0} archivos": "{0} files",
+} as const;

@@ -1,6 +1,7 @@
 .doc { max-width: 720px; margin: 0 auto; padding: 24px clamp(18px, 5vw, 32px) 96px; line-height: 1.6; font-size: 17px; }
 .doc > header { display: flex; align-items: center; justify-content: space-between; margin-bottom: clamp(36px, 7vw, 72px); }
 .doc > header a { font-weight: 700; text-decoration: none; }
+.doc > header nav { display: flex; gap: 22px; }
 .doc .home-link { font-family: var(--display); font-size: 24px; font-weight: 800; letter-spacing: -0.04em; }
 .doc h1 { margin: 0 0 18px; font-family: var(--display); font-size: clamp(30px, 6vw, 46px); font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
 .doc h2 { margin: 40px 0 8px; font-size: 20px; line-height: 1.3; }

@@ -5,6 +5,16 @@ interface Words {
   title: string;
   description: string;
 }
+/** A page that is not in `PAGES`: one task, or a guide. A guide may exist in one language only. */
+export interface Meta {
+  paths: Partial<Record<Lang, string>>;
+  title: string;
+  description: string;
+  /** Only for guides, as year-month-day. */
+  date?: string;
+  updated?: string;
+  trail?: { name: string; path: string }[];
+}
 /** Every page, in every language. Menus, canonical links and the sitemap read this list. */
 export const PAGES = {
   home: {
@@ -98,6 +108,10 @@ export const PAGES = {
   pdfBank: {
     en: { path: "/pdf/bank-statement/", title: "Mexican bank statement PDF to Excel or CSV, free | Holi", description: "Turn BBVA, Banorte, Santander, Banamex and HSBC Mexico statements into a spreadsheet and check that the balance adds up. Nothing is uploaded." },
     es: { path: "/es/pdf/estado-de-cuenta/", title: "Estado de cuenta en PDF a Excel o CSV, gratis | Holi", description: "Pasa a Excel tus estados de cuenta de BBVA, Banorte, Santander, Banamex y HSBC, y comprueba que el saldo cuadre. Sin registro y sin subirlos." },
+  },
+  guides: {
+    en: { path: "/guides/", title: "Guides: how to do everyday things | Holi", description: "Short guides to send long videos, make ID photos, scan paper, save WhatsApp chats and more, each with a free tool ready to use." },
+    es: { path: "/es/guias/", title: "Guías: cómo hacer lo de todos los días | Holi", description: "Guías cortas para enviar videos largos, hacer tu foto infantil, escanear hojas, guardar chats y más, con la herramienta gratis lista." },
   },
   privacy: {
     en: { path: "/privacy/", title: "Privacy | Holi", description: "What Holi does with your files, what stays in your browser and what the server can see." },

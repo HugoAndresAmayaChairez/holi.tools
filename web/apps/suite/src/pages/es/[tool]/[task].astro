@@ -1,0 +1,12 @@
+---
+import { LANDINGS } from "../../../lib/landings";
+import Landing from "../../../views/Landing.astro";
+
+export const getStaticPaths = () => LANDINGS.map((landing) => {
+  const [, , tool, task] = landing.es.path.split("/");
+  return { params: { tool, task }, props: { landing } };
+});
+const { landing } = Astro.props;
+---
+
+<Landing lang="es" landing={landing} />

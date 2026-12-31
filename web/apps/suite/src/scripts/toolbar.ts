@@ -1,3 +1,4 @@
+import { SAVED } from "../lib/files";
 import { t } from "../lib/i18n";
 import { search } from "../lib/tasks";
 import { taskLink, walk } from "./tasks";
@@ -36,3 +37,6 @@ document.addEventListener("keydown", (event) => {
   open(false);
   button.focus();
 });
+
+// What can be done next with a file that was just downloaded.
+addEventListener(SAVED, (event) => void import("./next").then(({ offer }) => offer((event as CustomEvent<File[]>).detail), console.error));
