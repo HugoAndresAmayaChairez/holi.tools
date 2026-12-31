@@ -24,6 +24,14 @@ describe("search", () => {
     ["comprimir video whatsapp", "video-whatsapp"],
     ["quiero mandar un video pesado por whatsapp", "video-whatsapp"],
     ["quitar fondo", "image-back"],
+    ["pasar pdf a word", "pdf-word"],
+    ["pdf a jpg", "pdf-jpg"],
+    ["pdf escaneado", "pdf-read"],
+    ["tachar datos", "pdf-hide"],
+    ["numerar paginas", "pdf-number"],
+    ["marca de agua pdf", "pdf-water"],
+    ["expediente", "pdf-pack"],
+    ["papeles para un tramite", "pdf-pack"],
     ["juntar pdf", "pdf-merge"],
     ["foto pasaporte", "image-id"],
     ["heic", "image-jpg"],
@@ -56,6 +64,9 @@ describe("search", () => {
     ["merge pdf", "pdf-merge"],
     ["remove background", "image-back"],
     ["trim video", "video-cut"],
+    ["redact pdf", "pdf-hide"],
+    ["pdf to word", "pdf-word"],
+    ["documents for an application", "pdf-pack"],
     ["transcribe interview", "voice-text"],
     ["add captions to video", "voice-video"],
     ["screen recorder", "record-screen"],
@@ -75,7 +86,7 @@ describe("files", () => {
     expect(fileKind({ name: "a.pdf", type: "" })).toBe("pdf");
     expect(tasksFor([fileKind({ name: "Chat de WhatsApp con Ana.zip", type: "application/zip" })])[0].id).toBe("chat-pdf");
     const both = tasksFor(["pdf", "image"]).map((task) => task.id);
-    expect(both).toEqual(["drop-files", "meta-see"]);
+    expect(both).toEqual(["pdf-pack", "drop-files", "meta-see"]);
     expect(tasksFor(["pdf"])[0].tool).toBe("pdf");
     expect(tasksFor([])).toEqual([]);
   });

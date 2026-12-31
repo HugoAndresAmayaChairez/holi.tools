@@ -88,4 +88,8 @@ export function drawStamps(): void {
   $('#water-lay [value="slant"]').hidden = !!logo;
   fill("#water-size", now.size);
   fill("#water-alpha", now.alpha);
+  for (const id of ["#water-size", "#water-alpha"]) {
+    const range = $<HTMLInputElement>(id);
+    range.style.setProperty("--p", `${((Number(range.value) - Number(range.min)) / (Number(range.max) - Number(range.min))) * 100}%`);
+  }
 }

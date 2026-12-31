@@ -15,7 +15,9 @@ const { lang, tool, page, history = false } = Astro.props;
 const t = say(lang);
 const current = TOOLS.find((item) => item.id === tool)!;
 const home = familyOf(page);
-const all = tool === "qr" ? QR_TABS : tool === "pdf" ? PDF_TABS : tool === "image" ? IMAGE_TABS : [];
+const every = tool === "qr" ? QR_TABS : tool === "pdf" ? PDF_TABS : tool === "image" ? IMAGE_TABS : [];
+// A page of its own, like the papers for an application, shows only the way back.
+const all = every.some(([id]) => id === page) ? every : [];
 const tabs = all.filter(([, , , more]) => !more);
 const rest = all.filter(([, , , more]) => more);
 const now = rest.find(([id]) => id === page);

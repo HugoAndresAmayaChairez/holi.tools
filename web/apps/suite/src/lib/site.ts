@@ -119,6 +119,10 @@ export const PAGES = {
     en: { path: "/pdf/watermark/", title: "Add a watermark to a PDF, free | Holi", description: "Write DRAFT, COPY or your own text across every page, or use your logo. Choose its size, colour and strength. No sign-up and no uploads." },
     es: { path: "/es/pdf/marca-de-agua/", title: "Poner marca de agua a un PDF, gratis | Holi", description: "Escribe COPIA, BORRADOR o para qué trámite es en todas las páginas, o usa tu logo. Elige tamaño, color y fuerza. Sin registro ni subidas." },
   },
+  pdfPack: {
+    en: { path: "/pdf/application/", title: "Put your documents in one PDF for an application | Holi", description: "Join photos and PDFs in the order you were asked for, in one PDF under the size limit. Add a cover list and page numbers. Nothing is uploaded." },
+    es: { path: "/es/pdf/tramite/", title: "Juntar documentos para un trámite en un PDF | Holi", description: "Une fotos y PDF en el orden que te piden, en un solo PDF con el peso máximo que elijas. Con portada y hojas numeradas. Sin subir tus papeles." },
+  },
   pdfBank: {
     en: { path: "/pdf/bank-statement/", title: "Mexican bank statement PDF to Excel or CSV, free | Holi", description: "Turn BBVA, Banorte, Santander, Banamex and HSBC Mexico statements into a spreadsheet and check that the balance adds up. Nothing is uploaded." },
     es: { path: "/es/pdf/estado-de-cuenta/", title: "Estado de cuenta en PDF a Excel o CSV, gratis | Holi", description: "Pasa a Excel tus estados de cuenta de BBVA, Banorte, Santander, Banamex y HSBC, y comprueba que el saldo cuadre. Sin registro y sin subirlos." },

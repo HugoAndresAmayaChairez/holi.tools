@@ -1,9 +1,10 @@
 import { readPage, type Tongue } from "../../lib/scan/read";
-import type { Item } from "../../lib/pdf/plan";
+import { addTurn, type Item } from "../../lib/pdf/plan";
+import { sense } from "../../lib/pdf/text";
 import { count, LANG, t } from "../../lib/i18n";
 import { $, bindSeg, el, store, toast } from "../ui";
 import { blobOf, isScan, keepReading, pageKey, pageText, readingOf, shoot, unread } from "./readings";
-import { app, busy, changed, docs, itemOf, set } from "./state";
+import { app, busy, changed, docs, editItems, itemOf, set } from "./state";
 
 /** Turn the pictures of scanned pages into text that can be searched, copied and edited. */
 const TONGUE = "holi.pdf.tongue";
@@ -33,37 +34,65 @@ export function examine(): Promise<void> {
 }
 export const pending = (items = app.state.items): Item[] => items.filter(unread);
 
+async function readAt(item: Item, turn: number, dpi: number, progress: (share: number) => void) {
+  const { canvas, size } = await shoot(item, dpi, turn);
+  const pixels = { width: canvas.width, height: canvas.height };
+  return { size, ...(await readPage(await blobOf(canvas, "image/png"), pixels, tongue, progress, true)) };
+}
+/** The turn that makes a page readable, when the way it is gives little more than loose letters. */
+async function upright(item: Item, now: string): Promise<number> {
+  if (sense(now) > 0.45) return item.turn;
+  let best = { turn: item.turn, worth: 0 };
+  for (const by of [0, 90, 270, 180]) {
+    const turn = addTurn(item.turn, by);
+    const { text } = await readAt(item, turn, 130, () => undefined);
+    const worth = sense(text) * text.replace(/\s/g, "").length * (by ? 1 : 1.5);
+    if (worth > best.worth) best = { turn, worth };
+  }
+  return best.turn;
+}
+
 /** False when it was stopped. */
 export async function readAll(items = app.state.items): Promise<boolean> {
   await examine();
   const left = pending(items);
   if (!left.length || state) return !state;
   const own = (state = { done: 0, all: left.length, share: 0, stop: false });
+  let straight = 0;
   changed();
   try {
     for (const item of left) {
       if (own.stop) return false;
       if (!docs.has(item.source)) continue;
       const key = pageKey(item);
-      const { canvas, size } = await shoot(item, 240, item.turn);
-      const pixels = { width: canvas.width, height: canvas.height };
-      const { text, words } = await readPage(await blobOf(canvas, "image/png"), pixels, tongue, (share) => {
+      const tell = (share: number) => {
         own.share = share;
         changed();
-      }, true);
+      };
+      let made = await readAt(item, item.turn, 240, tell);
+      const turn = await upright(item, made.text);
+      if (turn !== item.turn) {
+        made = await readAt(item, turn, 240, tell);
+        // Turned by hand meanwhile: that is what counts.
+        if (itemOf(item.id)?.turn !== item.turn) continue;
+        editItems([item.id], (one) => ({ ...one, turn }));
+        straight++;
+      }
+      const { text, words, size } = made;
       // The lines of a table can make a word look as tall as its cell.
       const usual = words.map(({ height }) => height).sort((a, b) => a - b)[words.length >> 1] ?? 1;
       const fair = words.map((word) => {
         const most = Math.max(usual, (word.width * size.width) / Math.max(1, word.text.length * 0.36) / size.height);
         return word.height > Math.max(most, usual * 1.5) ? { ...word, y: word.y + (word.height - most) / 2, height: most } : word;
       });
-      keepReading(key, { turn: item.turn, page: size, text, words: fair });
+      keepReading(key, { turn, page: size, text, words: fair });
       own.done++;
       own.share = 0;
       changed();
     }
     if (!app.state.settings.words) set({ words: true });
     app.saved = false;
+    if (straight) toast(count(straight, "Enderezamos {0} página para leerla", "Enderezamos {0} páginas para leerlas"));
     return true;
   } finally {
     state = null;

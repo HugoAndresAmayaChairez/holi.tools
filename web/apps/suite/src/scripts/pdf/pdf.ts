@@ -156,6 +156,8 @@ async function saveOther(items: Item[], base: string) {
   const word = app.mode === "word";
   const { picture } = app.state.settings;
   if (word && !(await readAll(items))) throw new Error("stopped");
+  // Reading can turn a page that was on its side.
+  items = items.map((item) => app.state.items.find(({ id }) => id === item.id) ?? item);
   saving++;
   try {
     tell(0);

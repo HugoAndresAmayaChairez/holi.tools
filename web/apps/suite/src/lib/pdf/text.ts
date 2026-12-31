@@ -107,5 +107,12 @@ export function garbled({ pieces }: PageText): boolean {
   }
   return all > 20 && odd > all * 0.3;
 }
+/** Part of a text made of words that look like words, from 0 to 1. A page read on its side has very few. */
+export function sense(text: string): number {
+  const words = text.split(/\s+/).filter(Boolean);
+  const all = words.reduce((sum, word) => sum + word.length, 0);
+  const good = words.filter((word) => /^[¿¡("«“]?(?:\p{L}\p{Ll}{2,}|\p{Lu}{4,}|\d[\d.,/-]{2,})[.,;:)"»”?!]*$/u.test(word)).reduce((sum, word) => sum + word.length, 0);
+  return all ? good / all : 0;
+}
 /** A page with hardly a word is a scan or a photo. */
 export const looksScanned = (page: PageText): boolean => garbled(page) || page.pieces.reduce((sum, { text }) => sum + text.replace(/\s/g, "").length, 0) < 12;

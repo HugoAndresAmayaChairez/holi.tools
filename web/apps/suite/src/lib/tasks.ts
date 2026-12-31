@@ -34,11 +34,11 @@ const ALL: Task[] = [
   { id: "pdf-compress", tool: "pdf", families: ["pdf", "compress"], name: "Comprimir un PDF", words: "bajar reducir peso tamano mb ligero tramite sat correo reduce size smaller shrink compress", page: "pdfCompress", files: ["pdf"] },
   { id: "pdf-sign", tool: "pdf", families: ["pdf", "documents"], name: "Firmar un PDF", words: "firma contrato documento rubrica fecha llenar signature sign contract fill", page: "pdfSign", files: ["pdf"], top: true },
   { id: "pdf-photos", tool: "pdf", families: ["pdf", "convert", "image"], name: "Convertir fotos a PDF", words: "imagen imagenes jpg png heic pasar documento image picture photo convert", page: "pdfPhotos", files: ["image"] },
+  { id: "pdf-pack", tool: "pdf", families: ["pdf", "documents", "compress"], name: "Armar un expediente para un trámite", words: "papeles documentos juntar tramites requisitos solicitud inscripcion beca visa credito fotos ine curp acta comprobante domicilio peso maximo limite paperwork documents bundle packet form size limit apply", page: "pdfPack", files: ["pdf", "image"] },
   { id: "pdf-order", tool: "pdf", families: ["pdf"], name: "Ordenar, girar o quitar páginas de un PDF", words: "eliminar borrar rotar mover hojas reorder rotate delete remove pages", page: "pdf", files: ["pdf"] },
   { id: "pdf-split", tool: "pdf", families: ["pdf"], name: "Dividir un PDF o sacar páginas", words: "separar cortar extraer hojas split extract separate pages", page: "pdfSplit", files: ["pdf"] },
   { id: "pdf-word", tool: "pdf", families: ["pdf", "convert", "documents"], name: "Pasar un PDF a Word", words: "docx doc editar editable modificar texto convertir convert edit", page: "pdfWord", files: ["pdf"] },
   { id: "pdf-jpg", tool: "pdf", families: ["pdf", "convert", "image"], name: "Pasar un PDF a JPG o PNG", words: "imagen imagenes foto fotos paginas convertir picture image pages convert", page: "pdfJpg", files: ["pdf"] },
-  { id: "pdf-read", tool: "pdf", families: ["pdf", "documents", "convert"], name: "Leer un PDF escaneado", words: "ocr texto buscar copiar sacar extraer escaneo scan text searchable read extract", page: "pdfRead", files: ["pdf"] },
   { id: "pdf-hide", tool: "pdf", families: ["pdf", "protect", "documents"], name: "Tachar datos de un PDF", words: "censurar tapar ocultar borrar testar anonimizar curp rfc privado redact black out hide censor", page: "pdfHide", files: ["pdf"] },
   { id: "pdf-number", tool: "pdf", families: ["pdf", "documents"], name: "Numerar las páginas de un PDF", words: "foliar folio numero numeros page numbers number bates", page: "pdfNumber", files: ["pdf"] },
   { id: "pdf-water", tool: "pdf", families: ["pdf", "protect"], name: "Poner marca de agua a un PDF", words: "sello copia borrador confidencial logo ine identificacion watermark stamp draft", page: "pdfWater", files: ["pdf"] },
@@ -69,6 +69,7 @@ const ALL: Task[] = [
 
   { id: "scan-pdf", tool: "scan", families: ["documents", "pdf", "convert"], name: "Escanear hojas con el celular", words: "digitalizar documento papel recibo factura foto pdf sombras scanner camscanner document paper receipt phone", page: "scan", files: ["image"], top: true },
   { id: "scan-text", tool: "scan", families: ["documents", "image", "convert"], name: "Sacar el texto de una foto", words: "ocr copiar letras leer imagen transcribir extract copy text image read", page: "scan", files: ["image"] },
+  { id: "pdf-read", tool: "pdf", families: ["pdf", "documents", "convert"], name: "Leer un PDF escaneado", words: "ocr texto buscar copiar sacar extraer escaneo scan text searchable read extract", page: "pdfRead", files: ["pdf"] },
 
   { id: "chat-pdf", tool: "chat", families: ["documents", "pdf", "convert"], name: "Pasar un chat de WhatsApp a PDF", words: "conversacion mensajes exportar guardar imprimir respaldo zip fotos burbujas convertir conversation messages export save print backup convert", page: "chat", files: ["chat"] },
 

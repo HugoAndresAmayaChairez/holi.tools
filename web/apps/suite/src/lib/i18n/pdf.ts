@@ -101,6 +101,8 @@ export const pdf = {
   "Convirtiendo… {0} %": "Converting… {0}%",
   "Numeradas": "Numbered",
   "Con texto": "With text",
+  "Enderezamos {0} página para leerla": "We turned {0} page upright to read it",
+  "Enderezamos {0} páginas para leerlas": "We turned {0} pages upright to read them",
   "Leer y descargar Word": "Read and download Word",
   "Descargar Word": "Download Word",
   "Leer y descargar PDF": "Read and download PDF",
