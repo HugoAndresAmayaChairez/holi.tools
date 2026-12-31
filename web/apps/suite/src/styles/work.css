@@ -286,6 +286,8 @@ input[type=range]::-moz-range-thumb {
   letter-spacing: -.06em;
   text-decoration: none;
 }
+.back { display: flex; align-items: center; gap: 3px; min-height: 44px; padding: 0 12px 0 7px; border-radius: 13px; font-size: 15px; font-weight: 600; color: #4c485a; text-decoration: none; white-space: nowrap; }
+.back:hover { background: #eeedf3; color: #17151f; }
 .sw-app {
   height: 44px;
   display: flex;
@@ -579,6 +581,8 @@ label.tile:focus-within, label.quiet:focus-within { outline: 3px solid var(--ac)
   .acts { margin-left: auto; }
   .bar { position: relative; z-index: 5; }
   .switch { position: static; }
+  .back { padding: 0 9px; }
+  .back span { display: none; }
   .menu { top: 62px; left: 12px; right: 12px; width: auto; max-width: none; }
 }
 .menu .more { display: flex; flex-wrap: wrap; gap: 2px 4px; margin-top: 6px; padding-top: 8px; border-top: 1px solid #e2e0ea; }

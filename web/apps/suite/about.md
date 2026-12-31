@@ -71,6 +71,10 @@ Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el no
 
 - Una función nueva es una **tarea** (una línea en `src/lib/tasks.ts` y su nombre en inglés en `i18n/tasks.ts`) si trabaja con lo mismo que una herramienta que ya existe: un PDF, una foto, un video, un código. Con eso aparece en la portada, el menú, la búsqueda y `/todo/`.
 - Es una **herramienta** nueva solo si trabaja con otro tipo de cosa o necesita otra pantalla.
+- `families` dice en qué listas sale la tarea, tantas como haga falta; la primera es la principal. Las listas están en `src/lib/families.ts` (por tipo de archivo: PDF, Imagen, Video, Audio, Documentos, Excel; por acción: Comprimir, Convertir, Proteger) y se dibujan con `src/views/Family.astro`.
+- Una tarea se repite en las listas, pero su página tiene una sola dirección, dentro de su familia principal: `/es/<familia>/<tarea>/`. Así Google no ve páginas iguales. Las rutas `/pdf/`, `/image/` y `/video/` son listas; los talleres son `pdf`, `image` y `video` en `site.ts`.
+- El botón de volver de `ToolBar` lleva a la lista de donde vino la persona o, si llegó de fuera, a la principal.
+- Una herramienta con `family` en `tools.ts` no sale suelta en la portada ni en el menú: la representa su familia.
 - `start` va después de `#` en la dirección y deja la página lista: cada pantalla lo lee con `startWith` (`src/scripts/start.ts`).
 - `files` dice con qué archivos sirve la tarea. Al soltar un archivo en la portada solo se ofrecen esas.
 - El archivo viaja a la herramienta por IndexedDB (`src/lib/pass.ts`) y se borra al llegar. `takeFiles` ya lo recibe; una pantalla que no lo use debe llamar a `receive`.
