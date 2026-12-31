@@ -2588,4 +2588,7 @@ export const words: Words = {
   "estado de cuenta": "estratto conto",
   "estados de cuenta": "estratti conto",
   "Descargado, pero hay algo que no cuadra. Revísalo.": "Scaricato, ma qualcosa non torna. Controllalo.",
+  "En los escaneos puede faltar algo: revisa cada página.": "Nelle scansioni può sfuggire qualcosa: controlla ogni pagina.",
+  "En los escaneos puede faltar algo, porque a veces se confunden letras o números. Revisa cada página y arrastra para tapar lo que falte.": "Nelle scansioni può sfuggire qualcosa, perché a volte lettere e numeri si confondono. Controlla ogni pagina e trascina per coprire quello che manca.",
+  "Sin sonido": "Senza audio",
 };

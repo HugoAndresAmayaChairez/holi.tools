@@ -18,11 +18,12 @@ async function save({ sounds, format, title, rate: speed }: SaveAsk, progress: (
     return new Blob([header(waves.reduce((sum, { size }) => sum + size, 0), speed), ...waves], { type: "audio/wav" });
   }
   const { codec, format: container } = SOUND[format];
-  await readyAudio(codec);
+  // Enough for one voice: a lower number starts to whistle.
+  const bitrate = 96_000;
+  await readyAudio(codec, bitrate, 1, speed);
   const { target, parts } = partsTarget();
   const output = new Output({ format: container(), target });
-  // Enough for one voice: a lower number starts to whistle.
-  const source = new AudioSampleSource({ codec, quality: rate(format === "mp3" ? 96_000 : 80_000) });
+  const source = new AudioSampleSource({ codec, quality: rate(bitrate) });
   output.addAudioTrack(source);
   output.setMetadataTags({ title });
   await output.start();

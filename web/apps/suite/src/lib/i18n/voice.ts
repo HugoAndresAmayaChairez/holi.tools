@@ -78,6 +78,7 @@ export const voice = {
   "No pudimos abrir ese archivo. Prueba con otro formato, como MP4 o MP3.": "We could not open that file. Try another format, such as MP4 or MP3.",
   "Este navegador no puede leer ese formato. Conviértelo a MP4 o MP3 e intenta de nuevo.": "This browser cannot read that format. Convert it to MP4 or MP3 and try again.",
   "Ese video no tiene sonido, así que no hay nada que transcribir.": "That video has no sound, so there is nothing to transcribe.",
+  "Sin sonido": "No sound",
   "No se pudo descargar la herramienta de voz. Revisa tu conexión e intenta de nuevo.": "The speech tool could not download. Check your connection and try again.",
   "No alcanzó la memoria. Cierra otras pestañas o usa la transcripción rápida.": "Not enough memory. Close other tabs or use the fast transcription.",
   "Este navegador no puede crear el video. Prueba con Chrome o Edge en una computadora.": "This browser cannot create the video. Try Chrome or Edge on a computer.",

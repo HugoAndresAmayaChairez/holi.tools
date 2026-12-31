@@ -1,7 +1,8 @@
 import { COVER, type Reading } from "../../lib/pdf/ink";
 import { turnRect, type Item, type Rect } from "../../lib/pdf/plan";
 import { garbled, looksScanned, type PageText } from "../../lib/pdf/text";
-import { textOf } from "../../lib/pdf/inside";
+import type { Grey } from "../../lib/pdf/snug";
+import { lettersOf, textOf } from "../../lib/pdf/inside";
 import { drawPage, pageSize } from "../../lib/pdf/view";
 import { docs, viewOf } from "./state";
 
@@ -47,6 +48,18 @@ export async function pageText(item: Item): Promise<PageText> {
   texts.set(key, text);
   return text;
 }
+const exact = new Map<string, PageText>();
+/** The same with the place of each letter and what is written in its form: what is covered has to be covered whole. */
+export async function pageLetters(item: Item): Promise<PageText> {
+  const key = place(item);
+  const known = exact.get(key);
+  if (known) return known;
+  const text = await pageText(item);
+  const { letters, fields } = await lettersOf(viewOf(docs.get(item.source)!), item.page);
+  const full = { size: text.size, pieces: [...text.pieces, ...fields], letters };
+  exact.set(key, full);
+  return full;
+}
 /** Undefined while nobody has looked. A page with covers becomes a picture. */
 export function isScan(item: Item): boolean | undefined {
   if (coversOf(item).length) return true;
@@ -59,7 +72,7 @@ export const unread = (item: Item): boolean => isScan(item) === true && readingO
 /** Forget the files that are gone. */
 export function sweepReadings(): void {
   const alive = new Set([...docs.values()].map((doc) => viewOf(doc).id));
-  for (const map of [readings, texts]) for (const key of map.keys()) if (!alive.has(key.slice(0, key.indexOf(" ")))) map.delete(key);
+  for (const map of [readings, texts, exact]) for (const key of map.keys()) if (!alive.has(key.slice(0, key.indexOf(" ")))) map.delete(key);
 }
 
 /** The page as a picture, with what is covered painted over. Nothing of what was beneath is left in it. */
@@ -78,6 +91,18 @@ export async function shoot(item: Item, dpi: number, turn: number): Promise<{ ca
     pen.fillRect(left, top, Math.ceil((x + width) * canvas.width) - left, Math.ceil((y + height) * canvas.height) - top);
   }
   return { canvas, size };
+}
+/** The page as it is, in shades of grey, to find where the ink of each word ends. */
+export async function greyOf(item: Item, turn: number): Promise<Grey> {
+  const file = viewOf(docs.get(item.source)!);
+  const size = await pageSize(file, item.page, turn);
+  const canvas = (await drawPage(file, item.page, turn, { width: (size.width * 200) / 72, height: (size.height * 200) / 72 }))!;
+  const { width, height } = canvas;
+  const pixels = canvas.getContext("2d")!.getImageData(0, 0, width, height).data;
+  canvas.width = canvas.height = 0;
+  const data = new Uint8Array(width * height);
+  for (let at = 0; at < data.length; at++) data[at] = (pixels[at * 4] * 77 + pixels[at * 4 + 1] * 151 + pixels[at * 4 + 2] * 28) >> 8;
+  return { width, height, data };
 }
 export const blobOf = (canvas: HTMLCanvasElement, type: string, quality?: number): Promise<Blob> =>
   new Promise((resolve, reject) => canvas.toBlob((blob) => {

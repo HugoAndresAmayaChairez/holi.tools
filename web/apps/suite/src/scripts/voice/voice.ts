@@ -584,7 +584,7 @@ function paintRow(item: Item): void {
   const busy = item === burning || item.step === "run" || item.step === "wait" || (item.step === "open" && item === looking);
   const long = item.source ? clock(item.source.duration, false) : bytes(Math.max(1e6, item.file.size));
   const note = $("small", row);
-  note.textContent = busy ? item.doing : item.step === "bad" ? t("No se pudo abrir") : item.step === "done" ? `${long} · ${t("Listo")}` : item.step === "open" ? t("Abriendo…") : long;
+  note.textContent = busy ? item.doing : item.step === "bad" ? (item.hint === TROUBLE.mute ? t("Sin sonido") : t("No se pudo abrir")) : item.step === "done" ? `${long} · ${t("Listo")}` : item.step === "open" ? t("Abriendo…") : long;
   row.classList.toggle("ok", item.step === "done" && !busy);
   row.classList.toggle("bad", item.step === "bad");
   row.style.setProperty("--done", String(busy && item.step !== "wait" ? item.part : 0));

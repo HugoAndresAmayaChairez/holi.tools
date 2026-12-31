@@ -1,5 +1,4 @@
 import { PACKS, type Lang } from "./i18n";
-import { AGENTS } from "./site";
 
 /** One entry per public release; the first one matches package.json. The languages after the first two say it in `i18n/<language>/news.ts`. */
 export const NEWS: { version: string; date: string; items: Record<"en" | "es", string[]> }[] = [
@@ -21,7 +20,6 @@ export const NEWS: { version: string; date: string; items: Record<"en" | "es", s
         "Lists: join Excel and CSV files, remove duplicates, fix names, phones, emails and dates, compare two lists, and turn a list into phone contacts.",
         "Compare: open two versions of a contract or text, in Word, PDF or scanned, and see every change. Save it as a PDF or as Word tracked changes.",
         "PDF: black out data for real, turn a PDF into Word or JPG, read scans, number pages and add a watermark. And a new page puts the photos and PDFs for an application in one file, under the size limit.",
-        ...(AGENTS ? ["QR: connect Holi to Claude, ChatGPT or another assistant, and ask it to create or change your editable codes and pages."] : []),
       ],
       es: [
         "Holi ya habla también portugués, francés, alemán e italiano, con guías propias en cada idioma. Cámbialo en el menú.",
@@ -37,8 +35,15 @@ export const NEWS: { version: string; date: string; items: Record<"en" | "es", s
         "Listas: une archivos de Excel y CSV, quita repetidos, arregla nombres, teléfonos, correos y fechas, compara dos listas y pasa una lista a los contactos de tu celular.",
         "Comparar: abre dos versiones de un contrato o un texto, en Word, PDF o escaneado, y mira cada cambio. Guárdalo en PDF o en Word con control de cambios.",
         "PDF: tacha datos de verdad, pasa un PDF a Word o JPG, lee escaneos, numera páginas y pon marca de agua. Y una página nueva junta las fotos y PDF de un trámite en un solo archivo, con el peso que piden.",
-        ...(AGENTS ? ["QR: conecta Holi con Claude, ChatGPT u otro asistente y pídele crear o cambiar tus códigos editables y tus páginas."] : []),
       ],
+    },
+  },
+  {
+    version: "1.1.1",
+    date: "2026-12-31",
+    items: {
+      en: ["QR: connect Holi to Claude, ChatGPT or another assistant, and ask it to create or change your editable codes and pages."],
+      es: ["QR: conecta Holi con Claude, ChatGPT u otro asistente y pídele crear o cambiar tus códigos editables y tus páginas."],
     },
   },
   {

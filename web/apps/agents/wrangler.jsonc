@@ -17,8 +17,8 @@
   // Secret: SEAL, 32 random bytes or more. Changing it signs every assistant out.
   "services": [{ "binding": "CODES", "service": "holi-qr-links", "entrypoint": "Agents" }],
   "ratelimits": [
-    { "name": "LIMIT", "namespace_id": "4421", "simple": { "limit": 300, "period": 60 } },
+    { "name": "LIMIT", "namespace_id": "4431", "simple": { "limit": 300, "period": 60 } },
     // Each permission code works once.
-    { "name": "ONCE", "namespace_id": "4422", "simple": { "limit": 1, "period": 60 } }
+    { "name": "ONCE", "namespace_id": "4432", "simple": { "limit": 1, "period": 60 } }
   ]
 }

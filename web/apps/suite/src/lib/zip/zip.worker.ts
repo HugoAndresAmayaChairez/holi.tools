@@ -122,7 +122,7 @@ async function work(what: Ask, page: string, moved: (read: number, wrote: number
   if (what.do === "list") {
     const { code, out, errors } = await run({ args: ["l", "-slt", ...common, "--", first.name], give, tape: memoryReel(), engine });
     const listing = parse(out, errors, first.name);
-    if (!listing.entries.length && code) throw new ArchiveError(trouble(errors, first.name), listing.missing);
+    if (!listing.entries.length && code) throw new ArchiveError(trouble(errors, first.name, true), listing.missing);
     if (listing.damaged && trouble([...out, ...errors], first.name) === "password") throw new ArchiveError("password");
     return { listing };
   }

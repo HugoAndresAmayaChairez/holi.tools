@@ -2588,4 +2588,7 @@ export const words: Words = {
   "estado de cuenta": "kontoauszug",
   "estados de cuenta": "kontoauszüge",
   "Descargado, pero hay algo que no cuadra. Revísalo.": "Heruntergeladen, aber etwas stimmt nicht. Prüfe es.",
+  "En los escaneos puede faltar algo: revisa cada página.": "In Scans kann etwas fehlen: Prüfe jede Seite.",
+  "En los escaneos puede faltar algo, porque a veces se confunden letras o números. Revisa cada página y arrastra para tapar lo que falte.": "In Scans kann etwas fehlen, weil Buchstaben und Zahlen manchmal verwechselt werden. Prüfe jede Seite und ziehe über alles, was noch verdeckt werden soll.",
+  "Sin sonido": "Ohne Ton",
 };

@@ -122,11 +122,13 @@ export async function loudness(file: Blob, source: Source, count: number): Promi
 }
 
 /* ---------- encoders this browser lacks ---------- */
-export async function readyAudio(codec: AudioCodec): Promise<void> {
-  if (await canEncodeAudio(codec)) return;
+/** Asks for the exact sound: Chrome on Windows writes AAC, but not under 96 kbps. */
+export async function readyAudio(codec: AudioCodec, bitrate?: number, numberOfChannels = 2, sampleRate = 48_000): Promise<void> {
+  const setup = { numberOfChannels, sampleRate, ...(bitrate && { quality: rate(bitrate) }) };
+  if (await canEncodeAudio(codec, setup)) return;
   if (codec === "aac") (await import("@mediabunny/aac-encoder")).registerAacEncoder();
   else if (codec === "mp3") (await import("@mediabunny/mp3-encoder")).registerMp3Encoder();
-  if (!(await canEncodeAudio(codec))) throw new VideoError("codec");
+  if (!(await canEncodeAudio(codec, setup))) throw new VideoError("codec");
 }
 export const rate = (bitrate: number) => new Quality({ bitrate });
 
@@ -255,7 +257,7 @@ async function makeVideo(file: Blob, source: Source, clip: Clip, settings: Setti
       audio = { codec: wanted };
       ear = source.audio!.bitrate;
     } else {
-      await readyAudio(wanted);
+      await readyAudio(wanted, plan.audio);
       audio = { codec: wanted, numberOfChannels: 2, quality: rate(plan.audio) };
     }
   }

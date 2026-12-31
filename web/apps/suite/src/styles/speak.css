@@ -75,4 +75,4 @@
 }
 
 /* What comes next stays above the controls. */
-@media (min-width: 900px) { body .next { left: 36px; bottom: 116px; } }
+@media (min-width: 761px) { body .next { left: 36px; bottom: 116px; } }

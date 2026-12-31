@@ -596,6 +596,11 @@ label.tile:focus-within, label.quiet:focus-within { outline: 3px solid var(--ac)
 .next { position: fixed; z-index: 30; left: 16px; bottom: 16px; width: min(330px, calc(100vw - 32px)); padding: 12px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px #e2e0ea, 0 18px 50px #17151f38; animation: in 0.3s cubic-bezier(0.3, 1.4, 0.5, 1); }
 .next header { display: flex; align-items: center; justify-content: space-between; padding-left: 8px; font-size: 17px; }
 .next p { margin: 0 8px 6px; overflow: hidden; color: #5d596b; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.next.small { bottom: auto; right: 8px; left: auto; max-height: 60dvh; overflow: auto; }
+.next.short { width: auto; padding: 2px 4px; border-radius: 16px; }
+.next.short > :not(header) { display: none; }
+.next header [aria-expanded] { min-height: 44px; display: flex; align-items: center; gap: 6px; border: 0; padding: 0; background: none; color: inherit; font: inherit; font-size: 15px; font-weight: 700; }
+.next header [aria-expanded="true"] svg { transform: rotate(180deg); }
 
 .rest { min-height: 44px; display: flex; align-items: center; gap: 4px; padding: 0 12px; border-radius: 12px; font-size: 15px; font-weight: 600; color: #4c485a; white-space: nowrap; }
 .rest:hover, .rest[aria-expanded="true"] { background: #f1f0f6; color: #17151f; }
