@@ -69,6 +69,10 @@ export const PAGES = {
     en: { path: "/transcribe/", title: "Transcribe audio and add subtitles to video, free | Holi", description: "Turn interviews, classes, voice notes and videos into text. Save TXT, SRT or VTT, or put the subtitles on your video. No watermark, no upload." },
     es: { path: "/es/transcribir/", title: "Transcribir audio a texto y poner subtítulos gratis | Holi", description: "Pasa a texto entrevistas, clases, notas de voz y videos. Descarga TXT, SRT o VTT, o pega los subtítulos a tu video. Sin marca de agua y sin subirlo." },
   },
+  speak: {
+    en: { path: "/audio/read-aloud/", title: "Text to speech: read text and PDF aloud, free | Holi", description: "Listen to a text, a PDF or a Word file with natural voices in Spanish or English, and save it as MP3. No sign-up, no character limit, no upload." },
+    es: { path: "/es/audio/leer-texto/", title: "Texto a voz: leer textos y PDF en voz alta gratis | Holi", description: "Escucha un texto, un PDF o un Word con voces naturales en español latino y descárgalo en MP3. Sin registro, sin límite de letras y sin subirlo." },
+  },
   drop: {
     en: { path: "/drop/", title: "Share files and chat between devices, free | Holi", description: "Open a room with a code and a password to chat and pass photos, videos and files straight from one device to another. No sign-up." },
     es: { path: "/es/drop/", title: "Pasar archivos y chatear entre equipos, gratis | Holi", description: "Abre una sala con código y contraseña para chatear y pasar fotos, videos y archivos directo de un equipo a otro. Sin registro." },

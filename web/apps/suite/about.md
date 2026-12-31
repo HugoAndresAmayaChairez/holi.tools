@@ -121,6 +121,19 @@ Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el no
 - Cada petición al worker lleva número y solo cuenta la respuesta de la última. Mientras se transcribe otra vez, el texto anterior se conserva en `before`.
 - `sound.ts` corta en los silencios, `cues.ts` reparte las palabras en subtítulos y `caption.ts` los dibuja igual en la vista previa y en el MP4.
 
+## Leer en voz alta
+
+`/es/audio/leer-texto/` y `/audio/read-aloud/`. Texto, PDF, Word, ODT o TXT a voz, para escuchar o descargar en MP3, M4A o WAV. Todo en el equipo.
+
+- Voz: Supertonic 3 con onnxruntime-web en un worker (`lib/speak/supertonic.ts`), 137 MB la primera vez. Se baja de Hugging Face al compilar (`voicemodels.mjs`, con `curl`, commit fijo y SHA-256). Ocho pasos: con cinco se oye peor.
+- Licencia OpenRAIL-M: `LICENSE.txt` viaja con el modelo, sus límites de uso pasan a quien usa la herramienta y hay que decir que la voz es artificial. No quitar la nota ni el enlace del panel.
+- El modelo pronuncia la z y la c de España. Para Latinoamérica `latin()` escribe con s lo que se pronuncia así; el texto en pantalla no cambia.
+- El modelo lee mal cifras, fechas, dinero y abreviaturas: `spanish.ts` y `english.ts` las escriben con letras antes. `pieces.ts` corta en frases y guarda de dónde sale cada una, para marcarla en el texto.
+- `scripts/speak/speak.ts` pide una frase a la vez: primero la que toca escuchar, luego las siguientes (45 s de ventaja) y, si se va a descargar, todas. Las frases hechas se conservan por voz, velocidad e idioma; por eso cambiar un ajuste sigue en la misma frase.
+- PDF: `flow.ts` une renglones en párrafos y quita números de página y encabezados repetidos. No lee escaneos: manda a Scan.
+- Las muestras de `public/voices/` salen del mismo modelo. Si cambia el modelo, hay que rehacerlas.
+- El texto no se guarda; solo los ajustes, en `holi.speak`.
+
 ## QR editables y páginas
 
 - Solo aparecen si `PUBLIC_QR_API` y `PUBLIC_QR_LINKS` están puestas al compilar (`LIVE` en `src/lib/site.ts`). Un código fijo sigue sin usar el servidor.

@@ -42,6 +42,12 @@ gifenc (MIT): https://github.com/mattdesl/gifenc
 Whisper base and small (Apache-2.0), by OpenAI: turn speech into text. ONNX versions in 8 bits by
   Xenova, split in parts and otherwise unmodified. https://github.com/openai/whisper
   https://huggingface.co/Xenova/whisper-base and https://huggingface.co/Xenova/whisper-small
+Supertonic 3 (OpenRAIL-M, Copyright (c) 2026 Supertone Inc.): the voices that read text aloud.
+  https://huggingface.co/Supertone/supertonic-3
+  Modified: joined in three files, with weights in 16 and 8 bits, by open-world-group, and split
+  in parts by us. https://huggingface.co/open-world-group/Supertonic-3-ONNX
+  License and use restrictions, which also apply to whoever uses the voices:
+  https://holi.tools/models/voice/supertonic-3-1/LICENSE.txt
 Transformers.js (Apache-2.0): https://github.com/huggingface/transformers.js
 ONNX Runtime Web (MIT): https://github.com/microsoft/onnxruntime
 FFmpeg (GPL-2.0-or-later), as the separate program @ffmpeg/core 0.13.0: converts recordings that

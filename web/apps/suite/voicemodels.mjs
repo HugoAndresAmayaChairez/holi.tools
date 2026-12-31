@@ -1,15 +1,16 @@
+import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
 import { gunzipSync, gzipSync } from "node:zlib";
 
 /**
- * Brings the speech models, and the converter for rare formats, from npm the first time the site is built, because
- * they are too heavy for the repository. Every file is checked against the
- * SHA-256 of the original on Hugging Face, and split in parts
- * because Cloudflare Pages takes no file over 25 MiB.
+ * Brings the speech models from npm or Hugging Face, and the converter for rare formats from npm, the first time
+ * the site is built, because they are too heavy for the repository. Every file is checked against the SHA-256 of
+ * the original on Hugging Face, and split in parts because Cloudflare Pages takes no file over 25 MiB.
  *
  * A new model gets a new folder name: browsers keep these files for a year.
  */
@@ -42,6 +43,27 @@ const MODELS = {
       "onnx/decoder_model_merged_quantized.onnx": "fcfc6100dc7339e7507e10f8b274350be7c4f8d8b575f0293f94cc0e156d6d24",
     },
   },
+  // Text to speech. The official weights, joined in three files: the reader and the waves in 16 bits, the shaper in 8.
+  // https://huggingface.co/Supertone/supertonic-3 (OpenRAIL-M: its license travels with it)
+  "supertonic-3-1": {
+    at: "https://huggingface.co/open-world-group/Supertonic-3-ONNX/resolve/0642207fc25f1a390cde0d7a4536de477d372b4a/",
+    flat: true,
+    files: {
+      "tokenizer.json": "d79d9c9d2d6f20c7aa24c90ed813cacb4ec357f9c2f205937c09c2a1daf0924a",
+      "onnx/text_encoder_fp16.onnx": "d275cad42069de2dfdbdcad5bd8a5d9b606d80334e2f80752eaa640bd173c3b0",
+      "onnx/latent_denoiser_quantized.onnx": "bc483663f05719ec82f66f7b06e18e115267b182ac436d411336f2afca9f6c44",
+      "onnx/voice_decoder_fp16.onnx": "caa548062aa79cf83753464f43bbf4b3bdb787867b1882e23a6e33660f2ae75b",
+      "voices/F1.bin": "019785697aca6281e17cfce81e5a2d84fd88d76a4c94b0aed68c78babeaf1583",
+      "voices/F2.bin": "86e36ecdf30408950ef0dd1cc279cba59ba00dfc6dc7ecf1d32cddd5c507c8cb",
+      "voices/F3.bin": "d903a7f68bf47074f2156923e5fdf8879db61e801c96541f4750b4bd6050a0e7",
+      "voices/F5.bin": "c2d044f0af29f6b6e8dc4982a93faeb395a9f8e8b86125d30a8dcafa886e2f05",
+      "voices/M1.bin": "557ffde80ca66147001f1748fe28b22678ed32074ef418e5207fecfaebeb61b5",
+      "voices/M2.bin": "49f01b6ac1194483ca75fefb046481f22e395c15fa0f8c3e3986d77369c1caeb",
+      "voices/M4.bin": "4fbb02d3723ed7934b3993025dada03485f463eef93828b8782b4f54c8efd1bf",
+      "voices/M5.bin": "b0ace32c5912363283942a4a5b069512f54b184fdc8ea45a07bbb4e121acdaef",
+    },
+    also: { "LICENSE.txt": ["https://huggingface.co/Supertone/supertonic-3/resolve/3cadd1ee6394adea1bd021217a0e650ede09a323/LICENSE", "0d944a9110fed9a9602d60e0423a272903e7bd21ab060490774efc77c2275e9f"] },
+  },
 };
 const PART = 20 * 2 ** 20;
 const ROOT = fileURLToPath(new URL("./public/models/voice/", import.meta.url));
@@ -63,30 +85,42 @@ function* untar(data) {
   }
 }
 
-async function bring(name, { pack, from, files: hashes }, log) {
+async function get(url, name) {
+  const answer = await fetch(url);
+  if (!answer.ok) throw new Error(`${name}: ${new URL(url).host} answered ${answer.status}`);
+  return Buffer.from(await answer.arrayBuffer());
+}
+/** Hugging Face sends each program to a different server; curl gets the one that the build machines can reach. */
+const curl = async (url) => (await promisify(execFile)("curl", ["-fsSL", "--retry", "3", url], { encoding: "buffer", maxBuffer: 2 ** 28 })).stdout;
+async function bring(name, { pack, from, at: base, flat, files: hashes, also = {} }, log) {
   const folder = path.join(ROOT, name);
   const list = path.join(folder, "parts.json");
   if (existsSync(list)) return;
   log(`${name}: downloading`);
-  const answer = await fetch(`https://registry.npmjs.org/${pack}`);
-  if (!answer.ok) throw new Error(`${name}: the npm registry answered ${answer.status}`);
-  const packed = new Map(untar(gunzipSync(Buffer.from(await answer.arrayBuffer()))));
-  const take = (file) => packed.get(from + file) ?? fail(`${name}: ${file} is missing`);
+  const packed = pack && new Map(untar(gunzipSync(await get(`https://registry.npmjs.org/${pack}`, name))));
+  const take = (file) => (packed ? packed.get(from + file) ?? fail(`${name}: ${file} is missing`) : curl(base + file));
+  const check = (data, hash, file) => createHash("sha256").update(data).digest("hex") === hash || fail(`${name}: ${file} is not the original`);
   await mkdir(folder, { recursive: true });
   const parts = {};
   for (const [file, hash] of Object.entries(hashes)) {
-    const data = take(file);
-    if (createHash("sha256").update(data).digest("hex") !== hash) fail(`${name}: ${file} is not the original`);
+    const data = await take(file);
+    check(data, hash, file);
     const short = path.basename(file);
+    const key = flat ? short : file;
     if (!file.endsWith(".onnx")) {
-      await writeFile(path.join(folder, file), data);
+      await writeFile(path.join(folder, key), data);
       continue;
     }
-    parts[file] = { size: data.length, parts: [] };
+    parts[key] = { size: data.length, parts: [] };
     for (let at = 0; at * PART < data.length; at++) {
-      parts[file].parts.push(`${short}.${at}`);
+      parts[key].parts.push(`${short}.${at}`);
       await writeFile(path.join(folder, `${short}.${at}`), data.subarray(at * PART, (at + 1) * PART));
     }
+  }
+  for (const [file, [url, hash]] of Object.entries(also)) {
+    const data = await curl(url);
+    check(data, hash, file);
+    await writeFile(path.join(folder, file), data);
   }
   // Last, so a download cut short starts over.
   await writeFile(list, JSON.stringify(parts));

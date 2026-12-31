@@ -107,6 +107,17 @@ export const TOOLS: Tool[] = [
     glyph: '<path d="M4.500 10.500v3M8.250 7v10M12 9.500v5M15.750 5v14M19.500 10.500v3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
   },
   {
+    id: "speak",
+    name: "Read aloud",
+    es: "Leer en voz alta",
+    summary: "Escucha un texto o un PDF y descárgalo en MP3.",
+    page: "speak",
+    family: "audio",
+    color: "#7a2e8e",
+    ink: "#ffffff",
+    glyph: '<path d="M4.500 9.500v5h3.200l4.300 3.800V5.700L7.700 9.500z" fill="currentColor"/><path d="M15 9.200a4 4 0 0 1 0 5.600M17.600 6.600a7.600 7.600 0 0 1 0 10.800" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
+  },
+  {
     id: "drop",
     name: "Drop",
     summary: "Abre una sala, chatea y pasa archivos de un equipo a otro.",

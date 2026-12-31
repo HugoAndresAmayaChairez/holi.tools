@@ -1,0 +1,94 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import { KINDS } from "../lib/speak/kinds";
+import { MODEL, VOICES } from "../lib/speak/voices";
+import "../styles/work.css";
+import "../styles/speak.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+const accept = KINDS.join();
+---
+
+<Base lang={lang} page="speak">
+  <div class="app speak" data-mode="write">
+    <ToolBar lang={lang} tool="speak" page="speak" />
+    <main class="stage" aria-label={t("Texto")}>
+      <h1 class="sr">{t("Leer textos y PDF en voz alta")}</h1>
+      <section class="paper">
+        <header>
+          <b id="name">{t("Tu texto")}</b>
+          <form id="range" hidden>
+            <label for="first">{t("Páginas")}</label>
+            <input id="first" type="number" min="1" inputmode="numeric" aria-label={t("Desde la página")} />
+            <span aria-hidden="true">–</span>
+            <input id="last" type="number" min="1" inputmode="numeric" aria-label={t("Hasta la página")} />
+            <span id="pages"></span>
+          </form>
+          <button type="button" class="quiet" id="edit" hidden>{t("Editar texto")}</button>
+          <label class="quiet file"><Icon d="M12 16V4M7 9l5-5 5 5M5 20h14" size={18} /><span>{t("Abrir archivo")}</span><input type="file" id="file" accept={accept} data-add aria-label={t("Abrir un PDF, Word o TXT")} /></label>
+        </header>
+        <textarea id="text" aria-label={t("Texto para leer")} placeholder={t("Escribe o pega aquí lo que quieres escuchar. También puedes soltar un PDF, un Word o un TXT.")} spellcheck="false"></textarea>
+        <div id="reader" tabindex="0" role="region" aria-label={t("Texto que se está leyendo")} hidden></div>
+        <p class="wait" id="wait" role="status" hidden></p>
+      </section>
+      <div class="drive">
+        <button type="button" class="icon" id="before" aria-label={t("Frase anterior")} title={t("Frase anterior")} disabled><Icon d="M18 6v12l-9-6zM6 6v12" /></button>
+        <button type="button" class="play press" id="play" aria-label={t("Escuchar")} disabled>
+          <svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path class="go-on" d="M7 4.500v15l12-7.500z"></path><path class="hold" d="M6 5h4.500v14H6zM13.500 5H18v14h-4.500z"></path></svg>
+        </button>
+        <button type="button" class="icon" id="after" aria-label={t("Frase siguiente")} title={t("Frase siguiente")} disabled><Icon d="M6 6v12l9-6zM18 6v12" /></button>
+        <input type="range" id="seek" min="0" max="1" step="any" value="0" aria-label={t("Posición")} disabled />
+        <output id="now"></output>
+      </div>
+    </main>
+    <aside class="panel right" aria-label={t("Ajustes")}>
+      <div class="sec">
+        <h2>{t("Voz")}</h2>
+        <div class="voices" id="voices" role="group" aria-label={t("Voz")}>
+          {([["Mujeres", true], ["Hombres", false]] as const).map(([group, woman]) => (
+            <div>
+              <h3>{t(group)}</h3>
+              {VOICES.filter((voice) => voice.woman === woman).map(({ id, name, about }) => (
+                <div class="who">
+                  <button type="button" class="tile" value={id} aria-pressed="false"><b>{name}</b><small>{t(about)}</small></button>
+                  <button type="button" class="hear" value={id} aria-label={t("Oír una muestra de {0}", name)} title={t("Oír una muestra de {0}", name)}><Icon d="M5 9.500v5h3l4 3.500V6L8 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11" size={18} /></button>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+      <div class="sec">
+        <h2><label for="speed">{t("Velocidad")}</label> <span class="v" id="speed-now"></span></h2>
+        <input type="range" id="speed" min="0.7" max="1.8" step="0.05" />
+        <label class="field">{t("Idioma del texto")}
+          <select id="lang">
+            <option value="es-419">{t("Español de Latinoamérica")}</option>
+            <option value="es-ES">{t("Español de España")}</option>
+            <option value="en">{t("Inglés")}</option>
+          </select>
+        </label>
+      </div>
+      <div class="sec foot">
+        <Seg id="format" label={t("Descargar como")} options={[["mp3", "MP3"], ["m4a", "M4A"], ["wav", "WAV"]]} value="mp3" />
+        <p class="sum" id="sum" role="status"></p>
+        <div class="save">
+          <button type="button" class="quiet" id="stop" hidden>{t("Cancelar")}</button>
+          <button type="button" class="go press" id="main" disabled><b></b><span>{t("Descargar {0}", "MP3")}</span></button>
+        </div>
+        <p class="note">{t("Se hace en tu equipo: tu texto no se sube a ningún lado.")} {t("La voz es artificial: si publicas el audio, acláralo.")} <a href={`/models/voice/${MODEL}/LICENSE.txt`} target="_blank" rel="noopener">{t("Condiciones de las voces")}</a></p>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/speak/speak";
+</script>

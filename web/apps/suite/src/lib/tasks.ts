@@ -83,6 +83,9 @@ const ALL: Task[] = [
   { id: "voice-video", tool: "voice", families: ["video"], name: "Poner subtítulos a un video", words: "subtitular subtitulado pegar quemar letras captions subtitle reels tiktok capcut automaticos add burn", page: "voice", start: "video", files: ["video"] },
   { id: "voice-srt", tool: "voice", families: ["video", "audio"], name: "Crear un archivo SRT o VTT de subtítulos", words: "youtube subtitular captions subtitles file generar", page: "voice", start: "srt", files: ["video", "audio"] },
 
+  { id: "speak-text", tool: "speak", families: ["audio", "documents"], name: "Leer un texto en voz alta", words: "texto a voz convertir audio mp3 escuchar narrar narrador locutor voces tts lector pronunciar text to speech read aloud listen narrator voice over natural reader", page: "speak" },
+  { id: "speak-pdf", tool: "speak", families: ["audio", "pdf", "documents", "convert"], name: "Pasar un PDF a audio", words: "leer escuchar oir pdf mp3 audiolibro libro apuntes estudiar word docx voz alta texto listen read aloud audiobook book notes study speech convert", page: "speak", start: "file", files: ["pdf"] },
+
   { id: "drop-files", tool: "drop", families: [], name: "Pasar archivos del celular a la computadora", words: "enviar mandar transferir compartir telefono compu laptop airdrop fotos videos wetransfer send share transfer phone computer files", page: "drop", files: ANY, top: true },
   { id: "drop-screen", tool: "drop", families: [], name: "Mostrar tu pantalla a alguien", words: "compartir ver remoto share screen show", page: "drop" },
   { id: "drop-chat", tool: "drop", families: [], name: "Abrir una sala para chatear", words: "mensajes temporal privado texto grupo chat room private messages notes notas", page: "drop" },

@@ -32,7 +32,7 @@ export interface Viewable {
 const open = new Map<string, { task: Promise<PDFDocumentLoadingTask>; doc: Promise<PDFDocumentProxy>; busy: number }>();
 const MOST = 6;
 
-async function withPage<T>(file: Viewable, index: number, run: (page: PDFPageProxy) => Promise<T>): Promise<T> {
+async function withPage<T>(file: Viewable, index: number, run: (page: PDFPageProxy, doc: PDFDocumentProxy) => Promise<T>): Promise<T> {
   let entry = open.get(file.id);
   if (!entry) {
     const task = load().then(async ({ lib, worker, parts }) =>
@@ -47,9 +47,10 @@ async function withPage<T>(file: Viewable, index: number, run: (page: PDFPagePro
   open.set(file.id, entry);
   entry.busy++;
   try {
-    const page = await (await entry.doc).getPage(index + 1);
+    const doc = await entry.doc;
+    const page = await doc.getPage(index + 1);
     try {
-      return await run(page);
+      return await run(page, doc);
     } finally {
       page.cleanup();
     }
@@ -138,10 +139,12 @@ export function forget(id: string): void {
   }
 }
 
-/** Every word with its place, page by page, as the page is seen. */
-export async function wordsOf(file: Viewable, pages: number, progress: (share: number) => void): Promise<Word[][]> {
+export const countPages = (file: Viewable): Promise<number> => withPage(file, 0, async (_, doc) => doc.numPages);
+
+/** Every word with its place, page by page, as the page is seen. `first` counts from zero. */
+export async function wordsOf(file: Viewable, pages: number, progress: (share: number) => void, first = 0): Promise<Word[][]> {
   const all: Word[][] = [];
-  for (let index = 0; index < pages; index++) {
+  for (let index = first; index < first + pages; index++) {
     all.push(await withPage(file, index, async (page) => {
       const { transform: base } = page.getViewport({ scale: 1 });
       const { items } = await page.getTextContent();
@@ -173,7 +176,7 @@ export async function wordsOf(file: Viewable, pages: number, progress: (share: n
       }
       return words;
     }));
-    progress((index + 1) / pages);
+    progress((index + 1 - first) / pages);
   }
   return all;
 }

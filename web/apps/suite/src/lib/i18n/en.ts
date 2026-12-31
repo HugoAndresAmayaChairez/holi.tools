@@ -5,6 +5,7 @@ import { learn } from "./learn";
 import { scan } from "./scan";
 import { tasks } from "./tasks";
 import { families } from "./families";
+import { speak } from "./speak";
 import { voice } from "./voice";
 
 /** Every text people read. The Spanish text is its own key. `{0}` marks a value. */
@@ -15,6 +16,7 @@ export const en = {
   ...learn,
   ...tasks,
   ...families,
+  ...speak,
   ...voice,
   ...enLive,
   "Volver al inicio de Holi": "Back to the Holi home page",
