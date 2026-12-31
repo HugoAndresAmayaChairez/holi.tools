@@ -168,6 +168,19 @@ Falta: impresora real, celulares reales, Safari y Firefox. El código de barras 
 - Cada petición al worker lleva número y solo cuenta la respuesta de la última. Mientras se transcribe otra vez, el texto anterior se conserva en `before`.
 - `sound.ts` corta en los silencios, `cues.ts` reparte las palabras en subtítulos y `caption.ts` los dibuja igual en la vista previa y en el MP4.
 
+## ZIP
+
+- `/compress/open/` abre ZIP, RAR (4 y 5), 7z, TAR, ISO y más; `/compress/zip/` crea ZIP y 7z. Todo ocurre en `src/lib/zip/zip.worker.ts`; cancelar es terminar el worker.
+- El motor es 7-Zip 26.06 (`sevenzip-wasm`, 1.2 MB, solo se descarga al usarlo). Su licencia permite abrir RAR, no crearlos: no agregar "crear RAR".
+- `engine.ts` corre 7-Zip sobre un sistema de archivos propio: lee los archivos elegidos por pedazos y escribe todo en una sola cinta. Hasta 48 MB la cinta está en memoria; si no, en el disco privado del navegador (OPFS, carpeta `holi-zip`). Cada archivo que sale es un recorte de la cinta, sin copias.
+- `ask.ts` mantiene un candado por pestaña (`navigator.locks`) y borra lo que dejaron las pestañas cerradas.
+- `plan.ts` tiene las decisiones sin navegador: leer el listado, juntar partes, nombres seguros y por qué falló. `zip.test.ts` corre el motor real con archivos de WinRAR, 7-Zip y tar (`fixtures.ts`).
+- Lo que sale se empareja con el listado por su orden, porque 7-Zip cambia nombres repetidos o peligrosos.
+- Un ZIP normal sin contraseña ni partes no usa 7-Zip: lo arma `lib/video/zip.ts` con el compresor del navegador, varias veces más rápido. Fotos y videos se guardan sin volver a comprimir.
+- Al extraer a una carpeta nunca se escribe encima de algo que ya existe. Eso solo está en Chrome y Edge de escritorio; en los demás se descarga un ZIP.
+- Un PDF se abre siempre con tipo PDF y el HTML solo se muestra como texto: nada de lo que trae un archivo corre como parte del sitio.
+- Límites: crear en 7z con «Máxima» pide mucha memoria; las carpetas vacías no se incluyen al crear.
+
 ## QR editables y páginas
 
 - Solo aparecen si `PUBLIC_QR_API` y `PUBLIC_QR_LINKS` están puestas al compilar (`LIVE` en `src/lib/site.ts`). Un código fijo sigue sin usar el servidor.

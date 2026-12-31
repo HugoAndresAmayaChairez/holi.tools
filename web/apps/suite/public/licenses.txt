@@ -60,3 +60,10 @@ Typst (Apache-2.0): lays out résumés, quotes and receipts and writes their PDF
 Archivo, Bricolage Grotesque, EB Garamond, Figtree, Fraunces, Instrument Sans and Onest fonts
   (SIL Open Font License 1.1), from Google Fonts, with fewer letters and axes.
   https://github.com/google/fonts
+
+7-Zip 26.06, Copyright (C) 1999-2026 Igor Pavlov (LGPL-2.1-or-later with the unRAR license restriction,
+  and BSD parts), compiled to WebAssembly by sevenzip-wasm 26.6.0: opens and makes compressed files.
+  Served unmodified and used only in the ZIP tool. Its RAR code may not be used to develop a RAR
+  (WinRAR) compatible archiver.
+  Source: https://github.com/arktronic/sevenzip-wasm and https://www.7-zip.org
+  License: /licenses-7zip.txt

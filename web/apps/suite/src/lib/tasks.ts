@@ -1,10 +1,11 @@
 import type { Lang, Text } from "./i18n";
 import type { FamilyId } from "./families";
+import { isArchive } from "./zip/plan";
 import { LIVE, pathOf, type PageId } from "./site";
 import { plain, TOOLS, type Tool } from "./tools";
 
 /** What a file is, to offer only what can be done with it. */
-export type FileKind = "image" | "video" | "audio" | "pdf" | "chat" | "sheet" | "text" | "other";
+export type FileKind = "image" | "video" | "audio" | "pdf" | "chat" | "sheet" | "text" | "archive" | "other";
 
 /**
  * One thing a person comes to do. Tools stay few and tasks can be many: a new
@@ -27,7 +28,7 @@ export interface Task {
   top?: true;
 }
 
-const ANY: FileKind[] = ["image", "video", "audio", "pdf", "chat", "sheet", "text", "other"];
+const ANY: FileKind[] = ["image", "video", "audio", "pdf", "chat", "sheet", "text", "archive", "other"];
 
 const ALL: Task[] = [
   { id: "pdf-merge", tool: "pdf", families: ["pdf", "documents"], name: "Unir varios PDF en uno", words: "juntar combinar pegar documentos merge join combine", page: "pdf", files: ["pdf"], top: true },
@@ -102,6 +103,12 @@ const ALL: Task[] = [
   { id: "voice-video", tool: "voice", families: ["video"], name: "Poner subtítulos a un video", words: "subtitular subtitulado pegar quemar letras captions subtitle reels tiktok capcut automaticos add burn", page: "voice", start: "video", files: ["video"] },
   { id: "voice-srt", tool: "voice", families: ["video", "audio"], name: "Crear un archivo SRT o VTT de subtítulos", words: "youtube subtitular captions subtitles file generar", page: "voice", start: "srt", files: ["video", "audio"] },
 
+  { id: "zip-open", tool: "zip", families: ["compress"], name: "Abrir un archivo RAR, ZIP o 7z", words: "descomprimir extraer sacar unzip unrar winrar 7zip iso tar gz cab abrir comprimido extract open decompress uncompress archive", page: "unzip", files: ["archive"] },
+  { id: "zip-convert", tool: "zip", families: ["compress", "convert"], name: "Convertir RAR o 7z a ZIP", words: "pasar cambiar formato comprimido convert change format archive", page: "unzip", files: ["archive"] },
+  { id: "zip-make", tool: "zip", families: ["compress"], name: "Comprimir archivos o carpetas en un ZIP", words: "juntar crear carpeta 7z rar comprimir comprimido documentos varios zip compress folder files create make archive", page: "zip", files: ANY },
+  { id: "zip-lock", tool: "zip", families: ["compress", "protect"], name: "Poner contraseña a archivos o a una carpeta", words: "proteger clave cifrar bloquear zip 7z password protect lock encrypt folder files aes", page: "zip", start: "lock", files: ANY },
+  { id: "zip-split", tool: "zip", families: ["compress"], name: "Dividir un archivo grande en partes", words: "partir pedazos volumenes enviar correo limite pesado zip split parts volumes large big send mail", page: "zip", start: "split", files: ANY },
+
   { id: "drop-files", tool: "drop", families: [], name: "Pasar archivos del celular a la computadora", words: "enviar mandar transferir compartir telefono compu laptop airdrop fotos videos wetransfer send share transfer phone computer files", page: "drop", files: ANY, top: true },
   { id: "drop-screen", tool: "drop", families: [], name: "Mostrar tu pantalla a alguien", words: "compartir ver remoto share screen show", page: "drop" },
   { id: "drop-chat", tool: "drop", families: [], name: "Abrir una sala para chatear", words: "mensajes temporal privado texto grupo chat room private messages notes notas", page: "drop" },
@@ -123,6 +130,7 @@ export function fileKind({ name, type }: { name: string; type: string }): FileKi
   if (type.startsWith("image/") || /\.(heic|heif|avif)$/i.test(name)) return "image";
   if (type.startsWith("audio/") || /\.(mp3|m4a|opus|ogg|flac|wav)$/i.test(name)) return "audio";
   if (type.startsWith("video/") || /\.(mkv|mov|mp4|webm)$/i.test(name)) return "video";
+  if (isArchive(name)) return "archive";
   if (/\.(xlsx|xlsm|xls|ods|csv|tsv)$/i.test(name)) return "sheet";
   if (/\.(docx|odt|txt|md)$/i.test(name)) return "text";
   return "other";
@@ -142,9 +150,9 @@ const AFTER: Partial<Record<FileKind, string[]>> = {
   video: ["video-whatsapp", "voice-video", "video-gif", "video-cut"],
   audio: ["voice-text", "audio-cut", "audio-stems"],
 };
-/** Next steps in other tools for files that just left `tool`. Codes are finished when they are downloaded. */
+/** Next steps in other tools for files that just left `tool`. Codes are finished when they are downloaded, and ZIP offers its own steps without closing the archive. */
 export function tasksAfter(kinds: FileKind[], tool: string): Task[] {
-  if (tool === "qr" || !kinds.length || kinds.some((kind) => kind !== kinds[0])) return [];
+  if (tool === "qr" || tool === "zip" || !kinds.length || kinds.some((kind) => kind !== kinds[0])) return [];
   const ids = AFTER[kinds[0]];
   if (!ids) return [];
   return [...ids, "drop-files"].map((id) => TASKS.find((task) => task.id === id)!).filter((task) => task.tool !== tool).slice(0, 4);

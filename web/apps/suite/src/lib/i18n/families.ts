@@ -18,7 +18,7 @@ export const families = {
   "Pasa a MP3, recorta, separa la voz o pásala a texto.": "Convert to MP3, trim, split the vocals or turn speech into text.",
   "Escanea, firma, haz gafetes y prepara papeles.": "Scan, sign, make badges and get paperwork ready.",
   "Limpia, une y compara listas, y pasa estados de cuenta a Excel.": "Clean, merge and compare lists, and turn bank statements into Excel.",
-  "Baja el peso de tus PDF, fotos y videos.": "Make your PDFs, photos and videos lighter.",
+  "Baja el peso de tus archivos y abre ZIP, RAR y 7z.": "Make your files lighter and open ZIP, RAR and 7z.",
   "Cambia de formato: HEIC, JPG, PDF, MP3, MP4 y Excel.": "Change formats: HEIC, JPG, PDF, MP3, MP4 and Excel.",
   "Pon contraseña, tapa datos y quita lo que no se ve.": "Add a password, cover data and remove what can’t be seen.",
   "Volver a {0}": "Back to {0}",
