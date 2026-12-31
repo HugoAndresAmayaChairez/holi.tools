@@ -60,6 +60,7 @@ async function look(file: File, say: (reply: MediaReply) => void): Promise<void>
     console.error(error);
     throw new Stop(/memory|allocat|Array buffer/i.test(String(error)) ? "memory" : "converter");
   }
+  if (made === "mute") throw new Stop("mute");
   if (!made) throw new Stop(trouble);
   const source = await inspect(made.media);
   if (!source.audio?.readable) throw new Stop("read");
