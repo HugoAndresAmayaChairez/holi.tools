@@ -1,22 +1,27 @@
 ---
 import Base from "./Base.astro";
 import { say, type Lang } from "../lib/i18n";
-import { LANGS, pathOf, type PageId } from "../lib/site";
+import { LANGS, pathOf, type Meta, type PageId } from "../lib/site";
 import "../styles/doc.css";
 
 interface Props {
   lang: Lang;
-  page: PageId;
+  page: PageId | Meta;
 }
 const { lang, page } = Astro.props;
 const t = say(lang);
+/** A guide written in one language sends the other one to the list. */
+const there = (to: Lang) => (typeof page === "string" ? pathOf(page, to) : page.paths[to] ?? pathOf("guides", to));
 ---
 
 <Base lang={lang} page={page} ground="#ffffff">
   <div class="doc">
     <header>
       <a href={pathOf("home", lang)} class="home-link" aria-label={t("Volver al inicio de Holi")}>holi</a>
-      {LANGS.filter((item) => item.id !== lang).map((item) => <a href={pathOf(page, item.id)} lang={item.id} hreflang={item.id} data-lang={item.id}>{item.name}</a>)}
+      <nav>
+        <a href={pathOf("guides", lang)}>{t("Guías")}</a>
+        {LANGS.filter((item) => item.id !== lang).map((item) => <a href={there(item.id)} lang={item.id} hreflang={item.id} data-lang={item.id}>{item.name}</a>)}
+      </nav>
     </header>
     <main><slot /></main>
   </div>

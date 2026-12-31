@@ -21,5 +21,12 @@
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Embedder-Policy: require-corp
 
+/.well-known/ai-catalog.json
+  Content-Type: application/ai-catalog+json
+  Access-Control-Allow-Origin: *
+
+/tools.json
+  Access-Control-Allow-Origin: *
+
 /ocr/*
   Cache-Control: public, max-age=2592000

@@ -582,14 +582,17 @@ async function start() {
   drawable = true;
   build();
   render(true);
-  startWith((kind) => {
+  startWith((what) => {
+    // An assistant can send the content too: #url=https://…
+    const [, kind, value] = /^(\w+)(?:=(.*))?$/s.exec(what) ?? [];
     if (!KINDS.some((item) => item.id === kind)) return;
+    const data: Data = { sec: "WPA", ...(value && { [kindOf(kind).fields[0].id]: value }) };
     if (opened) {
       // A new code, so the saved one stays as it was.
       opened = undefined;
-      draft = { ...draft, kind, data: { sec: "WPA" }, live: false };
+      draft = { ...draft, kind, data, live: false };
       history.reset(draft);
-    } else put({ kind }, "", true);
+    } else put({ kind, ...(value && { data, live: false }) }, "", true);
     allKinds ||= KINDS.findIndex((item) => item.id === kind) >= SHOWN;
     build();
     render(true);

@@ -27,8 +27,13 @@ export async function api(request: Request, env: Env, path: string): Promise<Res
     "Cache-Control": "no-store",
   };
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers });
+  return reply(request, env, path, request.headers.get("CF-Connecting-IP") ?? "local", headers);
+}
+
+/** `who` is what the limits count: an address for browsers, a key for assistants, which share theirs. */
+export async function reply(request: Request, env: Env, path: string, who: string, headers: HeadersInit): Promise<Response> {
   try {
-    return Response.json(await answer(request, env, path), { headers });
+    return Response.json(await answer(request, env, path, who), { headers });
   } catch (error) {
     if (error instanceof Refusal) return Response.json({ error: error.code }, { status: error.status, headers });
     // The message alone: the request holds the key and private content.
@@ -37,8 +42,7 @@ export async function api(request: Request, env: Env, path: string): Promise<Res
   }
 }
 
-async function answer(request: Request, env: Env, path: string): Promise<unknown> {
-  const who = request.headers.get("CF-Connecting-IP") ?? "local";
+async function answer(request: Request, env: Env, path: string, who: string): Promise<unknown> {
   if (!(await env.CHANGES.limit({ key: who })).success) throw new Refusal(429, "busy");
   const key = readKey(request.headers.get("Authorization")?.replace(/^Bearer /, "") ?? "");
   if (!key) throw new Refusal(401, "key");

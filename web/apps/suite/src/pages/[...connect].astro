@@ -1,0 +1,16 @@
+---
+import type { GetStaticPaths } from "astro";
+import { AGENTS, LANGS, pathOf } from "../lib/site";
+import type { Lang } from "../lib/i18n";
+import Connect from "../views/Connect.astro";
+
+/** The page that asks for permission, only in a site with a server for them. One route per page: Astro joins the scripts of a route. */
+export const getStaticPaths = (() =>
+  AGENTS ? LANGS.map(({ id: lang }) => ({ params: { connect: pathOf("connect", lang).slice(1, -1) }, props: { lang } })) : []) satisfies GetStaticPaths;
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+---
+
+<Connect lang={lang} />

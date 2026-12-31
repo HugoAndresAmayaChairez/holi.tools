@@ -1,0 +1,24 @@
+---
+import Glyph from "../components/Glyph.astro";
+import Doc from "../layouts/Doc.astro";
+import { guidesIn } from "../lib/guides";
+import { say, type Lang } from "../lib/i18n";
+import { TASKS, toolOf } from "../lib/tasks";
+import "../styles/learn.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+---
+
+<Doc lang={lang} page="guides">
+  <div class="learn">
+    <h1>{t("Guías")}</h1>
+    <p class="lead">{t("Explicaciones cortas para resolver lo de todos los días, con la herramienta lista en cada una.")}</p>
+    <ul class="also one">
+      {guidesIn(lang).map((guide) => <li><a href={guide.path}><Glyph tool={toolOf(TASKS.find((task) => task.id === guide.task)!)} size={40} /><span><b>{guide.heading}</b><small>{guide.lead}</small></span></a></li>)}
+    </ul>
+  </div>
+</Doc>

@@ -99,6 +99,15 @@ De una lista sale un PDF listo para imprimir: un gafete o una etiqueta por rengl
 
 Falta: impresora real, celulares reales, Safari y Firefox. El código de barras es solo Code 128 (no EAN-13).
 
+## Páginas para buscadores, guías y siguiente paso
+
+- `src/lib/landings.ts` da página propia a las tareas que la gente busca por su nombre. Google no toma en cuenta lo que va después de `#`. La página recibe el archivo (`Give.astro`, `scripts/give.ts`) y abre la herramienta lista; la herramienta sigue en un solo lugar.
+- `hrefOf(task, lang)` da esa página o, si no hay, la herramienta. Úsala en las listas que se escriben al compilar; `linkOf` va directo a la herramienta y es lo que usan la búsqueda y todo lo que ya lleva un archivo (`data-to`), porque solo la herramienta puede recibirlo. No importes `landings.ts` en un script: son 40 KB de texto.
+- Las guías son Markdown en `src/guides/<idioma>/`. El mismo nombre de archivo en los dos idiomas es la misma guía; puede existir en uno solo. Los nombres de botones que citan deben coincidir con la pantalla: revisa las guías al cambiar uno.
+- Una guía responde una pregunta ("cómo…") y una página de tarea hace la tarea: no escribas las dos para la misma búsqueda. Solo guías de funciones estables y con datos comprobados.
+- El sitemap, `llms.txt` y los datos estructurados salen solos de estas listas. No se usan `FAQPage` ni `HowTo`: Google ya no los muestra.
+- Al descargar, `saveFile` avisa con el evento `holi-saved` y `scripts/next.ts` ofrece seguir en otra herramienta con ese archivo. `AFTER`, en `tasks.ts`, dice qué ofrecer. Si guardas un ZIP, pasa sus archivos como tercer dato.
+
 ## Video
 
 - `/video/` recorta, comprime y convierte video y audio con Mediabunny (WebCodecs): usa los codificadores del navegador. AAC y MP3 traen los suyos en WASM y solo se descargan si hacen falta.
@@ -133,6 +142,13 @@ Falta: impresora real, celulares reales, Safari y Firefox. El código de barras 
 - `/qr/paginas/` edita páginas de enlaces, menús y contactos; la vista previa usa el mismo HTML que publica el servidor (`packages/qr-live`).
 - El servidor, cómo correrlo y cómo publicarlo: `../qr-links/about.md`.
 - `PUBLIC_QR_ACCOUNT=preview` enseña cómo se verá entrar con Google (`src/scripts/qr/account.ts`). No conecta nada y es solo para versiones de prueba.
+
+## Agentes
+
+- Solo aparece si `PUBLIC_AGENTS` está puesta al compilar, junto con las dos de QR editables. El servidor es `../agents`.
+- `/agents/` explica cómo conectar un asistente. `/connect/` es la pantalla donde se da permiso: usa la clave de este navegador y el asistente nunca la ve. No va en el sitemap.
+- `/tools.json` sale de `tasks.ts` y lo lee el servidor de agentes, así que una tarea nueva les llega sola. `/.well-known/ai-catalog.json` anuncia el servidor.
+- `/qr/#url=https://…` y `/qr/#text=…` abren el creador con el contenido puesto.
 
 ## Holi Drop
 
