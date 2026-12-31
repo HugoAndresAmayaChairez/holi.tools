@@ -38,3 +38,7 @@ Asistente → este servidor → `qr-links`. Lo que el asistente lee llega a la e
 5. Registro oficial de MCP: `server.json` con `mcp-publisher`, que hay que ejecutar donde `registry.modelcontextprotocol.io` esté permitido, probando que el dominio es nuestro con un archivo en `holi.tools/.well-known/mcp-registry-auth` o un registro TXT.
 
 En el plan gratis, todos los Workers de la cuenta comparten 100,000 peticiones al día, también los códigos impresos de `q.holi.tools`. Si los asistentes traen mucho uso, hace falta Workers Paid.
+
+## Registry
+
+Published as `tools.holi/holi` in registry.modelcontextprotocol.io. To publish a change, raise `version` in `server.json`, make a new Ed25519 key, put its public half in `suite/public/.well-known/mcp-registry-auth`, publish the web, then run `mcp-publisher login http --domain=holi.tools` and `mcp-publisher publish`. The private key is not kept anywhere: a new one does the same.
