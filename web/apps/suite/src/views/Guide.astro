@@ -1,0 +1,52 @@
+---
+import Also from "../components/Also.astro";
+import Give from "../components/Give.astro";
+import Doc from "../layouts/Doc.astro";
+import { guidesIn, pathsOf, type Guide } from "../lib/guides";
+import { say } from "../lib/i18n";
+import { pathOf } from "../lib/site";
+import { TASKS } from "../lib/tasks";
+import "../styles/learn.css";
+
+interface Props {
+  guide: Guide;
+}
+const { guide } = Astro.props;
+const { lang, Content } = guide;
+const t = say(lang);
+const task = TASKS.find((item) => item.id === guide.task)!;
+const near = guidesIn(lang).filter((other) => other !== guide);
+/** The next ones in the list, so every guide links to others and none is left out. */
+const at = guidesIn(lang).indexOf(guide);
+const others = [0, 1, 2].map((step) => near[(at + step) % near.length]);
+const day = new Intl.DateTimeFormat(lang === "en" ? "en-US" : "es-MX", { dateStyle: "long", timeZone: "UTC" });
+const meta = {
+  paths: pathsOf(guide),
+  title: `${guide.title} | Holi`,
+  description: guide.description,
+  date: guide.date,
+  updated: guide.updated,
+  trail: [
+    { name: "Holi", path: pathOf("home", lang) },
+    { name: t("Guías"), path: pathOf("guides", lang) },
+    { name: guide.heading, path: guide.path },
+  ],
+};
+---
+
+<Doc lang={lang} page={meta}>
+  <article class="learn">
+    <nav class="trail" aria-label={t("Migas")}><a href={pathOf("home", lang)}>Holi</a><span aria-hidden="true">/</span><a href={pathOf("guides", lang)}>{t("Guías")}</a></nav>
+    <h1>{guide.heading}</h1>
+    <p class="lead">{guide.lead}</p>
+    <div class="prose"><Content /></div>
+    <h2>{t("Hazlo aquí")}</h2>
+    <p>{t(task.name)}</p>
+    <Give lang={lang} task={task} />
+    <h2>{t("También puedes")}</h2>
+    <Also lang={lang} tasks={guide.also} />
+    <h2>{t("Más guías")}</h2>
+    <ul>{others.map((other) => <li><a href={other.path}>{other.heading}</a></li>)}</ul>
+    <p class="when">{t("Actualizada el {0}", day.format(new Date(guide.updated ?? guide.date)))}</p>
+  </article>
+</Doc>

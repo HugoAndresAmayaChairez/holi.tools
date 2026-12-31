@@ -96,6 +96,15 @@ Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el no
 - HEIC: `src/lib/image/open.ts` usa el lector del navegador y, si no puede, libheif (1.5 MB, solo al abrir una).
 - `modulepreload.mjs` añade a cada página la lista de archivos que importa su script, para que se pidan a la vez. Lo que dibuja un script necesita su espacio reservado en CSS (reglas `:empty`), o la página salta al cargar.
 
+## Páginas para buscadores, guías y siguiente paso
+
+- `src/lib/landings.ts` da página propia a las tareas que la gente busca por su nombre. Google no toma en cuenta lo que va después de `#`. La página recibe el archivo (`Give.astro`, `scripts/give.ts`) y abre la herramienta lista; la herramienta sigue en un solo lugar.
+- `hrefOf(task, lang)` da esa página o, si no hay, la herramienta. Úsala en las listas que se escriben al compilar; `linkOf` va directo a la herramienta y es lo que usan la búsqueda y todo lo que ya lleva un archivo (`data-to`), porque solo la herramienta puede recibirlo. No importes `landings.ts` en un script: son 40 KB de texto.
+- Las guías son Markdown en `src/guides/<idioma>/`. El mismo nombre de archivo en los dos idiomas es la misma guía; puede existir en uno solo. Los nombres de botones que citan deben coincidir con la pantalla: revisa las guías al cambiar uno.
+- Una guía responde una pregunta ("cómo…") y una página de tarea hace la tarea: no escribas las dos para la misma búsqueda. Solo guías de funciones estables y con datos comprobados.
+- El sitemap, `llms.txt` y los datos estructurados salen solos de estas listas. No se usan `FAQPage` ni `HowTo`: Google ya no los muestra.
+- Al descargar, `saveFile` avisa con el evento `holi-saved` y `scripts/next.ts` ofrece seguir en otra herramienta con ese archivo. `AFTER`, en `tasks.ts`, dice qué ofrecer. Si guardas un ZIP, pasa sus archivos como tercer dato.
+
 ## Video
 
 - `/video/` recorta, comprime y convierte video y audio con Mediabunny (WebCodecs): usa los codificadores del navegador. AAC y MP3 traen los suyos en WASM y solo se descargan si hacen falta.

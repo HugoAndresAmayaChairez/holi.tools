@@ -591,3 +591,8 @@ label.tile:focus-within, label.quiet:focus-within { outline: 3px solid var(--ac)
 .menu .more a { padding: 9px 10px; border-radius: 10px; font-size: 14px; font-weight: 600; color: #4c485a; text-decoration: none; }
 .menu .more a:hover { background: #eeedf3; color: #17151f; }
 @media (max-width: 350px) { .sw-app .turn { display: none; } }
+
+/* What to do next with a file that was just downloaded. */
+.next { position: fixed; z-index: 30; left: 16px; bottom: 16px; width: min(330px, calc(100vw - 32px)); padding: 12px; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px #e2e0ea, 0 18px 50px #17151f38; animation: in 0.3s cubic-bezier(0.3, 1.4, 0.5, 1); }
+.next header { display: flex; align-items: center; justify-content: space-between; padding-left: 8px; font-size: 17px; }
+.next p { margin: 0 8px 6px; overflow: hidden; color: #5d596b; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
