@@ -583,6 +583,8 @@ label.tile:focus-within, label.quiet:focus-within { outline: 3px solid var(--ac)
   .switch { position: static; }
   .back { padding: 0 9px; }
   .back span { display: none; }
+  .tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  .sw-app { gap: 7px; }
   .menu { top: 62px; left: 12px; right: 12px; width: auto; max-width: none; }
 }
 .menu .more { display: flex; flex-wrap: wrap; gap: 2px 4px; margin-top: 6px; padding-top: 8px; border-top: 1px solid #e2e0ea; }

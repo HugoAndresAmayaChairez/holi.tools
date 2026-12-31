@@ -102,19 +102,19 @@ export const PAGES = {
   /* Families: pages that list tools. A tool has one address and can be listed in several (families.ts). */
   pdfAll: {
     en: { path: "/pdf/", title: "PDF tools: merge, compress, sign and more, free | Holi", description: "Merge, split, compress, sign, lock and convert PDFs in your browser. Drop a file and pick what to do. No sign-up, no watermark." },
-    es: { path: "/es/pdf/", title: "Herramientas para PDF gratis: unir, comprimir y firmar | Holi", description: "Une, divide, comprime, firma, protege y convierte PDF en tu navegador. Suelta un archivo y elige qué hacer. Sin registro ni marca de agua." },
+    es: { path: "/es/pdf/", title: "Herramientas PDF gratis: unir, comprimir y firmar | Holi", description: "Une, divide, comprime, firma, protege y convierte PDF en tu navegador. Suelta un archivo y elige qué hacer. Sin registro ni marca de agua." },
   },
   imageAll: {
     en: { path: "/image/", title: "Image tools: compress, crop, remove background | Holi", description: "Compress, crop and convert photos, remove the background, cover faces, add a watermark or make an ID photo. Free, with no sign-up." },
-    es: { path: "/es/imagen/", title: "Herramientas para fotos gratis: comprimir y quitar fondo | Holi", description: "Comprime, recorta y convierte fotos, quita el fondo, tapa caras, pon marca de agua o haz tu foto infantil. Gratis y sin registro." },
+    es: { path: "/es/imagen/", title: "Herramientas para fotos: comprimir y quitar fondo | Holi", description: "Comprime, recorta y convierte fotos, quita el fondo, tapa caras, pon marca de agua o haz tu foto infantil. Gratis y sin registro." },
   },
   videoAll: {
     en: { path: "/video/", title: "Video tools: compress, trim, GIF and subtitles | Holi", description: "Compress a video for WhatsApp, trim it, turn it into a GIF, save its sound, add subtitles or record your screen. Free, no watermark." },
-    es: { path: "/es/video/", title: "Herramientas de video gratis: comprimir, recortar, GIF | Holi", description: "Comprime un video para WhatsApp, recórtalo, conviértelo en GIF, saca su audio, ponle subtítulos o graba tu pantalla. Sin marca de agua." },
+    es: { path: "/es/video/", title: "Herramientas de video: comprimir, recortar y GIF | Holi", description: "Comprime un video para WhatsApp, recórtalo, conviértelo en GIF, saca su audio, ponle subtítulos o graba tu pantalla. Sin marca de agua." },
   },
   audioAll: {
     en: { path: "/audio/", title: "Audio tools: MP3, trim, transcribe, split vocals | Holi", description: "Convert audio to MP3, trim a song, split vocals from music, turn speech into text or record your voice. Free, in your browser." },
-    es: { path: "/es/audio/", title: "Herramientas de audio gratis: MP3, recortar, transcribir | Holi", description: "Convierte audios a MP3, recorta canciones, separa la voz de la música, pasa voz a texto o graba tu voz. Gratis y en tu navegador." },
+    es: { path: "/es/audio/", title: "Herramientas de audio: MP3, recortar, transcribir | Holi", description: "Convierte audios a MP3, recorta canciones, separa la voz de la música, pasa voz a texto o graba tu voz. Gratis y en tu navegador." },
   },
   documentsAll: {
     en: { path: "/documents/", title: "Document tools: scan, sign and prepare, free | Holi", description: "Scan paper with your phone, copy its text, sign, prepare ID photos and see what your documents reveal. Free, with no sign-up." },
