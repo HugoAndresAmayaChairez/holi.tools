@@ -120,6 +120,13 @@ Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el no
 - El servidor, cómo correrlo y cómo publicarlo: `../qr-links/about.md`.
 - `PUBLIC_QR_ACCOUNT=preview` enseña cómo se verá entrar con Google (`src/scripts/qr/account.ts`). No conecta nada y es solo para versiones de prueba.
 
+## Agentes
+
+- Solo aparece si `PUBLIC_AGENTS` está puesta al compilar, junto con las dos de QR editables. El servidor es `../agents`.
+- `/agents/` explica cómo conectar un asistente. `/connect/` es la pantalla donde se da permiso: usa la clave de este navegador y el asistente nunca la ve. No va en el sitemap.
+- `/tools.json` sale de `tasks.ts` y lo lee el servidor de agentes, así que una tarea nueva les llega sola. `/.well-known/ai-catalog.json` anuncia el servidor.
+- `/qr/#url=https://…` y `/qr/#text=…` abren el creador con el contenido puesto.
+
 ## Holi Drop
 
 Salas temporales para chatear y pasar archivos por conexiones directas (WebRTC), de hasta 8 equipos. Solo se entra con invitación: no hay directorio de salas.

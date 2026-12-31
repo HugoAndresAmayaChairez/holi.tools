@@ -1,0 +1,59 @@
+---
+import Doc from "../layouts/Doc.astro";
+import { say, type Lang } from "../lib/i18n";
+import { AGENTS } from "../lib/site";
+import "../styles/agents.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+const address = `${AGENTS}/mcp`;
+---
+
+<Doc lang={lang} page="agents">
+  <div class="agents">
+    <h1>{t("Pídele tus códigos QR a tu asistente")}</h1>
+    <p class="lead">{t("Conecta Holi con Claude, ChatGPT o cualquier asistente que acepte servidores MCP. Es gratis y no necesitas crear una cuenta.")}</p>
+    <div class="address">
+      <code>{address}</code>
+      <button type="button" class="act" data-copy={address}>{t("Copiar dirección")}</button>
+    </div>
+    <h2>{t("Qué le puedes pedir")}</h2>
+    <ul>
+      <li>{t("«Hazme un código QR para mi menú y ponle estos precios.»")}</li>
+      <li>{t("«Cambia el código del cartel para que lleve a la página nueva.»")}</li>
+      <li>{t("«¿Cuántas personas abrieron el código de la tienda esta semana?»")}</li>
+      <li>{t("«Necesito bajar el peso de este PDF.» Te da el enlace a la herramienta de Holi que lo hace en tu navegador.")}</li>
+    </ul>
+    <h2>{t("Cómo conectarlo")}</h2>
+    <h3>{t("Claude, en la web o en la app")}</h3>
+    <p>{t("Abre los conectores en los ajustes, elige agregar un conector personalizado, pega la dirección y toca Conectar.")}</p>
+    <h3>Claude Code</h3>
+    <p>{t("Escribe esto en la terminal y después usa /mcp para dar permiso:")}</p>
+    <pre tabindex="0"><code>claude mcp add --transport http holi {address}</code></pre>
+    <h3>ChatGPT</h3>
+    <p>{t("Activa el modo de desarrollador en los ajustes de Apps y crea una app con la dirección. Depende de tu plan.")}</p>
+    <h3>{t("Otros asistentes")}</h3>
+    <p>{t("Agrega un servidor MCP remoto (HTTP) con la misma dirección.")}</p>
+    <h2>{t("Tú decides")}</h2>
+    <p>{t("Al conectarlo, Holi te pregunta si le das permiso. Puede ver, crear, cambiar y pausar tus códigos editables y tus páginas, pero no eliminarlos. Para quitarle el permiso, desconéctalo o cambia tu clave en Mis códigos.")}</p>
+    <h2>{t("Sin dar permiso")}</h2>
+    <p>{t("Con esta otra dirección, el asistente solo hace códigos QR fijos y te recomienda herramientas:")}</p>
+    <pre tabindex="0"><code>{AGENTS}/open</code></pre>
+  </div>
+</Doc>
+<script>
+  import { t } from "../lib/i18n";
+  const button = document.querySelector<HTMLButtonElement>("[data-copy]")!;
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(button.dataset.copy!);
+      button.textContent = t("Dirección copiada");
+    } catch {
+      // Select it, so it can be copied by hand.
+      getSelection()?.selectAllChildren(button.previousElementSibling!);
+    }
+  });
+</script>
