@@ -23,6 +23,12 @@ const invite: Record<ListPage, [title: Text, text: Text]> = {
   listCompare: ["Compara dos listas", "Suelta aquí los dos archivos de Excel o CSV, o tócame para elegirlos. No salen de tu equipo."],
   listContacts: ["De Excel a los contactos de tu celular", "Suelta aquí tu lista con nombres y teléfonos, o tócame para elegirla. No sale de tu equipo."],
 };
+const names: Record<ListPage, Text> = {
+  listClean: "Limpiar una lista de Excel",
+  listMerge: "Unir varias listas de Excel en una",
+  listCompare: "Comparar o cruzar dos listas de Excel",
+  listContacts: "Pasar una lista de Excel a los contactos del celular",
+};
 const regions = new Intl.DisplayNames(lang === "en" ? "en" : factsOf(lang).locale, { type: "region" });
 const countries = Object.keys(COUNTRIES).map((id) => [id, id === "US" ? t("Estados Unidos y Canadá") : regions.of(id)!] as const);
 const toggle = (id: string, name: Text, on = true) => ({ id, name, on });
@@ -69,11 +75,12 @@ const ACCEPT = ".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.txt";
       </div>
     </aside>
     <main class="stage" aria-label={t("Tu lista")}>
+      <h1 class="sr">{t(names[page])}</h1>
       <div class="start" id="start">
         <div class="starts">
           <label class="drop">
             <Icon d="M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14" size={44} />
-            <b id="invite" role="heading" aria-level="1">{t(invite[page][0])}</b>
+            <b id="invite">{t(invite[page][0])}</b>
             <span>{t(invite[page][1])}</span>
             <input type="file" multiple accept={ACCEPT} data-add aria-label={t("Elegir archivos")} />
           </label>

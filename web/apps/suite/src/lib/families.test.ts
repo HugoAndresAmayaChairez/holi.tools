@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FAMILIES, familyOf, listOf, shelf, tasksIn } from "./families";
 import { say } from "./i18n";
@@ -28,6 +28,11 @@ describe("families", () => {
       const path = pageOf(page, id)?.path;
       if (path) expect(rules.filter((rule) => hides(rule, path)), path).toEqual([]);
     }
+  });
+  it("every page has a main heading", () => {
+    // Drop has it in its component, and Connect writes it once it knows who asks.
+    const without = readdirSync("src/views").filter((view) => !readFileSync(`src/views/${view}`, "utf8").includes("<h1"));
+    expect(without).toEqual(["Connect.astro", "Drop.astro"]);
   });
   it("send people back where they came from", () => {
     expect(familyOf("pdfCompress")?.id).toBe("pdf");
