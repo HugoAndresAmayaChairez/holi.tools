@@ -7,6 +7,8 @@
 #let light = oklab(accent).components().at(0)
 #let on = if light > 72% { ink } else { white }
 #let tone = if light > 72% { ink } else if light > 60% { accent.darken(22%) } else { accent }
+// Inside a sentence the amount in words starts in lower case.
+#let lower-first(words) = if words == "" { "" } else { lower(words.first()) + words.slice(words.first().len()) }
 #let words = data.words
 #let half = data.paper == "half-letter"
 #let bold-look = data.design == "bloque"
@@ -65,7 +67,7 @@
     {
       set text(size: 1.16em)
       set par(leading: 0.85em)
-      [#text(fill: soft, words.got) #go("to-name", strong(data.to.name)) #text(fill: soft, words.sum) #go("paid", strong(data.inwords))]
+      [#text(fill: soft, words.got) #go("to-name", strong(data.to.name)) #text(fill: soft, words.sum) #go("paid", strong(lower-first(data.inwords)))]
       if data.concept != "" [ #text(fill: soft, words.for) #go("concept", strong(data.concept))]
       [.]
     },

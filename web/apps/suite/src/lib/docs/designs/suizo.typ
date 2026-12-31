@@ -23,7 +23,7 @@
 #grid(columns: (side, 1fr), column-gutter: 0.75cm,
   photo(side, radius: 0pt),
   {
-    go("name", heading(level: 1, text(size: 3.3em, weight: 800, tracking: -0.045em, { set par(leading: 0.32em); data.name })))
+    go("name", heading(level: 1, text(size: name-size(3.3em), weight: 800, tracking: -0.045em, { set par(leading: 0.32em); data.name })))
     if data.role != "" { v(1.75em, weak: true); go("role", text(size: 1.3em, weight: 500, fill: tone, data.role)) }
     v(1.5em, weak: true)
     set text(fill: soft)

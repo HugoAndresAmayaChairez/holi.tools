@@ -64,6 +64,11 @@ const ALL: Task[] = [
   { id: "scan-pdf", tool: "scan", families: ["documents", "pdf", "convert"], name: "Escanear hojas con el celular", words: "digitalizar documento papel recibo factura foto pdf sombras scanner camscanner document paper receipt phone", page: "scan", files: ["image"], top: true },
   { id: "scan-text", tool: "scan", families: ["documents", "image", "convert"], name: "Sacar el texto de una foto", words: "ocr copiar letras leer imagen transcribir extract copy text image read", page: "scan", files: ["image"] },
 
+  { id: "resume-make", tool: "resume", families: ["documents"], name: "Hacer un currículum en PDF", words: "cv curriculo hoja de vida vitae plantilla trabajo empleo crear resume template job create builder", page: "resume", top: true },
+  { id: "sale-quote", tool: "sale", families: ["documents"], name: "Hacer una cotización", words: "cotizar presupuesto precio cliente negocio propuesta formato pdf iva quote quotation estimate budget make", page: "quote" },
+  { id: "sale-receipt", tool: "sale", families: ["documents"], name: "Hacer un recibo de pago", words: "renta arrendamiento anticipo dinero comprobante recibi formato pdf receipt payment rent deposit make", page: "receipt" },
+  { id: "sale-note", tool: "sale", families: ["documents"], name: "Hacer una nota de venta", words: "remision ticket cliente negocio formato pdf vender invoice sales note bill make", page: "salesNote" },
+
   { id: "chat-pdf", tool: "chat", families: ["documents", "pdf", "convert"], name: "Pasar un chat de WhatsApp a PDF", words: "conversacion mensajes exportar guardar imprimir respaldo zip fotos burbujas convertir conversation messages export save print backup convert", page: "chat", files: ["chat"] },
 
   { id: "record-screen", tool: "record", families: ["video"], name: "Grabar la pantalla", words: "captura video tutorial computadora screen recorder capture desktop", page: "record", start: "screen", top: true },
@@ -112,7 +117,7 @@ export function tasksFor(kinds: FileKind[]): Task[] {
 }
 
 /** Words that say nothing about what someone needs. */
-const EMPTY = new Set("a al con como de del el en la las lo los mi mis o para por que quiero necesito puedo se su sus tu tus un una unos unas y the an and for from how i in into my of on or to want need with".split(" "));
+const EMPTY = new Set("a al hacer hago make making con como de del el en la las lo los mi mis o para por que quiero necesito puedo se su sus tu tus un una unos unas y the an and for from how i in into my of on or to want need with".split(" "));
 const split = (text: string) => plain(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const wordsOf = (text: string) => split(text).filter((word) => !EMPTY.has(word));
 

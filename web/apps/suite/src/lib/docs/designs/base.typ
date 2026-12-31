@@ -21,6 +21,15 @@
 #let go(at, body) = if data.preview { link("#" + at, body) } else { body }
 // Spanish repeats the hyphen of a divided word, which would spoil an address.
 #let contact(item) = text(lang: "en", if data.preview { go(item.at, item.text) } else if item.url != "" { link(item.url, item.text) } else { item.text })
+// The same in a narrow column: an address only breaks after a slash, and shrinks before it is cut.
+#let contact-in(item) = layout(area => {
+  let bits = item.text.split("/")
+  let bits = bits.enumerate().map(((i, bit)) => if i + 1 < bits.len() { bit + "/" } else { bit })
+  let fits = if item.kind == "place" { 1 } else { calc.clamp(area.width / calc.max(1pt, ..bits.map(bit => measure(bit).width)), 0.6, 1) }
+  contact((..item, text: if item.kind == "place" { item.text } else { text(size: fits * 1em, bits.map(box).join()) }))
+})
+// A long name gets smaller letters instead of taking half the page.
+#let name-size(size) = size * calc.clamp(34 / calc.max(1, data.name.clusters().len()), 0.6, 1)
 #let web(item) = if data.preview or item.link.url == "" { item.link.text } else { link(item.link.url, item.link.text) }
 // Pieces that never break in the middle. A separator is only drawn between two on the same line.
 #let row(items, sep) = layout(area => {
@@ -35,6 +44,8 @@
 #let photo(size, radius: 50%) = if data.photo {
   go("photo", box(width: size, height: size, radius: radius, clip: true, image("photo.jpg", width: 100%, height: 100%, fit: "cover", alt: data.name)))
 }
+
+#let some(..parts) = parts.pos().filter(part => part != "" and part != none)
 
 #let sheet(font, margin, leading: 0.68em, background: none, fill: ink, body) = {
   set document(title: data.name, author: if data.name == "" { () } else { data.name })
@@ -79,4 +90,3 @@
 }
 // The first lines of an entry travel together to the next page.
 #let head(body) = block(sticky: true, breakable: false, width: 100%, below: 0.62em * gap + 0.05em, body)
-#let some(..parts) = parts.pos().filter(part => part != "" and part != none)

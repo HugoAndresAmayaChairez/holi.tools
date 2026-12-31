@@ -18,7 +18,7 @@
   set text(fill: on)
   grid(columns: (1fr, auto), column-gutter: 1.5em, align: horizon,
     {
-      go("name", heading(level: 1, text(font: "Bricolage Grotesque", size: 3.7em, weight: 800, tracking: -0.045em, { set par(leading: 0.2em); data.name })))
+      go("name", heading(level: 1, text(font: "Bricolage Grotesque", size: name-size(3.7em), weight: 800, tracking: -0.045em, { set par(leading: 0.2em); data.name })))
       if data.role != "" { v(1.75em, weak: true); go("role", text(size: 1.35em, weight: 600, data.role)) }
     },
     photo(3cm))

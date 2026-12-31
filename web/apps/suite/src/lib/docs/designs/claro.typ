@@ -17,7 +17,7 @@
 #show: sheet.with("Onest", (x: 2cm, top: 1.75cm, bottom: 1.6cm))
 #grid(columns: (1fr, auto), column-gutter: 1.5em, align: horizon,
   {
-    go("name", heading(level: 1, text(size: 2.7em, weight: 750, tracking: -0.035em, data.name)))
+    go("name", heading(level: 1, text(size: name-size(2.7em), weight: 750, tracking: -0.035em, data.name)))
     if data.role != "" { v(1.5em, weak: true); go("role", text(size: 1.25em, fill: tone, weight: 550, data.role)) }
     v(1.25em, weak: true)
     set text(fill: soft, size: 0.96em)

@@ -13,7 +13,7 @@
 #set text(size: 1.13em)
 #align(center, {
   if data.photo { photo(2.6cm); v(0.9em, weak: true) }
-  go("name", heading(level: 1, text(size: 2.5em, weight: 500, tracking: 0.01em, data.name)))
+  go("name", heading(level: 1, text(size: name-size(2.5em), weight: 500, tracking: 0.01em, data.name)))
   if data.role != "" { v(1.35em, weak: true); go("role", text(size: 1.15em, style: "italic", fill: tone, data.role)) }
   v(1.15em, weak: true)
   row(data.contacts.map(contact), h(0.5em) + text(fill: tone, "•") + h(0.5em))

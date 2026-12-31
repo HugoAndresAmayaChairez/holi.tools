@@ -14,7 +14,7 @@
 #show: sheet.with("Instrument Sans", (x: 2.1cm, top: 1.9cm, bottom: 1.7cm))
 #grid(columns: (1fr, auto), column-gutter: 1.5em, align: bottom,
   {
-    go("name", heading(level: 1, title(4.1em, weight: 300, { set par(leading: 0.22em); text(tracking: -0.035em, data.name) })))
+    go("name", heading(level: 1, title(name-size(4.1em), weight: 300, { set par(leading: 0.22em); text(tracking: -0.035em, data.name) })))
     if data.role != "" { v(1.9em, weak: true); go("role", title(1.5em, text(fill: tone, data.role))) }
   },
   photo(3.1cm, radius: (top: 1.55cm, bottom: 0pt)))

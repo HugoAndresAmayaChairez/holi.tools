@@ -76,6 +76,30 @@ export const TOOLS: Tool[] = [
       '<path d="M5 8.5V5h3.5M15.5 5H19v3.5M19 15.5V19h-3.5M8.5 19H5v-3.5M7.5 12h9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
   },
   {
+    id: "resume",
+    name: "Resume",
+    es: "Currículum",
+    summary: "Crea tu currículum con diseño y descárgalo en PDF.",
+    page: "resume",
+    family: "documents",
+    color: "#ffd23f",
+    ink: "#17151f",
+    glyph:
+      '<path d="M6 4.500h12v15H6z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><circle cx="10" cy="9.300" r="1.900" fill="currentColor"/><path d="M13.500 9h2M9 13.200h6.500M9 16.200h4.500" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/>',
+  },
+  {
+    id: "sale",
+    name: "Quotes",
+    es: "Cotizaciones",
+    summary: "Haz cotizaciones, recibos y notas de venta en PDF.",
+    page: "quote",
+    family: "documents",
+    color: "#17514a",
+    ink: "#ffffff",
+    glyph:
+      '<path d="M6 4.500h12v15l-2-1.500-2 1.500-2-1.500-2 1.500-2-1.500-2 1.500z" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linejoin="round"/><path d="M9.500 9h5M9.500 12.500h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  },
+  {
     id: "chat",
     name: "Chat",
     summary: "Pasa un chat de WhatsApp a PDF, con fotos y emojis.",

@@ -1,0 +1,12 @@
+---
+import { say, type Lang } from "../lib/i18n";
+/** On small screens, one part at a time. */
+const { lang } = Astro.props as { lang: Lang };
+const t = say(lang);
+---
+
+<nav class="views" id="views" aria-label={t("Partes")}>
+  <button type="button" value="write" aria-pressed="true">{t("Contenido")}</button>
+  <button type="button" value="page" aria-pressed="false">{t("Ver")}</button>
+  <button type="button" value="look" aria-pressed="false">{t("Diseño")}</button>
+</nav>
