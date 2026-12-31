@@ -1,4 +1,5 @@
 import { familyOf } from "../lib/families";
+import { SAVED } from "../lib/files";
 import { LANG, t } from "../lib/i18n";
 import { pathOf, type PageId } from "../lib/site";
 import { search } from "../lib/tasks";
@@ -47,3 +48,6 @@ document.addEventListener("keydown", (event) => {
   open(false);
   button.focus();
 });
+
+// What can be done next with a file that was just downloaded.
+addEventListener(SAVED, (event) => void import("./next").then(({ offer }) => offer((event as CustomEvent<File[]>).detail), console.error));
