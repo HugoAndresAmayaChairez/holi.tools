@@ -167,10 +167,17 @@ export function cook(resume: Resume, preview: boolean) {
 }
 export type Cooked = ReturnType<typeof cook>;
 
+/** What the fonts of public/fonts/docs can draw. Keep it in step with them. */
+const DRAWN = [[0, 0x24f], [0x2bb, 0x2dd], [0x300, 0x328], [0x1e00, 0x1eff], [0x2000, 0x209f], [0x20a0, 0x20bf], [0x2113], [0x2116], [0x2122], [0x2190, 0x2193], [0x2212], [0x2215], [0x2022], [0x25cf]];
+/** The letters that would come out empty in the PDF. */
+export const missing = (text: string): string[] => [...new Set(text)].filter((letter) => {
+  const code = letter.codePointAt(0)!;
+  return !DRAWN.some(([from, to = from]) => code >= from && code <= to);
+});
 /** Letters that the fonts of the designs do not have. */
 export function strangeLetters(data: Cooked): string[] {
   const all = JSON.stringify([data.name, data.role, data.contacts, data.sections]);
-  return [...new Set(all.match(/[^\u0000-\u024f\u02bb-\u02dd\u0300-\u0328\u1e00-\u1eff\u2000-\u209f\u20a0-\u20bf\u2113\u2116\u2122\u2190-\u2193\u2212\u2215\u2022\u25cf]/gu) ?? [])];
+  return missing(all);
 }
 
 /** Fonts of each design, as named in `public/fonts/docs/`. */

@@ -50,5 +50,5 @@ export async function saveAll(files: { name: string; blob: Blob }[], zip: string
   const inside: Record<string, Uint8Array> = {};
   for (const { name, blob } of files) inside[name] = new Uint8Array(await blob.arrayBuffer());
   // Photos, videos and documents are already compressed.
-  await saveFile(zip, new Blob([zipSync(inside, { level: 0 }) as BlobPart], { type: "application/zip" }));
+  await saveFile(zip, new Blob([zipSync(inside, { level: 0 }) as BlobPart], { type: "application/zip" }), files);
 }

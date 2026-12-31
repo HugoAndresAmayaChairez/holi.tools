@@ -1,0 +1,24 @@
+{
+  "name": "holi-agents",
+  "type": "module",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Lets AI assistants use Holi: an MCP server for editable QR codes, pages and the list of tools.",
+  "scripts": {
+    "dev": "wrangler dev -c wrangler.jsonc -c ../qr-links/wrangler.jsonc --port 8790",
+    "check": "wrangler types && tsc --noEmit && wrangler deploy --dry-run",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@holi/qr-live": "workspace:*",
+    "@modelcontextprotocol/server": "2.6.0",
+    "uqr": "0.1.3",
+    "zod": "^4.2.0"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.6.0",
+    "typescript": "^5.9.3",
+    "vitest": "catalog:",
+    "wrangler": "^4.128.0"
+  }
+}

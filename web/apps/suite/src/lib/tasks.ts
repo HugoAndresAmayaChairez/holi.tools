@@ -64,7 +64,7 @@ const ALL: Task[] = [
   { id: "scan-pdf", tool: "scan", families: ["documents", "pdf", "convert"], name: "Escanear hojas con el celular", words: "digitalizar documento papel recibo factura foto pdf sombras scanner camscanner document paper receipt phone", page: "scan", files: ["image"], top: true },
   { id: "scan-text", tool: "scan", families: ["documents", "image", "convert"], name: "Sacar el texto de una foto", words: "ocr copiar letras leer imagen transcribir extract copy text image read", page: "scan", files: ["image"] },
 
-  { id: "resume-make", tool: "resume", families: ["documents"], name: "Hacer un currículum en PDF", words: "cv curriculo hoja de vida vitae plantilla trabajo empleo crear resume template job create builder", page: "resume", top: true },
+  { id: "resume-make", tool: "resume", families: ["documents"], name: "Hacer un currículum en PDF", words: "cv curriculo hoja de vida vitae plantilla trabajo empleo crear resume template job create builder", page: "resume" },
   { id: "sale-quote", tool: "sale", families: ["documents"], name: "Hacer una cotización", words: "cotizar presupuesto precio cliente negocio propuesta formato pdf iva quote quotation estimate budget make", page: "quote" },
   { id: "sale-receipt", tool: "sale", families: ["documents"], name: "Hacer un recibo de pago", words: "renta arrendamiento anticipo dinero comprobante recibi formato pdf receipt payment rent deposit make", page: "receipt" },
   { id: "sale-note", tool: "sale", families: ["documents"], name: "Hacer una nota de venta", words: "remision ticket cliente negocio formato pdf vender invoice sales note bill make", page: "salesNote" },
@@ -114,6 +114,21 @@ export function tasksFor(kinds: FileKind[]): Task[] {
   // The most common ones first; the ones that take anything, last.
   const rank = (task: Task) => (task.files === ANY ? 2 : task.top ? 0 : 1);
   return fits.sort((a, b) => rank(a) - rank(b));
+}
+
+/** What usually comes after downloading each kind of file, in order. */
+const AFTER: Partial<Record<FileKind, string[]>> = {
+  image: ["pdf-photos", "image-back", "image-light", "image-cover"],
+  pdf: ["pdf-sign", "pdf-compress", "pdf-merge", "pdf-lock"],
+  video: ["video-whatsapp", "voice-video", "video-gif", "video-cut"],
+  audio: ["voice-text", "audio-cut", "audio-stems"],
+};
+/** Next steps in other tools for files that just left `tool`. Codes are finished when they are downloaded. */
+export function tasksAfter(kinds: FileKind[], tool: string): Task[] {
+  if (tool === "qr" || !kinds.length || kinds.some((kind) => kind !== kinds[0])) return [];
+  const ids = AFTER[kinds[0]];
+  if (!ids) return [];
+  return [...ids, "drop-files"].map((id) => TASKS.find((task) => task.id === id)!).filter((task) => task.tool !== tool).slice(0, 4);
 }
 
 /** Words that say nothing about what someone needs. */

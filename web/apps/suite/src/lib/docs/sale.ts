@@ -1,4 +1,4 @@
-import { isEmail, newId, webOf, whole, type DocLang } from "./resume";
+import { isEmail, newId, webOf, whole, type DocLang, missing } from "./resume";
 /** Quotes, receipts and sales notes: what the person writes, the sums and what the design reads. */
 export type SaleKind = "quote" | "receipt" | "note";
 export type SalePaper = "us-letter" | "half-letter" | "a4";
@@ -244,7 +244,7 @@ export function reviewSale(sale: Sale): { hint: SaleHint; at: string; about?: st
       else if (!item.price.trim() || !item.amount.trim()) found.push({ hint: "price", at, about: item.text.split("\n")[0].trim() });
     }
   }
-  const strange = [...new Set(JSON.stringify([sale.from, sale.to, sale.items, sale.concept, sale.notes, sale.bank, sale.method]).match(/[^\u0000-\u024f\u02bb-\u02dd\u0300-\u0328\u1e00-\u1eff\u2000-\u209f\u20a0-\u20bf\u2113\u2116\u2122\u2190-\u2193\u2212\u2215\u2022\u25cf]/gu) ?? [])];
+  const strange = missing(JSON.stringify([sale.from, sale.to, sale.items, sale.concept, sale.notes, sale.bank, sale.method]));
   if (strange.length) found.push({ hint: "letters", at: "", about: strange.slice(0, 6).join(" ") });
   return found;
 }

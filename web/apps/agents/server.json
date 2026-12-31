@@ -1,0 +1,10 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "tools.holi/holi",
+  "title": "Holi",
+  "description": "Free QR codes that can change after printing, small web pages, and links to everyday file tools.",
+  "version": "0.1.0",
+  "websiteUrl": "https://holi.tools/agents/",
+  "repository": { "url": "https://github.com/HugoAndresAmayaChairez/holi.tools", "source": "github", "subfolder": "web/apps/agents" },
+  "remotes": [{ "type": "streamable-http", "url": "https://mcp.holi.tools/mcp" }]
+}

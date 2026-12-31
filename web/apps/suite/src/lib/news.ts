@@ -1,4 +1,5 @@
 import type { Lang } from "./i18n";
+import { AGENTS } from "./site";
 
 /** One entry per public release; the first one matches package.json. */
 export const NEWS: { version: string; date: string; items: Record<Lang, string[]> }[] = [
@@ -6,8 +7,22 @@ export const NEWS: { version: string; date: string; items: Record<Lang, string[]
     version: "1.2.0",
     date: "2026-12-31",
     items: {
-      en: ["Resume, quotes, receipts and sales notes: write, pick a design and download a PDF with no watermark. Your documents stay in this browser.", "Tools are now in lists: open PDF, Image or Compress and see everything you can do there. A button takes you back to the list.", "Metadata: choose or drop a whole folder, with everything inside it, and download it clean with the same folders.", "Transcribe: open several files at once, add more while one is being written and switch models without losing your text. More video and audio formats open."],
-      es: ["Currículum, cotizaciones, recibos y notas de venta: escribe, elige un diseño y descarga tu PDF sin marca de agua. Tus documentos se quedan en este navegador.", "Las herramientas ahora están en listas: abre PDF, Imagen o Comprimir y mira todo lo que puedes hacer ahí. Un botón te regresa a la lista.", "Metadatos: elige o suelta una carpeta entera, con todo lo que tiene dentro, y descárgala limpia con las mismas carpetas.", "Transcribir: abre varios archivos a la vez, agrega más mientras otro se escribe y cambia de modelo sin perder el texto. También abre más formatos de audio y video."],
+      en: [
+        "Resume, quotes, receipts and sales notes: write, pick a design and download a PDF with no watermark. Your documents stay in this browser.",
+        "Guides for everyday problems and direct pages for the most searched tasks. After a download, you can continue with that file in another tool.",
+        "Tools are now in lists: open PDF, Image or Compress and see everything you can do there. A button takes you back to the list.",
+        "Metadata: choose or drop a whole folder, with everything inside it, and download it clean with the same folders.",
+        "Transcribe: open several files at once, add more while one is being written and switch models without losing your text. More video and audio formats open.",
+        ...(AGENTS ? ["QR: connect Holi to Claude, ChatGPT or another assistant, and ask it to create or change your editable codes and pages."] : []),
+      ],
+      es: [
+        "Currículum, cotizaciones, recibos y notas de venta: escribe, elige un diseño y descarga tu PDF sin marca de agua. Tus documentos se quedan en este navegador.",
+        "Guías para resolver lo de todos los días y páginas directas para las tareas más buscadas. Al descargar, puedes seguir con ese archivo en otra herramienta.",
+        "Las herramientas ahora están en listas: abre PDF, Imagen o Comprimir y mira todo lo que puedes hacer ahí. Un botón te regresa a la lista.",
+        "Metadatos: elige o suelta una carpeta entera, con todo lo que tiene dentro, y descárgala limpia con las mismas carpetas.",
+        "Transcribir: abre varios archivos a la vez, agrega más mientras otro se escribe y cambia de modelo sin perder el texto. También abre más formatos de audio y video.",
+        ...(AGENTS ? ["QR: conecta Holi con Claude, ChatGPT u otro asistente y pídele crear o cambiar tus códigos editables y tus páginas."] : []),
+      ],
     },
   },
   {

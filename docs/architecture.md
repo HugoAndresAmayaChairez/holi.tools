@@ -116,6 +116,14 @@ The obsolete top-level `conductor/`, `papers/` and `vectors/` were retired;
 published Papers content remains inside Labs. `wasm-core` stays until Test's
 vault/webgpu imports are migrated.
 
+## Assistants
+
+`web/apps/agents` is the hosted MCP server (`mcp.holi.tools`): editable QR
+codes, hosted pages and links to the browser tools. It keeps no data. It reaches
+`web/apps/qr-links` through a service binding and reads the task list that the
+suite publishes at `/tools.json`. File work stays in the browser or in Holi
+Local; the hosted server never receives files. See `web/apps/agents/about.md`.
+
 ## Deployment
 
 Public Pages projects are `holi`, `typst-holi`, `qr-holi`, `metadata-holi`, `image-holi`,
