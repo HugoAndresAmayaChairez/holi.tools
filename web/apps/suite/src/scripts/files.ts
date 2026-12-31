@@ -1,12 +1,16 @@
+import { count, t } from "../lib/i18n";
+import { chosen, dropped } from "./folders";
 import { receive } from "./start";
+import { toast } from "./ui";
 
-/** Take files from the inputs marked with data-add, from a drop, the clipboard and the home page. */
-export function takeFiles(add: (files: File[]) => void): void {
+/** Take files from the inputs marked with data-add, from a drop, the clipboard and the home page. With `folders`, a dropped folder gives the files inside it. */
+export function takeFiles(add: (files: File[]) => void, { folders = false } = {}): void {
   document.querySelectorAll<HTMLInputElement>("[data-add]").forEach((input) =>
     input.addEventListener("change", () => {
-      const files = [...(input.files ?? [])];
+      const files = chosen(input);
       input.value = "";
       if (files.length) add(files);
+      else if (input.webkitdirectory) toast(t("Esa carpeta no tiene archivos."));
     }),
   );
   receive(add);
@@ -25,6 +29,14 @@ export function takeFiles(add: (files: File[]) => void): void {
   addEventListener("drop", (event) => {
     event.preventDefault();
     app?.classList.remove("over");
+    if (folders) {
+      void dropped(event.dataTransfer).then(({ files, missed }) => {
+        if (files.length) add(files);
+        if (missed) toast(count(missed, "No pudimos abrir {0} archivo de la carpeta.", "No pudimos abrir {0} archivos de la carpeta."));
+        else if (!files.length) toast(t("Esa carpeta no tiene archivos."));
+      });
+      return;
+    }
     const files = [...(event.dataTransfer?.files ?? [])];
     if (files.length) add(files);
   });
