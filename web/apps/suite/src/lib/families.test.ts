@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FAMILIES, familyOf, listOf, shelf, tasksIn } from "./families";
 import { say } from "./i18n";
@@ -18,6 +19,15 @@ describe("families", () => {
     const names = shelf(id, say(id)).map((item) => item.name);
     expect(new Set(names).size).toBe(names.length);
     for (const tool of TOOLS) expect(FAMILIES.some((family) => family.id === tool.family) || names.includes(nameOf(tool, id)), tool.id).toBe(true);
+  });
+  it("no old address hides a page", () => {
+    // Cloudflare follows a redirect even where there is a page.
+    const rules = readFileSync("public/_redirects", "utf8").split("\n").filter(Boolean).map((rule) => rule.split(" ")[0]);
+    const hides = (rule: string, path: string) => (rule.endsWith("*") ? path.startsWith(rule.slice(0, -1)) : path === rule);
+    for (const { id } of LANGS) for (const page of PAGE_IDS) {
+      const path = pageOf(page, id)?.path;
+      if (path) expect(rules.filter((rule) => hides(rule, path)), path).toEqual([]);
+    }
   });
   it("send people back where they came from", () => {
     expect(familyOf("pdfCompress")?.id).toBe("pdf");
