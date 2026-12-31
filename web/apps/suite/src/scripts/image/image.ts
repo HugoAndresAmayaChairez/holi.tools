@@ -260,6 +260,9 @@ async function thumbnailOf(file: Blob): Promise<string> {
   photo.close();
   return new Promise((resolve) => canvas.toBlob((blob) => resolve(blob ? URL.createObjectURL(blob) : ""), "image/png"));
 }
+/** Someone who came to remove a background gets it done, instead of a switch to find. */
+let cutFirst = false;
+const freshCut = (id: string): Edit => ({ ...editOf(id), cut: { subject: "auto", color: "", strokes: [] } });
 async function add(files: Iterable<File>) {
   const all = [...files];
   const good = all.filter((file) => file.type.startsWith("image/") || /\.(heic|heif)$/i.test(file.name));
@@ -268,7 +271,9 @@ async function add(files: Iterable<File>) {
   const made = good.map((file): Photo => ({ id: crypto.randomUUID(), file, thumb: "" }));
   for (const photo of made) photos.set(photo.id, photo);
   picked = made[0].id;
-  put({ order: [...state.order, ...made.map((photo) => photo.id)] });
+  const edits = cutFirst ? { ...state.edits, ...Object.fromEntries(made.map(({ id }) => [id, freshCut(id)])) } : state.edits;
+  cutFirst = false;
+  put({ order: [...state.order, ...made.map((photo) => photo.id)], edits });
   // One at a time: decoding many large photos at once can exhaust a phone.
   for (const photo of made) {
     try {
@@ -1004,6 +1009,9 @@ startWith((what) => {
   // It opens with the first photo, and right away if there is one.
   const wanted = (["crop", "cover", "back", "mark"] as const).find((item) => item === what);
   if (wanted && mode !== wanted) setMode(wanted);
+  if (wanted !== "back") return;
+  if (!picked) cutFirst = true;
+  else if (!editOf(picked).cut) setEdit(picked, freshCut(picked));
 });
 
 async function save(all: Photo[]) {

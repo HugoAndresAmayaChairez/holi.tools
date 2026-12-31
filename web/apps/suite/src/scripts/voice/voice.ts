@@ -749,7 +749,11 @@ function frame(): void {
   paintCaption(cue, now);
 }
 function paintCaption(cue: Cue | undefined, now: number): void {
-  if (!source?.video) return;
+  if (!source?.video) {
+    // Nothing of the file before may stay on this one.
+    canvas.width = canvas.height = 0;
+    return;
+  }
   const scale = Math.min(2, devicePixelRatio);
   const width = Math.round(canvas.clientWidth * scale);
   const height = Math.round(canvas.clientHeight * scale);

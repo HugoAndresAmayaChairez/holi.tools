@@ -1,15 +1,23 @@
 import { zlibSync } from "fflate";
+import { segments } from "../qr/path";
 import type { Pen } from "./paint";
-import { BOLD, ITALIC, type Face } from "./type";
+import { ITALIC, faceOf, trimFace, type Face, type Faces } from "./type";
 
 /** Pixels ready for the PDF: a JPEG as it is, or raw colour with its transparency. */
 export type Pixels =
   | { jpeg: Uint8Array; width: number; height: number; gray?: boolean }
   | { rgba: Uint8ClampedArray; width: number; height: number };
+/** What a page of the PDF can draw besides what the preview of a chat needs. */
+export interface PagePen extends Pen {
+  /** SVG path data, placed in points and drawn at `scale` times its own units. */
+  path(d: string, x: number, y: number, scale: number, color: string, evenodd?: boolean): void;
+}
 /** Draws what our font cannot. `color` says if it keeps its own colours. */
 export type Stamp = (words: string, size: number, style: number, width: number) => { pixels: ImageData; color: boolean; rise: number };
 
 const n = (value: number) => String(Math.round(value * 100) / 100);
+/** Paths are small numbers that a scale makes large, so they keep more decimals. */
+const fine = (value: number) => String(Math.round(value * 1e4) / 1e4);
 const hex = (value: number) => value.toString(16).padStart(4, "0");
 const utf16 = (text: string) => [...Array(text.length).keys()].map((at) => hex(text.charCodeAt(at))).join("");
 const string = (text: string) => `<feff${utf16(text)}>`;
@@ -33,13 +41,16 @@ export class Pdf {
   private drawings = new Map<string, { rise: number; ratio: number }>();
   private alphas = new Map<number, number>();
 
-  constructor(private faces: [Face, Face], private stamp: Stamp) {
+  constructor(private faces: Faces, private stamp: Stamp) {
     this.raw("%PDF-1.7\n%\u00e2\u00e3\u00cf\u00d3\n");
     this.tree = this.id();
-    this.fonts = faces.map(() => ({ id: this.id(), used: new Map() }));
+    this.fonts = this.used.map(() => ({ id: this.id(), used: new Map() }));
     this.ghost = { id: this.id(), codes: new Map() };
   }
 
+  private get used(): Face[] {
+    return this.faces.filter((face): face is Face => !!face);
+  }
   private raw(data: string | Uint8Array): void {
     const bytes = typeof data === "string" ? encoder.encode(data) : data;
     this.parts.push(bytes);
@@ -105,7 +116,7 @@ export class Pdf {
     this.outline.push({ title, page: this.pages.length });
   }
 
-  page(width: number, height: number, draw: (pen: Pen) => void): void {
+  page(width: number, height: number, draw: (pen: PagePen) => void): void {
     const out: string[] = [];
     const used = new Set<number>();
     const see = new Set<number>();
@@ -131,16 +142,20 @@ export class Pdf {
       });
       out.push(`BT 3 Tr /F3 ${n(size)} Tf ${n((wide / (letters.length * size)) * 100)} Tz 1 0 0 1 ${n(x)} ${n(height - y)} Tm <${codes.join("")}> Tj ET`);
     };
-    const pen: Pen = {
+    const pen: PagePen = {
       box: (x, y, wide, tall, radius, color, edge) => {
         const path = rounded(x, height - y - tall, wide, tall, Math.min(radius, wide / 2, tall / 2));
         if (edge) out.push(`${paint(edge)} RG 0.6 w`);
         wrap(color, `${path} ${edge ? "B" : "f"}`);
       },
       shape: (points, color) => wrap(color, `${points.map(([x, y], at) => `${n(x)} ${n(height - y)} ${at ? "l" : "m"}`).join(" ")} h f`),
+      path: (d, x, y, scale, color, evenodd) => {
+        const body = segments(d).map(([kind, ...points]) => (kind === "Z" ? "h" : `${points.map(fine).join(" ")} ${{ M: "m", L: "l", C: "c" }[kind]}`)).join("\n");
+        out.push(`q ${fine(scale)} 0 0 ${fine(-scale)} ${fine(x)} ${fine(height - y)} cm ${fill(color)} ${body} ${evenodd ? "f*" : "f"} Q`);
+      },
       text: (x, y, words, size, style, color) => {
-        const at = style & BOLD ? 1 : 0;
-        const face = this.faces[at];
+        const at = faceOf(this.faces, style);
+        const face = this.faces[at]!;
         let codes = "";
         for (const letter of words) {
           const code = letter.codePointAt(0)!;
@@ -148,7 +163,7 @@ export class Pdf {
           if (!this.fonts[at].used.has(glyph)) this.fonts[at].used.set(glyph, code);
           codes += hex(glyph);
         }
-        out.push(`BT 0 Tr 100 Tz ${paint(color)} rg /F${at + 1} ${n(size)} Tf 1 0 ${style & ITALIC ? "0.2" : "0"} 1 ${n(x)} ${n(height - y)} Tm <${codes}> Tj ET`);
+        out.push(`BT 0 Tr 100 Tz ${paint(color)} rg /F${at === 2 ? 4 : at + 1} ${n(size)} Tf 1 0 ${style & ITALIC ? "0.2" : "0"} 1 ${n(x)} ${n(height - y)} Tm <${codes}> Tj ET`);
       },
       drawn: (x, y, wide, words, size, style, color) => {
         const key = `t ${words} ${n(size)} ${style} ${color}`;
@@ -197,7 +212,7 @@ export class Pdf {
     this.pages.push(
       this.object(
         this.id(),
-        `<</Type/Page/Parent ${this.tree} 0 R/MediaBox[0 0 ${n(width)} ${n(height)}]/Contents ${content} 0 R/Resources<</Font<</F1 ${this.fonts[0].id} 0 R/F2 ${this.fonts[1].id} 0 R/F3 ${this.ghost.id} 0 R>>/XObject<<${pictures}>>/ExtGState<<${states}>>>>${links.length ? `/Annots[${links.join("")}]` : ""}>>`,
+        `<</Type/Page/Parent ${this.tree} 0 R/MediaBox[0 0 ${n(width)} ${n(height)}]/Contents ${content} 0 R/Resources<</Font<</F1 ${this.fonts[0].id} 0 R/F2 ${this.fonts[1].id} 0 R/F3 ${this.ghost.id} 0 R${this.fonts[2] ? `/F4 ${this.fonts[2].id} 0 R` : ""}>>/XObject<<${pictures}>>/ExtGState<<${states}>>>>${links.length ? `/Annots[${links.join("")}]` : ""}>>`,
       ),
     );
   }
@@ -216,10 +231,13 @@ export class Pdf {
   }
 
   finish(title: string, lang: string): Blob {
-    const files = this.faces.map((face) => this.packed(this.id(), `/Length1 ${face.bytes.length}`, face.bytes));
-    this.faces.forEach((face, at) => {
+    const files = this.used.map((face, at) => {
+      const bytes = trimFace(face, this.fonts[at].used.keys());
+      return this.packed(this.id(), `/Length1 ${bytes.length}`, bytes);
+    });
+    this.used.forEach((face, at) => {
       const { id, used } = this.fonts[at];
-      this.font(id, `HOLIAA+Onest-${at ? "Bold" : "Regular"}`, face, files[at], `/DW 0/W[0[${face.widths.map(n).join(" ")}]]`, "/Identity", [...used].map(([glyph, code]) => [hex(glyph), utf16(String.fromCodePoint(code))]));
+      this.font(id, `HOLIAA+${["Onest-Regular", "Onest-Bold", "Unbounded-ExtraBold"][at]}`, face, files[at], `/DW 0/W[0[${face.widths.map(n).join(" ")}]]`, "/Identity", [...used].map(([glyph, code]) => [hex(glyph), utf16(String.fromCodePoint(code))]));
     });
     const blank = this.packed(this.id(), "", new Uint8Array((this.ghost.codes.size + 2) * 2));
     this.font(this.ghost.id, "HOLIAB+Onest-Regular", this.faces[0], files[0], "/DW 1000", `${blank} 0 R`, [...this.ghost.codes].map(([text, code]) => [hex(code), utf16(text)]));

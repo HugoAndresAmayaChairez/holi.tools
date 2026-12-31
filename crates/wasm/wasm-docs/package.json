@@ -1,0 +1,24 @@
+{
+  "name": "@holi/wasm-docs",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Holi.tools document engine (WASM)",
+  "license": "AGPL-3.0",
+  "main": "pkg/holi_wasm_docs.js",
+  "types": "pkg/holi_wasm_docs.d.ts",
+  "exports": {
+    ".": {
+      "types": "./pkg/holi_wasm_docs.d.ts",
+      "default": "./pkg/holi_wasm_docs.js"
+    },
+    "./engine.wasm": "./pkg/holi_wasm_docs_bg.wasm"
+  },
+  "files": [
+    "pkg"
+  ],
+  "scripts": {
+    "build": "wasm-pack build --target web --release",
+    "build:dev": "wasm-pack build --target web --dev"
+  }
+}

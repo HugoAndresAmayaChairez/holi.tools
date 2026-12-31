@@ -1,0 +1,74 @@
+---
+import { say, type Lang, type Text } from "../lib/i18n";
+import { SALE_DESIGNS, type SaleKind } from "../lib/docs/sale";
+import type { PageId } from "../lib/site";
+import Base from "../layouts/Base.astro";
+import Colors from "../components/Colors.astro";
+import DeskParts from "../components/DeskParts.astro";
+import Mine from "../components/Mine.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import Views from "../components/Views.astro";
+import "../styles/work.css";
+import "../styles/docs.css";
+
+const { lang, kind } = Astro.props as { lang: Lang; kind: SaleKind };
+const t = say(lang);
+const own: Record<SaleKind, { page: PageId; title: Text; mine: Text; create: Text }> = {
+  quote: { page: "quote", title: "Crear una cotización", mine: "Mis cotizaciones", create: "Nueva cotización" },
+  receipt: { page: "receipt", title: "Crear un recibo", mine: "Mis recibos", create: "Nuevo recibo" },
+  note: { page: "salesNote", title: "Crear una nota de venta", mine: "Mis notas de venta", create: "Nueva nota de venta" },
+};
+const { page, title, mine, create } = own[kind];
+const names: Record<(typeof SALE_DESIGNS)[number], Text> = { claro: "Claro", clasico: "Clásico", bloque: "Bloque" };
+const thumbs = import.meta.glob<{ default: ImageMetadata }>("../lib/docs/thumbs/*.webp", { eager: true });
+const thumb = (name: string) => thumbs[`../lib/docs/thumbs/${kind}-${name}.webp`].default.src;
+---
+
+<Base lang={lang} page={page}>
+  <div class="app docs sale" id="app" data-show="write" data-kind={kind}>
+    <ToolBar lang={lang} tool="sale" page={page} history />
+    <Views lang={lang} />
+    <aside class="panel left" aria-label={t("Tus datos")}>
+      <h1 class="sr">{t(title)}</h1>
+      <Mine lang={lang} title={mine} create={create} />
+      <div class="form" id="form"></div>
+    </aside>
+    <DeskParts lang={lang} hello="Este es un ejemplo. Escribe tus datos y aparecen aquí." />
+    <aside class="panel right" aria-label={t("Diseño")}>
+      <div class="sec">
+        <h2>{t("Diseño")}</h2>
+        <div class="designs three" id="designs" role="group" aria-label={t("Diseño")}>
+          {SALE_DESIGNS.map((id) => <button type="button" class="design" value={id} aria-pressed="false"><img src={thumb(id)} alt="" width="198" height="150" loading="lazy" decoding="async" /><span>{t(names[id])}</span></button>)}
+        </div>
+        <Colors lang={lang} />
+      </div>
+      <div class="sec">
+        <h2>{t("Página")}</h2>
+        <Seg id="paper" label={t("Tamaño de hoja")} value="us-letter" options={[["us-letter", t("Carta")], ["half-letter", t("Media carta")], ["a4", "A4"]]} />
+        <label class="h" for="size">{t("Letra")}<span class="v" id="size-v"></span></label>
+        <input type="range" id="size" min="8.5" max="12" step="0.5" value="10" />
+        <span class="h">{t("Idioma del documento")}</span>
+        <Seg id="lang" label={t("Idioma del documento")} value={lang} options={[["es", "Español"], ["en", "English"]]} />
+        <div class="toggle-row"><span id="sign-name">{t("Espacio para firmar")}</span><button type="button" class="toggle" id="sign" role="switch" aria-checked="false" aria-labelledby="sign-name"></button></div>
+      </div>
+      <div class="sec" id="review-box" hidden>
+        <h2>{t("Antes de enviarlo")}</h2>
+        <div id="review"></div>
+      </div>
+      {kind === "quote" && (
+        <div class="sec" id="turn" hidden>
+          <h2>{t("¿La aceptaron?")}</h2>
+          <div class="two"><button type="button" class="quiet" value="note">{t("Hacer nota")}</button><button type="button" class="quiet" value="receipt">{t("Hacer recibo")}</button></div>
+        </div>
+      )}
+      <div class="sec foot">
+        <button type="button" class="go press" id="export" disabled><b></b><span>{t("Descargar PDF")}</span></button>
+        <p class="note">{t("Sin marca de agua. No es una factura fiscal (CFDI).")}</p>
+      </div>
+    </aside>
+  </div>
+</Base>
+<script>
+  import "../scripts/docs/sale";
+</script>

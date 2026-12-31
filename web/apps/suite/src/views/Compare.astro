@@ -1,0 +1,106 @@
+---
+import { say, type Lang } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import "../styles/work.css";
+import "../styles/files.css";
+import "../styles/compare.css";
+
+interface Props {
+  lang: Lang;
+}
+const { lang } = Astro.props;
+const t = say(lang);
+const sides = [["a", "Versión anterior"], ["b", "Versión nueva"]] as const;
+const KINDS = ".docx,.odt,.pdf,.txt,.md,image/*";
+---
+
+<Base lang={lang} page="compare">
+  <div class="app files compare" id="app" data-view="two">
+    <ToolBar lang={lang} tool="compare" page="compare" />
+    <aside class="panel left" aria-label={t("Lista de cambios")} id="left" hidden>
+      <div class="sec about">
+        <h1 id="total" tabindex="-1"></h1>
+        <p class="note" id="counts"></p>
+        <p class="note" id="numbers" hidden></p>
+        <Seg id="filter" label={t("Mostrar cambios")} value="all" options={[["all", t("Todos {0}", "")], ["figures", t("Cifras y fechas {0}", "")]]} />
+      </div>
+      <div class="list" id="changes"></div>
+      <p class="note none" id="no-figures" hidden>{t("Ningún cambio toca una cifra ni una fecha.")}</p>
+    </aside>
+    <main class="stage" id="stage">
+      <div class="start" id="start">
+        <div class="intro">
+          <h2>{t("¿Qué cambió?")}</h2>
+          <p>{t("Abre las dos versiones y marcamos cada diferencia. No salen de tu equipo.")}</p>
+        </div>
+        <div class="slots">
+          {sides.map(([side, name]) => (
+            <section class="slot" data-side={side} aria-labelledby={`name-${side}`}>
+              <label class="drop">
+                <Icon d={side === "a" ? "M7 3.500h7l4 4v13H7zM10 12h5M10 16h5" : "M7 3.500h7l4 4v13H7zM12.500 11.500v6M9.500 14.500h6"} size={40} />
+                <b id={`name-${side}`}>{t(name)}</b>
+                <span data-file>{t("Word, PDF, texto o una foto")}</span>
+                <input type="file" accept={KINDS} data-pick={side} aria-label={`${t(name)}. ${t("Elegir archivo")}`} />
+              </label>
+              <button type="button" class="link" data-paste={side}>{t("Pegar texto")}</button>
+            </section>
+          ))}
+        </div>
+        <p class="note" id="next" role="status"></p>
+      </div>
+      <div class="result" id="result" hidden>
+        <div class="heads">
+          {sides.map(([side, name], at) => (
+            <div class="head" data-side={side}>
+              <span><small>{t(name)}</small><b data-name={side}></b></span>
+              <button type="button" class="icon menu-of" data-change={side} aria-label={`${t("Cambiar archivo")}: ${t(name)}`} title={t("Cambiar archivo")}><Icon d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" /></button>
+              {at === 0 && <button type="button" class="icon trade" id="swap" aria-label={t("Intercambiar versiones")} title={t("Intercambiar versiones")}><Icon d="M4 9h15M15.500 5.500 19 9l-3.500 3.500M20 16H5M8.500 12.500 5 16l3.500 3.500" /></button>}
+            </div>
+          ))}
+        </div>
+        <div class="paper" id="paper" tabindex="0" aria-label={t("Comparación de versiones")}></div>
+        <div class="walk" id="walk" hidden>
+          <button type="button" class="icon" id="prev" aria-label={t("Cambio anterior (P)")} title={t("Cambio anterior (P)")}><Icon d="M6 15l6-6 6 6" /></button>
+          <output id="place"></output>
+          <button type="button" class="icon" id="forward" aria-label={t("Cambio siguiente (N)")} title={t("Cambio siguiente (N)")}><Icon d="M6 9l6 6 6-6" /></button>
+        </div>
+      </div>
+    </main>
+    <aside class="panel right" aria-label={t("Guardar")} id="right" hidden>
+      <div class="sec">
+        <h2>{t("Ver")}</h2>
+        <div class="wide"><Seg id="view" label={t("Ver")} value="two" options={[["two", t("Lado a lado")], ["one", t("En un solo texto")]]} /></div>
+        <div class="toggle-row">{t("Solo lo que cambió")}<button type="button" class="toggle" id="only" role="switch" aria-checked="false" aria-label={t("Solo lo que cambió")}></button></div>
+      </div>
+      <div class="sec">
+        <h2>{t("Ignorar")}</h2>
+        <div class="toggle-row">{t("Mayúsculas")}<button type="button" class="toggle" id="no-case" role="switch" aria-checked="false" aria-label={t("Mayúsculas")}></button></div>
+        <div class="toggle-row">{t("Puntuación y comillas")}<button type="button" class="toggle" id="no-marks" role="switch" aria-checked="false" aria-label={t("Puntuación y comillas")}></button></div>
+      </div>
+      <div class="sec notices" id="notices"></div>
+      <div class="sec foot">
+        <button type="button" class="go press" id="pdf"><b></b><span>{t("Descargar PDF")}</span></button>
+        <button type="button" class="quiet" id="word"><span>{t("Word con control de cambios")}</span></button>
+        <p class="note" id="word-note"></p>
+      </div>
+    </aside>
+  </div>
+  <dialog class="ask" id="ask" aria-labelledby="ask-title">
+    <form method="dialog" id="ask-form">
+      <h2 id="ask-title"></h2>
+      <p class="note" id="ask-note"></p>
+      <label class="field"><span class="sr" id="ask-label"></span><textarea id="ask-text" rows="12" spellcheck="false"></textarea><input id="ask-key" type="password" autocomplete="off" /></label>
+      <div class="two">
+        <button type="button" class="quiet" id="ask-cancel">{t("Cancelar")}</button>
+        <button type="submit" class="go"><span id="ask-go"></span></button>
+      </div>
+    </form>
+  </dialog>
+</Base>
+
+<script>
+  import "../scripts/compare/compare";
+</script>

@@ -180,3 +180,29 @@ export async function wordsOf(file: Viewable, pages: number, progress: (share: n
   }
   return all;
 }
+
+/** How many pages it has, and what someone wrote in its form, which is not part of the text. */
+export async function formOf(file: Viewable): Promise<{ pages: number; fields: Word[][] }> {
+  const pages = await withPage(file, 0, async () => (await open.get(file.id)!.doc).numPages);
+  const fields: Word[][] = [];
+  for (let index = 0; index < pages; index++) {
+    fields.push(await withPage(file, index, async (page) => {
+      const view = page.getViewport({ scale: 1 });
+      const words: Word[] = [];
+      for (const { subtype, fieldType, fieldValue, checkBox, radioButton, hidden, rect } of await page.getAnnotations()) {
+        if (subtype !== "Widget" || hidden || !fieldValue) continue;
+        const text = checkBox || radioButton ? (fieldValue === "Off" ? "" : "✓") : fieldType === "Sig" ? "" : [fieldValue].flat().join(", ");
+        if (typeof text !== "string" || !text.trim()) continue;
+        const [x0, y0] = view.convertToViewportPoint(rect[0], rect[1]);
+        const [x1, y1] = view.convertToViewportPoint(rect[2], rect[3]);
+        const [top, bottom] = [Math.min(y0, y1), Math.max(y0, y1)];
+        text.split(/\r\n?|\n/).forEach((line, at) => {
+          const size = Math.min(10, bottom - top);
+          words.push({ text: line.trim(), x0: Math.min(x0, x1), x1: Math.max(x0, x1), y: Math.min(bottom, top + (bottom - top) * 0.75 + at * size * 1.2), size });
+        });
+      }
+      return words.filter((word) => word.text);
+    }));
+  }
+  return { pages, fields };
+}

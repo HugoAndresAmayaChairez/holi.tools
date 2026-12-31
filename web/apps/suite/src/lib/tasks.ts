@@ -1,10 +1,11 @@
 import type { Lang, Text } from "./i18n";
 import type { FamilyId } from "./families";
+import { isArchive } from "./zip/plan";
 import { LIVE, pathOf, type PageId } from "./site";
 import { plain, TOOLS, type Tool } from "./tools";
 
 /** What a file is, to offer only what can be done with it. */
-export type FileKind = "image" | "video" | "audio" | "pdf" | "chat" | "other";
+export type FileKind = "image" | "video" | "audio" | "pdf" | "chat" | "sheet" | "text" | "archive" | "invoice" | "other";
 
 /**
  * One thing a person comes to do. Tools stay few and tasks can be many: a new
@@ -27,7 +28,7 @@ export interface Task {
   top?: true;
 }
 
-const ANY: FileKind[] = ["image", "video", "audio", "pdf", "chat", "other"];
+const ANY: FileKind[] = ["image", "video", "audio", "pdf", "chat", "sheet", "text", "archive", "invoice", "other"];
 
 const ALL: Task[] = [
   { id: "pdf-merge", tool: "pdf", families: ["pdf", "documents"], name: "Unir varios PDF en uno", words: "juntar combinar pegar documentos merge join combine", page: "pdf", files: ["pdf"], top: true },
@@ -61,8 +62,16 @@ const ALL: Task[] = [
   { id: "audio-cut", tool: "video", families: ["audio"], name: "Recortar un audio o una canción", words: "cortar musica tono ringtone nota voz mp3 trim cut music song", page: "video", start: "cut", files: ["audio"] },
   { id: "audio-mp3", tool: "video", families: ["audio", "convert"], name: "Convertir un audio a MP3", words: "musica nota voz whatsapp opus ogg m4a wav flac pasar formato convert music voice note", page: "video", start: "sound", files: ["audio"] },
 
+  { id: "cfdi-excel", tool: "invoices", families: ["excel", "documents", "convert"], name: "Pasar facturas XML a Excel con totales", words: "cfdi sat factura contabilidad contador iva isr declaracion emitidas recibidas complemento pago nomina retenciones reporte ingresos gastos deducciones mexican invoice spreadsheet accounting tax", page: "invoices", files: ["invoice"] },
+  { id: "cfdi-pdf", tool: "invoices", families: ["excel", "documents", "convert"], name: "Pasar facturas XML a PDF", words: "cfdi sat factura representacion impresa imprimir masivo lote zip convertir recibo nomina abrir visor leer mexican invoice convert print view", page: "invoices", files: ["invoice"] },
+
   { id: "scan-pdf", tool: "scan", families: ["documents", "pdf", "convert"], name: "Escanear hojas con el celular", words: "digitalizar documento papel recibo factura foto pdf sombras scanner camscanner document paper receipt phone", page: "scan", files: ["image"], top: true },
   { id: "scan-text", tool: "scan", families: ["documents", "image", "convert"], name: "Sacar el texto de una foto", words: "ocr copiar letras leer imagen transcribir extract copy text image read", page: "scan", files: ["image"] },
+
+  { id: "resume-make", tool: "resume", families: ["documents"], name: "Hacer un currículum en PDF", words: "cv curriculo hoja de vida vitae plantilla trabajo empleo crear resume template job create builder", page: "resume" },
+  { id: "sale-quote", tool: "sale", families: ["documents"], name: "Hacer una cotización", words: "cotizar presupuesto precio cliente negocio propuesta formato pdf iva quote quotation estimate budget make", page: "quote" },
+  { id: "sale-receipt", tool: "sale", families: ["documents"], name: "Hacer un recibo de pago", words: "renta arrendamiento anticipo dinero comprobante recibi formato pdf receipt payment rent deposit make", page: "receipt" },
+  { id: "sale-note", tool: "sale", families: ["documents"], name: "Hacer una nota de venta", words: "remision ticket cliente negocio formato pdf vender invoice sales note bill make", page: "salesNote" },
 
   { id: "chat-pdf", tool: "chat", families: ["documents", "pdf", "convert"], name: "Pasar un chat de WhatsApp a PDF", words: "conversacion mensajes exportar guardar imprimir respaldo zip fotos burbujas convertir conversation messages export save print backup convert", page: "chat", files: ["chat"] },
 
@@ -70,6 +79,12 @@ const ALL: Task[] = [
   { id: "record-both", tool: "record", families: ["video"], name: "Grabar la pantalla con tu cámara", words: "video clase presentacion tutorial loom webcam screen camera lesson presentation", page: "record", start: "both" },
   { id: "record-voice", tool: "record", families: ["audio"], name: "Grabar tu voz", words: "audio microfono nota podcast grabadora sonido voice recorder mic sound note", page: "record", start: "voice" },
   { id: "record-camera", tool: "record", families: ["video"], name: "Grabarte con la cámara", words: "video webcam selfie camera record yourself", page: "record", start: "camera" },
+
+  { id: "list-clean", tool: "lists", families: ["excel"], name: "Limpiar una lista de Excel", words: "arreglar corregir ordenar nombres mayusculas telefonos correos fechas espacios csv base datos formato clean fix names phones spreadsheet data", page: "listClean", files: ["sheet"] },
+  { id: "list-dupes", tool: "lists", families: ["excel"], name: "Quitar repetidos de una lista de Excel", words: "duplicados eliminar borrar dobles clientes contactos depurar csv duplicates remove dedupe repeated", page: "listClean", files: ["sheet"] },
+  { id: "list-merge", tool: "lists", families: ["excel"], name: "Unir varias listas de Excel en una", words: "juntar combinar consolidar archivos hojas libros csv merge join combine files sheets", page: "listMerge", files: ["sheet"] },
+  { id: "list-compare", tool: "lists", families: ["excel"], name: "Comparar o cruzar dos listas de Excel", words: "buscarv buscarx vlookup xlookup diferencias faltan coinciden csv compare match differences missing", page: "listCompare", files: ["sheet"] },
+  { id: "list-contacts", tool: "lists", families: ["excel", "convert"], name: "Pasar una lista de Excel a los contactos del celular", words: "vcf vcard importar agregar agenda telefonos android iphone google whatsapp csv import phone contacts", page: "listContacts", files: ["sheet"] },
 
   { id: "qr-link", tool: "qr", families: [], name: "Crear un código QR para un enlace", words: "generador pagina web sitio link url logo menu generator make website", page: "qr", start: "url", top: true },
   { id: "qr-wifi", tool: "qr", families: [], name: "Código QR de tu wifi", words: "red internet contrasena compartir network password share guests", page: "qr", start: "wifi" },
@@ -79,6 +94,14 @@ const ALL: Task[] = [
   { id: "qr-bulk", tool: "qr", families: ["excel"], name: "Muchos códigos QR y hojas de etiquetas", words: "lote masivo csv excel inventario imprimir bulk many labels print inventory", page: "bulk" },
   { id: "qr-read", tool: "qr", families: [], name: "Leer un código QR desde una imagen", words: "escanear abrir captura decodificar scan decode screenshot", page: "read", files: ["image"] },
 
+  { id: "badges-list", tool: "labels", families: ["documents", "excel"], name: "Hacer gafetes desde una lista", words: "gafete evento congreso acreditacion identificacion nombre personalizados lote csv imprimir qr name badge badges event conference tag print bulk", page: "badges", files: ["sheet"] },
+  { id: "badges-card", tool: "labels", families: ["documents", "excel", "image"], name: "Hacer credenciales con foto", words: "credencial escolar alumno empleado escuela identificacion carnet lote imprimir school employee student id card photo print", page: "badges", start: "card" },
+  { id: "labels-price", tool: "labels", families: ["documents", "excel"], name: "Hacer etiquetas de precio con código de barras", words: "etiqueta producto productos tienda inventario barras code128 sku imprimir price tag product store barcode label labels", page: "labels", start: "price", files: ["sheet"] },
+  { id: "labels-address", tool: "labels", families: ["documents", "excel"], name: "Hacer etiquetas de dirección para envíos", words: "etiqueta correo sobre paquete destinatario domicilio avery 5160 imprimir address mailing shipping label labels envelope", page: "labels", start: "address", files: ["sheet"] },
+  { id: "labels-qr", tool: "labels", families: ["documents", "excel"], name: "Hacer etiquetas con un QR distinto en cada una", words: "etiqueta codigo inventario activo fijo equipo lote imprimir asset inventory label labels", page: "labels", start: "qr", files: ["sheet"] },
+  { id: "labels-roll", tool: "labels", families: ["documents"], name: "Etiquetas para impresora térmica", words: "etiqueta rollo zebra dymo termica 50x25 4x6 thermal printer roll label labels", page: "labels", start: "roll", files: ["sheet"] },
+  { id: "labels-place", tool: "labels", families: ["documents"], name: "Tarjetas con nombre para las mesas", words: "boda invitados lugar personificador mesa evento fiesta wedding place cards guests table seating", page: "labels", start: "place", files: ["sheet"] },
+
   { id: "voice-text", tool: "voice", families: ["audio", "convert"], name: "Pasar un audio a texto", words: "transcribir transcripcion nota voz whatsapp entrevista clase junta reunion grabacion escribir dictado transcribe transcript speech interview meeting lecture voice note", page: "voice", start: "text", files: ["audio", "video"], top: true },
   { id: "voice-video", tool: "voice", families: ["video"], name: "Poner subtítulos a un video", words: "subtitular subtitulado pegar quemar letras captions subtitle reels tiktok capcut automaticos add burn", page: "voice", start: "video", files: ["video"] },
   { id: "voice-srt", tool: "voice", families: ["video", "audio"], name: "Crear un archivo SRT o VTT de subtítulos", words: "youtube subtitular captions subtitles file generar", page: "voice", start: "srt", files: ["video", "audio"] },
@@ -86,9 +109,17 @@ const ALL: Task[] = [
   { id: "speak-text", tool: "speak", families: ["audio", "documents"], name: "Leer un texto en voz alta", words: "texto a voz convertir audio mp3 escuchar narrar narrador locutor voces tts lector pronunciar text to speech read aloud listen narrator voice over natural reader", page: "speak" },
   { id: "speak-pdf", tool: "speak", families: ["audio", "pdf", "documents", "convert"], name: "Pasar un PDF a audio", words: "leer escuchar oir pdf mp3 audiolibro libro apuntes estudiar word docx voz alta texto listen read aloud audiobook book notes study speech convert", page: "speak", start: "file", files: ["pdf"] },
 
+  { id: "zip-open", tool: "zip", families: ["compress"], name: "Abrir un archivo RAR, ZIP o 7z", words: "descomprimir extraer sacar unzip unrar winrar 7zip iso tar gz cab abrir comprimido extract open decompress uncompress archive", page: "unzip", files: ["archive"] },
+  { id: "zip-convert", tool: "zip", families: ["compress", "convert"], name: "Convertir RAR o 7z a ZIP", words: "pasar cambiar formato comprimido convert change format archive", page: "unzip", files: ["archive"] },
+  { id: "zip-make", tool: "zip", families: ["compress"], name: "Comprimir archivos o carpetas en un ZIP", words: "juntar crear carpeta 7z rar comprimir comprimido documentos varios zip compress folder files create make archive", page: "zip", files: ANY },
+  { id: "zip-lock", tool: "zip", families: ["compress", "protect"], name: "Poner contraseña a archivos o a una carpeta", words: "proteger clave cifrar bloquear zip 7z password protect lock encrypt folder files aes", page: "zip", start: "lock", files: ANY },
+  { id: "zip-split", tool: "zip", families: ["compress"], name: "Dividir un archivo grande en partes", words: "partir pedazos volumenes enviar correo limite pesado zip split parts volumes large big send mail", page: "zip", start: "split", files: ANY },
+
   { id: "drop-files", tool: "drop", families: [], name: "Pasar archivos del celular a la computadora", words: "enviar mandar transferir compartir telefono compu laptop airdrop fotos videos wetransfer send share transfer phone computer files", page: "drop", files: ANY, top: true },
   { id: "drop-screen", tool: "drop", families: [], name: "Mostrar tu pantalla a alguien", words: "compartir ver remoto share screen show", page: "drop" },
   { id: "drop-chat", tool: "drop", families: [], name: "Abrir una sala para chatear", words: "mensajes temporal privado texto grupo chat room private messages notes notas", page: "drop" },
+
+  { id: "compare-files", tool: "compare", families: ["documents", "pdf"], name: "Comparar dos versiones de un documento", words: "diferencias cambios contrato word docx pdf texto version cotejar revisar que cambio control compare differences changes contract versions diff redline", page: "compare", files: ["pdf", "text"] },
 
   { id: "meta-see", tool: "metadata", families: ["protect", "documents"], name: "Ver qué datos esconde un archivo", words: "metadatos exif informacion autor fecha camara carpeta folder hidden data info author date metadata", page: "metadata", files: ANY },
   { id: "meta-place", tool: "metadata", families: ["protect", "image"], name: "Quitar la ubicación de una foto", words: "gps lugar metadatos exif borrar limpiar privacidad carpeta folder location remove clean privacy", page: "metadata", files: ["image", "video"] },
@@ -100,10 +131,15 @@ export const toolOf = (task: Task): Tool => TOOLS.find((tool) => tool.id === tas
 
 export function fileKind({ name, type }: { name: string; type: string }): FileKind {
   if (/whatsapp.*\.(zip|txt)$|^_chat\.txt$/i.test(name)) return "chat";
+  if (/\.(xlsx|xlsm|xls|ods|csv|tsv)$/i.test(name) || type === "text/csv") return "sheet";
+  // The SAT names its downloads with an identifier.
+  if (/\.xml$|^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}(_\d+)?\.zip$/i.test(name)) return "invoice";
   if (type === "application/pdf" || /\.pdf$/i.test(name)) return "pdf";
   if (type.startsWith("image/") || /\.(heic|heif|avif)$/i.test(name)) return "image";
   if (type.startsWith("audio/") || /\.(mp3|m4a|opus|ogg|flac|wav)$/i.test(name)) return "audio";
   if (type.startsWith("video/") || /\.(mkv|mov|mp4|webm)$/i.test(name)) return "video";
+  if (isArchive(name)) return "archive";
+  if (/\.(docx|odt|txt|md)$/i.test(name)) return "text";
   return "other";
 }
 /** What can be done with all of these files at once. */
@@ -121,16 +157,16 @@ const AFTER: Partial<Record<FileKind, string[]>> = {
   video: ["video-whatsapp", "voice-video", "video-gif", "video-cut"],
   audio: ["voice-text", "audio-cut", "audio-stems"],
 };
-/** Next steps in other tools for files that just left `tool`. Codes are finished when they are downloaded. */
+/** Next steps in other tools for files that just left `tool`. Codes are finished when they are downloaded, and ZIP offers its own steps without closing the archive. */
 export function tasksAfter(kinds: FileKind[], tool: string): Task[] {
-  if (tool === "qr" || !kinds.length || kinds.some((kind) => kind !== kinds[0])) return [];
+  if (tool === "qr" || tool === "zip" || !kinds.length || kinds.some((kind) => kind !== kinds[0])) return [];
   const ids = AFTER[kinds[0]];
   if (!ids) return [];
   return [...ids, "drop-files"].map((id) => TASKS.find((task) => task.id === id)!).filter((task) => task.tool !== tool).slice(0, 4);
 }
 
 /** Words that say nothing about what someone needs. */
-const EMPTY = new Set("a al con como de del el en la las lo los mi mis o para por que quiero necesito puedo se su sus tu tus un una unos unas y the an and for from how i in into my of on or to want need with".split(" "));
+const EMPTY = new Set("a al hacer hago make making con como de del el en la las lo los mi mis o para por que quiero necesito puedo se su sus tu tus un una unos unas y the an and for from how i in into my of on or to want need with".split(" "));
 const split = (text: string) => plain(text).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 const wordsOf = (text: string) => split(text).filter((word) => !EMPTY.has(word));
 

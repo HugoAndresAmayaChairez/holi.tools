@@ -1,5 +1,6 @@
 /** Names of the tasks people search for. */
 export const tasks = {
+  "Comparar dos versiones de un documento": "Compare two versions of a document",
   "Unir varios PDF en uno": "Merge several PDFs into one",
   "Comprimir un PDF": "Compress a PDF",
   "Firmar un PDF": "Sign a PDF",
@@ -70,4 +71,9 @@ export const tasks = {
   "Pasar un PDF a audio": "Turn a PDF into audio",
   "Poner subtítulos a un video": "Add subtitles to a video",
   "Crear un archivo SRT o VTT de subtítulos": "Create an SRT or VTT subtitle file",
+  "Limpiar una lista de Excel": "Clean up an Excel list",
+  "Quitar repetidos de una lista de Excel": "Remove duplicates from an Excel list",
+  "Unir varias listas de Excel en una": "Merge several Excel lists into one",
+  "Comparar o cruzar dos listas de Excel": "Compare or match two Excel lists",
+  "Pasar una lista de Excel a los contactos del celular": "Turn an Excel list into phone contacts",
 } as const;

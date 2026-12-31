@@ -1,23 +1,35 @@
 import { agents } from "./agents";
 import { chat } from "./chat";
+import { docs } from "./docs";
+import { compare } from "./compare";
 import { enLive } from "./en-live";
+import { labels } from "./labels";
+import { invoices } from "./invoices";
 import { learn } from "./learn";
+import { lists } from "./lists";
 import { scan } from "./scan";
 import { tasks } from "./tasks";
 import { families } from "./families";
 import { speak } from "./speak";
 import { voice } from "./voice";
+import { zip } from "./zip";
 
 /** Every text people read. The Spanish text is its own key. `{0}` marks a value. */
 export const en = {
   ...agents,
   ...chat,
+  ...labels,
+  ...lists,
+  ...docs,
+  ...compare,
+  ...invoices,
   ...scan,
   ...learn,
   ...tasks,
   ...families,
   ...speak,
   ...voice,
+  ...zip,
   ...enLive,
   "Volver al inicio de Holi": "Back to the Holi home page",
   "Todavía no hay una herramienta para eso.": "There is no tool for that yet.",

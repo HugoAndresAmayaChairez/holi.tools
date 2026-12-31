@@ -37,7 +37,7 @@ function open(on: boolean) {
   filter();
   find.focus();
 }
-button.addEventListener("click", () => open(menu.hidden));
+button.addEventListener("click", () => open(!!menu.hidden));
 find.addEventListener("input", filter);
 walk(find, found);
 document.addEventListener("pointerdown", (event) => {

@@ -1,6 +1,6 @@
 # holi-suite
 
-La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, Scan, Grabar, Drop, Chat y Metadata.
+La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, Scan, Comparar, Grabar, Drop, Chat y Metadata.
 
 - Todo corre en el navegador. Los códigos guardados viven en IndexedDB (`holi-qr`) y se respaldan en un JSON.
 - `src/lib/qr/scene.ts` describe el dibujo una sola vez. La vista previa, los cinco formatos y la revisión salen de ahí.
@@ -47,6 +47,29 @@ La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, S
 - Las letras de firma se cargan con `FontFace`, no con CSS: Astro borra el CSS de un `import()` y luego da 404.
 - `cargo run -p holi-pdf --example arrange -- salida.pdf entradas…` une archivos sin navegador, útil para comparar.
 
+## Listas
+
+- `/excel/clean-list/`, `merge-lists`, `compare-lists` y `to-contacts` son la misma pantalla (`src/views/Lists.astro`) con otra invitación y otro punto de partida. Flujo: archivo → memoria → descarga. Solo los ajustes quedan en `localStorage` (`holi.lists`).
+- Las celdas viven en `src/lib/lists/lists.worker.ts`; la pantalla pide los renglones que se ven (`src/scripts/lists/table.ts`). Medido aquí con 100,000 renglones y 5 columnas: abre en 3.3 s y cambiar la regla de repetidos tarda 0.4 s.
+- `read.ts` abre XLSX, XLS (1997 a 2003), ODS, CSV, tablas HTML y XML llamadas .xls. Decide por el contenido, no por el nombre. Otras herramientas pueden usar `openTable(archivo)` y `findHeader(renglones)`. No abre XLSB, Excel 95 ni archivos con contraseña.
+- Un número con formato conserva su formato (`Styled` en `cell.ts`), así no se pierden fechas, moneda ni los ceros de un código postal.
+- `plan.ts` va de lo leído a lo que se guarda: juntar, arreglar, cambios a mano, repetidos y orden. Todo lo que decide la persona está en `Recipe`, pequeño y sin celdas; por eso se puede deshacer. `kind.ts` reconoce columnas y `fix.ts` las arregla.
+- Nada dudoso se cambia: se marca para revisar. Los nombres parecidos siempre se preguntan. Se muestran hasta 300 pares, y en listas enormes puede quedar alguno sin comparar.
+- Para otro país, agrega su entrada en `COUNTRIES` con sus dígitos y la forma de escribirlos.
+- El Excel se escribe con `src/lib/pdf/sheet.ts`, que comparte con los estados de cuenta.
+
+## Documentos
+
+Currículum (`/es/documentos/curriculum/`) y cotización, recibo y nota de venta (`/es/documentos/cotizacion/`, `recibo/`, `nota-de-venta/`), dentro de la familia Documentos.
+
+- **Motor**: Typst dentro de `crates/wasm/wasm-docs` (`@holi/wasm-docs`, unos 23 MB y 8 MB comprimido). Baja la primera vez que se abre la página y corre en un worker (`src/lib/docs/docs.worker.ts`), que solo dibuja la última versión pedida. `pkg` no va en git: `wasm-pack build --target web --release` en esa carpeta. Cloudflare Pages no acepta archivos de más de 25 MiB: revisa el tamaño al subir Typst de versión.
+- **Diseños**: `src/lib/docs/designs/*.typ`. Lo que escribe la persona viaja siempre como datos (`data.json`), nunca como código. `base.typ` tiene lo común: espacio (`gap`), pie de página cuando hay más de una, nombres largos y direcciones que no se cortan.
+- **Acomodar a la hoja**: el worker prueba espacios más chicos o más grandes hasta que el currículum llena la página o ahorra una.
+- **Vista previa**: cada pieza es un enlace `#campo` que lleva a donde se escribe (`data-at`). El PDF final no los tiene.
+- **Dinero**: todas las sumas van en centavos (`sale.ts`), con la cantidad en letra en español e inglés. Ninguno de estos documentos es una factura fiscal, y la página lo dice.
+- **Guardado**: IndexedDB `holi-docs` de ese navegador, con copia para descargar y volver a abrir. Los datos del negocio y el folio siguiente pasan al documento nuevo.
+- **Letras**: `public/fonts/docs`, recortadas a los alfabetos latinos. Un nombre en otro alfabeto no saldría.
+
 ## Chat
 
 - `/chat/` pasa una exportación de WhatsApp (ZIP, o el TXT con sus archivos sueltos) a PDF. Flujo: archivo → memoria → descarga. No guarda nada.
@@ -57,6 +80,27 @@ La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, S
 - Los videos muestran un cuadro, que toma la página porque un worker no puede abrirlos. Las notas de voz muestran su duración.
 - WhatsApp no dice quién exportó: en un chat de dos se deduce por el nombre del archivo y en grupos se elige.
 - No promete validez legal, y así lo dice la pantalla.
+
+## Comparar
+
+- `/documents/compare/` marca lo que cambió entre dos versiones: DOCX, ODT, PDF, texto pegado o en archivo, y fotos o escaneos. Flujo: archivo → memoria → descarga. No guarda nada salvo la vista elegida (`holi.compare`).
+- Cada lector entrega lo mismo: una lista de párrafos (`Block`, en `src/lib/compare/blocks.ts`) con su número aparte del texto. Por eso se puede comparar un Word contra un PDF, y una cláusula nueva no marca como cambiadas todas las que renumera.
+- `diff.ts` no toca el navegador. Alinea párrafos (también divididos o juntados), compara palabra por palabra y al final busca los que cambiaron de lugar. `compareText` devuelve tramos que cubren los dos textos completos: las pruebas lo comprueban con miles de textos al azar.
+- `word.ts` lee DOCX y ODT y escribe el Word con control de cambios sobre el archivo nuevo, sin rehacerlo: aceptar todo deja el texto nuevo y rechazar todo, el anterior. Los cambios que el archivo ya traía se dan por aceptados y la pantalla lo avisa.
+- `pages.ts` arma párrafos con las palabras sueltas de un PDF: quita encabezados repetidos y números de página, une líneas y celdas partidas, y lee dos columnas en orden.
+- Los escaneos usan el lector de Scan (`lib/scan/read.ts`), después de borrar las líneas de las tablas, y se comparan sin acentos.
+- Límites: compara texto, no diseño, imágenes ni firmas. No abre `.doc` ni RTF. En el Word con control de cambios, un párrafo movido sale como quitado y agregado, y los encabezados que se quitaron no aparecen.
+
+## Facturas
+
+`/es/excel/facturas-cfdi/` abre los XML del SAT (CFDI 3.2, 3.3 y 4.0, pagos, nómina, retenciones y Carta Porte), sueltos, en carpetas o en ZIP dentro de ZIP, y da un PDF de cada uno y un Excel con totales. Todo corre en `lib/invoices/invoices.worker.ts`; nada se sube.
+
+- `cfdi.ts` lee la factura a un modelo en centavos. `books.ts` hace las cuentas para un RFC: quita repetidas, cruza las PPD con sus complementos de pago y calcula el IVA por mes según cuándo se cobró o pagó. `excel.ts` escribe las hojas y `page.ts` dibuja el PDF y la vista previa con las mismas instrucciones.
+- No se cuentan las canceladas ni las sustituidas (relación 04). Si están canceladas solo se sabe con el TXT de Metadata del SAT, que la persona puede agregar: la página no consulta al SAT.
+- Los sellos se imprimen, no se validan. La clave de la forma de pago "en efectivo" y el límite de $2,000 solo dan un aviso; no es asesoría fiscal.
+- El PDF escribe todo complemento que no conoce como etiquetas y valores, para no callar datos.
+- `catalogs.json` y `units.json` salen de los catálogos del SAT. Cuando el SAT agregue una clave, la página muestra la clave sola.
+- Las pruebas usan `samples.ts`, con personas y RFC inventados. **Nunca subir facturas reales: el repositorio es público.**
 
 ## Idiomas y páginas
 
@@ -84,6 +128,20 @@ Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el no
 - `public/_headers` y `_redirects` son para Cloudflare. `public/sw.js` retira el service worker de la web anterior.
 - HEIC: `src/lib/image/open.ts` usa el lector del navegador y, si no puede, libheif (1.5 MB, solo al abrir una).
 - `modulepreload.mjs` añade a cada página la lista de archivos que importa su script, para que se pidan a la vez. Lo que dibuja un script necesita su espacio reservado en CSS (reglas `:empty`), o la página salta al cargar.
+
+## Gafetes y etiquetas
+
+De una lista sale un PDF listo para imprimir: un gafete o una etiqueta por renglón. Páginas `/es/documentos/gafetes/` y `/es/documentos/etiquetas/`, con el mismo código (`views/Labels.astro`, `scripts/labels/`).
+
+- La lista viene de Excel, CSV, pegada o escrita. `lib/lists/` lee los archivos y es copia de la rama `claude/listas`: los cambios van allá.
+- `lib/labels/design.ts` guarda el diseño como datos. `{Columna}` pone el valor del renglón y `{###}` un número seguido. Al cambiar de lista, `follow` relaciona las columnas nuevas con las del diseño.
+- `lib/labels/paint.ts` dibuja con un "lápiz" que tiene dos versiones, pantalla y PDF, así lo que se ve es lo que se imprime.
+- El PDF lo escribe el motor de Chat (`lib/chat/pdf.ts` y `type.ts`), que ahora también acepta Unbounded y trazos. Los QR y los códigos de barras son trazos, no imágenes.
+- `sheets.ts` tiene las medidas de las hojas Avery, los rollos y el corte libre. Una medida nueva debe pasar las pruebas de `labels.test.ts`.
+- Antes de descargar se avisa si un texto no cabe, un código queda muy chico o falta una foto.
+- La última lista y el diseño se quedan en este navegador. Las fotos no: hay que volver a elegirlas.
+
+Falta: impresora real, celulares reales, Safari y Firefox. El código de barras es solo Code 128 (no EAN-13).
 
 ## Páginas para buscadores, guías y siguiente paso
 
@@ -133,6 +191,19 @@ Pocas herramientas y muchas tareas. La gente busca lo que quiere hacer, no el no
 - PDF: `flow.ts` une renglones en párrafos y quita números de página y encabezados repetidos. No lee escaneos: manda a Scan.
 - Las muestras de `public/voices/` salen del mismo modelo. Si cambia el modelo, hay que rehacerlas.
 - El texto no se guarda; solo los ajustes, en `holi.speak`.
+
+## ZIP
+
+- `/compress/open/` abre ZIP, RAR (4 y 5), 7z, TAR, ISO y más; `/compress/zip/` crea ZIP y 7z. Todo ocurre en `src/lib/zip/zip.worker.ts`; cancelar es terminar el worker.
+- El motor es 7-Zip 26.06 (`sevenzip-wasm`, 1.2 MB, solo se descarga al usarlo). Su licencia permite abrir RAR, no crearlos: no agregar "crear RAR".
+- `engine.ts` corre 7-Zip sobre un sistema de archivos propio: lee los archivos elegidos por pedazos y escribe todo en una sola cinta. Hasta 48 MB la cinta está en memoria; si no, en el disco privado del navegador (OPFS, carpeta `holi-zip`). Cada archivo que sale es un recorte de la cinta, sin copias.
+- `ask.ts` mantiene un candado por pestaña (`navigator.locks`) y borra lo que dejaron las pestañas cerradas.
+- `plan.ts` tiene las decisiones sin navegador: leer el listado, juntar partes, nombres seguros y por qué falló. `zip.test.ts` corre el motor real con archivos de WinRAR, 7-Zip y tar (`fixtures.ts`).
+- Lo que sale se empareja con el listado por su orden, porque 7-Zip cambia nombres repetidos o peligrosos.
+- Un ZIP normal sin contraseña ni partes no usa 7-Zip: lo arma `lib/video/zip.ts` con el compresor del navegador, varias veces más rápido. Fotos y videos se guardan sin volver a comprimir.
+- Al extraer a una carpeta nunca se escribe encima de algo que ya existe. Eso solo está en Chrome y Edge de escritorio; en los demás se descarga un ZIP.
+- Un PDF se abre siempre con tipo PDF y el HTML solo se muestra como texto: nada de lo que trae un archivo corre como parte del sitio.
+- Límites: crear en 7z con «Máxima» pide mucha memoria; las carpetas vacías no se incluyen al crear.
 
 ## QR editables y páginas
 

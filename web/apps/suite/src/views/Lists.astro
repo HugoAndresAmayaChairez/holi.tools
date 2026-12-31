@@ -1,0 +1,145 @@
+---
+import { say, type Lang, type Text } from "../lib/i18n";
+import Base from "../layouts/Base.astro";
+import Icon from "../components/Icon.astro";
+import Seg from "../components/Seg.astro";
+import ToolBar from "../components/ToolBar.astro";
+import { COUNTRIES } from "../lib/lists/fix";
+import "../styles/work.css";
+import "../styles/files.css";
+import "../styles/lists.css";
+
+export type ListPage = "listClean" | "listMerge" | "listCompare" | "listContacts";
+interface Props {
+  lang: Lang;
+  page: ListPage;
+}
+const { lang, page } = Astro.props;
+const t = say(lang);
+const invite: Record<ListPage, [title: Text, text: Text]> = {
+  listClean: ["Tu lista, limpia y sin repetidos", "Suelta aquí tu Excel o CSV, o tócame para elegirlo. No sale de tu equipo."],
+  listMerge: ["Varias listas, una sola", "Suelta aquí todos tus archivos de Excel o CSV, o tócame para elegirlos. No salen de tu equipo."],
+  listCompare: ["Compara dos listas", "Suelta aquí los dos archivos de Excel o CSV, o tócame para elegirlos. No salen de tu equipo."],
+  listContacts: ["De Excel a los contactos de tu celular", "Suelta aquí tu lista con nombres y teléfonos, o tócame para elegirla. No sale de tu equipo."],
+};
+const regions = new Intl.DisplayNames(lang === "en" ? "en" : "es-MX", { type: "region" });
+const countries = Object.keys(COUNTRIES).map((id) => [id, id === "US" ? t("Estados Unidos y Canadá") : regions.of(id)!] as const);
+const toggle = (id: string, name: Text, on = true) => ({ id, name, on });
+const ACCEPT = ".xlsx,.xlsm,.xls,.ods,.csv,.tsv,.txt";
+---
+
+<Base lang={lang} page={page}>
+  <div class="app files lists" id="app" data-page={page}>
+    <ToolBar lang={lang} tool="lists" page={page} history />
+    <aside class="panel left" aria-label={t("Tus listas")}>
+      <div class="sec" id="lists-box" hidden>
+        <h2>{t("Tus listas")}<span class="v" id="lists-total"></span></h2>
+        <div id="sources"></div>
+        <label class="quiet more-files">{t("Agregar archivos")}<input type="file" multiple accept={ACCEPT} data-add aria-label={t("Agregar archivos")} /></label>
+      </div>
+      <div class="sec" id="way-box" hidden>
+        <h2>{t("Cómo juntarlas")}</h2>
+        <Seg id="way" label={t("Cómo juntarlas")} value="stack" options={[["stack", t("Una bajo otra")], ["match", t("Cruzarlas")]]} />
+        <div id="stack-box" class="stack">
+          <p class="note">{t("Unimos las columnas que se llaman igual o parecido, como Tel. y Teléfono.")}</p>
+          <div class="toggle-row" id="origin-row">{t("Decir de qué archivo viene")}<button type="button" class="toggle" id="origin" role="switch" aria-checked="false" aria-label={t("Decir de qué archivo viene")}></button></div>
+        </div>
+        <div id="match-box" class="stack" hidden>
+          <p class="note" id="match-note"></p>
+          <label class="field"><span id="left-name"></span><select id="left"></select></label>
+          <label class="field"><span id="right-name"></span><select id="right"></select></label>
+          <button type="button" class="link" id="swap">{t("Intercambiar las listas")}</button>
+          <span class="h">{t("Qué renglones quieres")}</span>
+          <div class="picks" id="keep-rows" role="radiogroup" aria-label={t("Qué renglones quieres")}></div>
+        </div>
+      </div>
+      <div class="sec" id="hidden-box" hidden>
+        <h2>{t("Columnas ocultas")}</h2>
+        <div class="chips" id="hidden-list"></div>
+      </div>
+      <div class="sec how" id="how">
+        <h2>{t("Qué hace por ti")}</h2>
+        <ol>
+          <li>{t("Junta varios archivos, aunque sus columnas tengan otro orden u otro nombre.")}</li>
+          <li>{t("Arregla nombres, teléfonos, correos, fechas y cantidades, y te muestra cada cambio.")}</li>
+          <li>{t("Encuentra repetidos y llena los datos que le faltaban a cada uno.")}</li>
+          <li>{t("Guarda en Excel, CSV o contactos para tu celular.")}</li>
+        </ol>
+      </div>
+    </aside>
+    <main class="stage" aria-label={t("Tu lista")}>
+      <div class="start" id="start">
+        <div class="starts">
+          <label class="drop">
+            <Icon d="M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14" size={44} />
+            <b id="invite" role="heading" aria-level="1">{t(invite[page][0])}</b>
+            <span>{t(invite[page][1])}</span>
+            <input type="file" multiple accept={ACCEPT} data-add aria-label={t("Elegir archivos")} />
+          </label>
+          <p class="note">{t("También puedes copiar celdas en Excel o Google Sheets y pegarlas aquí con Ctrl+V.")}</p>
+          <button type="button" class="link" id="example">{t("Probar con un ejemplo")}</button>
+        </div>
+      </div>
+      <section class="ask" id="ask" aria-live="polite" aria-label={t("Nombres parecidos")} hidden></section>
+      <div class="look" id="look" hidden>
+        <div class="views" id="views" role="group" aria-label={t("Qué ver")}></div>
+        <input type="search" id="find" placeholder={t("Buscar en la lista")} aria-label={t("Buscar en la lista")} autocomplete="off" />
+      </div>
+      <div class="table" id="table" role="grid" tabindex="0" aria-label={t("Tu lista")} hidden>
+        <div class="heads" id="heads" role="row"></div>
+        <div class="body" id="body" role="presentation"></div>
+      </div>
+      <p class="none" id="none" hidden></p>
+      <div class="says" id="says" hidden><output id="note"></output><button type="button" class="link" id="undo-cell" hidden>{t("Dejar como estaba")}</button></div>
+    </main>
+    <aside class="panel right" aria-label={t("Limpiar y guardar")}>
+      <fieldset id="options" disabled>
+        <div class="sec" id="clean">
+          <h2>{t("Limpiar")}</h2>
+          <div class="fix" data-kind="name">
+            <span class="h">{t("Nombres")}<small class="v" data-tally="name"></small></span>
+            <Seg id="names" label={t("Nombres")} value="title" options={[["title", "Ana Ruiz"], ["upper", "ANA RUIZ"], ["keep", t("Igual")]]} />
+          </div>
+          <div class="fix" data-kind="phone">
+            <span class="h">{t("Teléfonos")}<small class="v" data-tally="phone"></small></span>
+            <div class="two">
+              <label class="field"><span class="sr">{t("País de los teléfonos")}</span><select id="country">{countries.map(([id, name]) => <option value={id}>{name}</option>)}</select></label>
+              <label class="field"><span class="sr">{t("Cómo escribir los teléfonos")}</span><select id="phones"></select></label>
+            </div>
+          </div>
+          <div class="fix" data-kind="date">
+            <span class="h">{t("Fechas")}<small class="v" data-tally="date"></small></span>
+            <label class="field"><span class="sr">{t("Cómo escribir las fechas")}</span><select id="dates"><option value="dmy">31/12/2026</option><option value="ymd">2026-12-31</option><option value="mdy">12/31/2026</option><option value="keep">{t("Igual")}</option></select></label>
+          </div>
+          {[toggle("emails", "Correos"), toggle("numbers", "Cantidades como números"), toggle("codes", "CURP, RFC y código postal"), toggle("spaces", "Espacios y letras rotas")].map(({ id, name }) => (
+            <div class="fix toggle-row" data-kind={{ emails: "email", numbers: "number", codes: "code zip", spaces: "text" }[id]}>
+              <span>{t(name)}<small class="v" data-tally={{ emails: "email", numbers: "number", codes: "code", spaces: "text" }[id]}></small></span>
+              <button type="button" class="toggle" id={id} role="switch" aria-checked="true" aria-label={t(name)}></button>
+            </div>
+          ))}
+        </div>
+        <div class="sec">
+          <div class="toggle-row"><h2>{t("Quitar repetidos")}</h2><button type="button" class="toggle" id="dupes" role="switch" aria-checked="true" aria-label={t("Quitar repetidos")}></button></div>
+          <div class="stack" id="dupes-box">
+            <span class="h">{t("Son el mismo si coincide")}</span>
+            <div class="chips" id="by" role="group" aria-label={t("Son el mismo si coincide")}></div>
+            <p class="note" id="by-note"></p>
+            <span class="h">{t("De cada repetido")}</span>
+            <Seg id="keep" label={t("De cada repetido")} value="merge" options={[["merge", t("Juntar datos")], ["first", t("El primero")], ["last", t("El último")]]} />
+            <div class="toggle-row" id="alike-row">{t("Preguntar por nombres parecidos")}<button type="button" class="toggle" id="alike" role="switch" aria-checked="false" aria-label={t("Preguntar por nombres parecidos")}></button></div>
+          </div>
+        </div>
+      </fieldset>
+      <div class="sec foot">
+        <Seg id="out" label={t("Formato")} value={page === "listContacts" ? "vcf" : "xlsx"} options={[["xlsx", "Excel"], ["csv", "CSV"], ["vcf", t("Contactos")]]} />
+        <div class="toggle-row" id="aside-row">{t("Repetidos en otra hoja")}<button type="button" class="toggle" id="aside" role="switch" aria-checked="true" aria-label={t("Repetidos en otra hoja")}></button></div>
+        <p class="note" id="out-note" hidden></p>
+        <button type="button" class="go press" id="save" disabled><b></b><span>{t("Descargar")}</span></button>
+      </div>
+    </aside>
+    <div class="column-menu" id="column-menu" role="dialog" aria-label={t("Columna")} hidden></div>
+  </div>
+</Base>
+<script>
+  import "../scripts/lists/lists";
+</script>

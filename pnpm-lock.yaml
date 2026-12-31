@@ -67,6 +67,8 @@ importers:
 
   crates/wasm/wasm-crypto: {}
 
+  crates/wasm/wasm-docs: {}
+
   crates/wasm/wasm-p2p: {}
 
   crates/wasm/wasm-pdf: {}
@@ -383,6 +385,9 @@ importers:
       '@holi/qr-live':
         specifier: workspace:*
         version: link:../../packages/qr-live
+      '@holi/wasm-docs':
+        specifier: workspace:*
+        version: link:../../../crates/wasm/wasm-docs
       '@holi/wasm-pdf':
         specifier: workspace:*
         version: link:../../../crates/wasm/wasm-pdf
@@ -455,6 +460,9 @@ importers:
       pdfjs-dist:
         specifier: 6.5.438
         version: 6.5.438
+      sevenzip-wasm:
+        specifier: 26.6.0
+        version: 26.6.0
       tesseract.js:
         specifier: 7.0.0
         version: 7.0.0
@@ -4156,6 +4164,9 @@ packages:
 
   setprototypeof@1.2.0:
     resolution: {integrity: sha512-E5LDX7Wrp85Kil5bhZv46j8jOeboKq5JMmYM3gVGdGH8xFpPWXUMsNrlODCrkoxMEeNi/XZIwuRvY4XNwYMJpw==}
+
+  sevenzip-wasm@26.6.0:
+    resolution: {integrity: sha512-XnepAKRMjex1Ef3cOhNOsgB01Vsb6jbGnhYx+g1C00zx9/cCBM0ltJ4OM6Q/Ve+lg1kgBcEfVAwyhWLBx5zWIg==}
 
   sharp@0.33.5:
     resolution: {integrity: sha512-haPVm1EkS9pgvHrQ/F3Xy+hgcuMV0Wm9vfIBSiwZ05k+xgb0PkBQpGsAA/oWdDobNaZTH5ppvHtzCFbnSEwHVw==}
@@ -8373,6 +8384,8 @@ snapshots:
       - supports-color
 
   setprototypeof@1.2.0: {}
+
+  sevenzip-wasm@26.6.0: {}
 
   sharp@0.33.5:
     dependencies:

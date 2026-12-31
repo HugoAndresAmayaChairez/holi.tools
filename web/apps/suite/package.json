@@ -18,6 +18,7 @@
     "@fontsource/great-vibes": "^6.0.2",
     "@fontsource/homemade-apple": "^6.0.0",
     "@holi/qr-live": "workspace:*",
+    "@holi/wasm-docs": "workspace:*",
     "@holi/wasm-pdf": "workspace:*",
     "@holi/wasm-png": "workspace:*",
     "@holi/wasm-qr-paths": "workspace:*",
@@ -42,6 +43,7 @@
     "onnxruntime-web": "1.31.1",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "6.5.438",
+    "sevenzip-wasm": "26.6.0",
     "tesseract.js": "7.0.0",
     "tesseract.js-core": "7.0.0",
     "yjs": "13.6.33"

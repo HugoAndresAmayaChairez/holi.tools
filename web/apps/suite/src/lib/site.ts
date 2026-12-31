@@ -53,6 +53,10 @@ export const PAGES = {
     en: { path: "/video/edit/", title: "Compress, trim and convert video and audio, free | Holi", description: "Make a video fit in WhatsApp or email, cut it, turn it into a GIF or save its sound as MP3. In your browser, no upload and no watermark." },
     es: { path: "/es/video/editar/", title: "Comprimir, recortar y convertir video y audio | Holi", description: "Haz que un video quepa en WhatsApp o en un correo, recórtalo, conviértelo en GIF o saca su audio en MP3. Gratis, sin subirlo y sin marca de agua." },
   },
+  compare: {
+    en: { path: "/documents/compare/", title: "Compare two Word or PDF documents online, free | Holi", description: "See what changed between two versions of a contract or text: words, amounts, dates and moved clauses. Save it as PDF or Word. No upload." },
+    es: { path: "/es/documentos/comparar/", title: "Comparar dos documentos Word o PDF gratis | Holi", description: "Mira qué cambió entre dos versiones de un contrato: palabras, montos, fechas y cláusulas movidas. Guárdalo en PDF o Word. Sin subirlo." },
+  },
   metadata: {
     en: { path: "/metadata/", title: "See and remove hidden data from photos and files | Holi", description: "Find the location, author and dates inside your photos, videos, PDFs and Office documents, and download clean copies." },
     es: { path: "/es/metadatos/", title: "Ver y quitar los datos ocultos de fotos y archivos | Holi", description: "Descubre la ubicación, el autor y las fechas que guardan tus fotos, videos, PDF y documentos de Office, y descarga copias limpias." },
@@ -113,6 +117,14 @@ export const PAGES = {
     en: { path: "/pdf/bank-statement/", title: "Mexican bank statement PDF to Excel or CSV, free | Holi", description: "Turn BBVA, Banorte, Santander, Banamex and HSBC Mexico statements into a spreadsheet and check that the balance adds up. Nothing is uploaded." },
     es: { path: "/es/pdf/estado-de-cuenta/", title: "Estado de cuenta en PDF a Excel o CSV, gratis | Holi", description: "Pasa a Excel tus estados de cuenta de BBVA, Banorte, Santander, Banamex y HSBC, y comprueba que el saldo cuadre. Sin registro y sin subirlos." },
   },
+  zip: {
+    en: { path: "/compress/zip/", title: "Make a ZIP or 7z, with a password if you want | Holi", description: "Put files and folders in one ZIP or 7z, lock it with AES-256 or split it in parts. Free, in your browser, with no sign-up and no upload." },
+    es: { path: "/es/comprimir/zip/", title: "Crear un ZIP o 7z, con contraseña si quieres | Holi", description: "Junta archivos y carpetas en un ZIP o 7z, ponle contraseña AES-256 o divídelo en partes. Gratis, en tu navegador, sin registro y sin subirlos." },
+  },
+  unzip: {
+    en: { path: "/compress/open/", title: "Open RAR, ZIP and 7z files online, free | Holi", description: "See what is inside a RAR, ZIP, 7z or ISO, take out only what you need or everything. Works with passwords and parts. Nothing to install or upload." },
+    es: { path: "/es/comprimir/abrir/", title: "Abrir archivos RAR, ZIP y 7z gratis, sin instalar | Holi", description: "Mira qué trae un RAR, ZIP, 7z o ISO y saca solo lo que necesitas o todo. Abre los que tienen contraseña o partes. Sin instalar nada y sin subirlos." },
+  },
   guides: {
     en: { path: "/guides/", title: "Guides: how to do everyday things | Holi", description: "Short guides to send long videos, make ID photos, scan paper, save WhatsApp chats and more, each with a free tool ready to use." },
     es: { path: "/es/guias/", title: "Guías: cómo hacer lo de todos los días | Holi", description: "Guías cortas para enviar videos largos, hacer tu foto infantil, escanear hojas, guardar chats y más, con la herramienta gratis lista." },
@@ -135,16 +147,52 @@ export const PAGES = {
     es: { path: "/es/audio/", title: "Herramientas de audio: MP3, recortar, transcribir | Holi", description: "Convierte audios a MP3, recorta canciones, separa la voz de la música, pasa voz a texto o graba tu voz. Gratis y en tu navegador." },
   },
   documentsAll: {
-    en: { path: "/documents/", title: "Document tools: scan, sign and prepare, free | Holi", description: "Scan paper with your phone, copy its text, sign, prepare ID photos and see what your documents reveal. Free, with no sign-up." },
-    es: { path: "/es/documentos/", title: "Herramientas para documentos y trámites, gratis | Holi", description: "Escanea hojas con tu celular, saca su texto, firma, prepara fotos para trámites y mira qué revelan tus documentos. Gratis y sin registro." },
+    en: { path: "/documents/", title: "Document tools: resumes, quotes and scans, free | Holi", description: "Make a resume, quotes, receipts and badges, scan paper with your phone, copy its text, sign and prepare ID photos. Free, with no sign-up." },
+    es: { path: "/es/documentos/", title: "Herramientas para documentos y trámites, gratis | Holi", description: "Haz tu currículum, cotizaciones, recibos y gafetes, escanea hojas con tu celular, firma y prepara fotos para trámites. Gratis y sin registro." },
+  },
+  listClean: {
+    en: { path: "/excel/clean-list/", title: "Clean an Excel list and remove duplicates, free | Holi", description: "Fix names, phones, emails and dates, remove duplicates and see every change. Opens Excel and CSV. In your browser, no sign-up." },
+    es: { path: "/es/excel/limpiar-lista/", title: "Limpiar listas de Excel y quitar duplicados gratis | Holi", description: "Arregla nombres, teléfonos, correos y fechas, quita repetidos y mira cada cambio. Abre Excel y CSV, en tu navegador y sin registro." },
+  },
+  listMerge: {
+    en: { path: "/excel/merge-lists/", title: "Merge Excel and CSV files into one list, free | Holi", description: "Join several Excel or CSV files and sheets even if their columns differ, remove duplicates and download one list. Nothing is uploaded." },
+    es: { path: "/es/excel/unir-listas/", title: "Unir archivos de Excel o CSV en una lista gratis | Holi", description: "Junta varios archivos y hojas de Excel o CSV aunque sus columnas cambien, quita repetidos y descarga una sola lista. Sin subir tus datos." },
+  },
+  listCompare: {
+    en: { path: "/excel/compare-lists/", title: "Compare two Excel lists: matches and missing | Holi", description: "Find which rows are in both lists, which are missing, and bring data from one to the other without formulas. Free, for Excel and CSV." },
+    es: { path: "/es/excel/comparar-listas/", title: "Comparar dos listas de Excel gratis, sin fórmulas | Holi", description: "Mira qué renglones están en ambas listas y cuáles faltan, y pasa datos de una a otra sin BUSCARV. Gratis, con Excel y CSV." },
+  },
+  listContacts: {
+    en: { path: "/excel/to-contacts/", title: "Excel to phone contacts (VCF), free | Holi", description: "Turn an Excel or CSV list into a VCF file and add everyone to your iPhone, Android or Google Contacts at once. Nothing is uploaded." },
+    es: { path: "/es/excel/a-contactos/", title: "Pasar contactos de Excel a tu celular (VCF) | Holi", description: "Convierte una lista de Excel o CSV en un archivo VCF y agrega a todos a tu iPhone, Android o Google Contactos de una vez. Sin subirla." },
+  },
+  resume: {
+    en: { path: "/documents/resume/", title: "Free resume builder: PDF, no watermark, no sign-up | Holi", description: "Write your resume, pick one of six designs and download a PDF with real text. It fits itself to the page. Free, no sign-up, no watermark." },
+    es: { path: "/es/documentos/curriculum/", title: "Hacer un currículum en PDF gratis y sin registro | Holi", description: "Escribe tus datos, elige entre seis diseños y descarga tu currículum en PDF. Se acomoda solo a la hoja. Gratis, sin registro ni marca de agua." },
+  },
+  quote: {
+    en: { path: "/documents/quote/", title: "Free quote maker: PDF with your logo | Holi", description: "Make a quote with your logo, items, discount and tax, and download the PDF. It remembers your business and numbers the next one. No sign-up." },
+    es: { path: "/es/documentos/cotizacion/", title: "Hacer una cotización en PDF gratis, con tu logo | Holi", description: "Haz una cotización con tu logo, conceptos, descuento e IVA, y descárgala en PDF. Recuerda tu negocio y numera la siguiente. Sin registro." },
+  },
+  receipt: {
+    en: { path: "/documents/receipt/", title: "Free receipt maker: printable PDF | Holi", description: "Make a payment receipt with the amount in words and space to sign, and download the PDF. For rent, deposits and services. No sign-up." },
+    es: { path: "/es/documentos/recibo/", title: "Hacer un recibo de pago en PDF gratis | Holi", description: "Haz un recibo de pago o de renta con la cantidad en letra y espacio para firmar, y descárgalo en PDF. Gratis, sin registro ni marca de agua." },
+  },
+  salesNote: {
+    en: { path: "/documents/sales-note/", title: "Free sales note maker: PDF with your logo | Holi", description: "Make a sales note on half a letter page with your logo, items and total in words, and download the PDF. Free, with no sign-up." },
+    es: { path: "/es/documentos/nota-de-venta/", title: "Hacer una nota de venta en PDF gratis | Holi", description: "Haz una nota de venta en media carta con tu logo, conceptos y total en letra, y descárgala en PDF. Gratis, sin registro ni marca de agua." },
+  },
+  invoices: {
+    en: { path: "/excel/cfdi-invoices/", title: "Mexican CFDI invoices: XML to PDF and Excel, free | Holi", description: "Drop your SAT XML files or ZIP and get every PDF and an Excel with totals, VAT by month and what is still owed. No limit, no uploads." },
+    es: { path: "/es/excel/facturas-cfdi/", title: "Facturas XML a PDF y Excel gratis (CFDI) | Holi", description: "Suelta tus XML o el ZIP del SAT y obtén los PDF y un Excel con totales, IVA por mes y saldos por cobrar. Sin límite, sin registro y sin subirlos." },
   },
   excelAll: {
-    en: { path: "/excel/", title: "Tools that go to or from Excel, free | Holi", description: "Turn bank statements into a spreadsheet and lists into QR labels. In your browser, with no sign-up and without uploading your data." },
-    es: { path: "/es/excel/", title: "Herramientas para Excel gratis | Holi", description: "Pasa estados de cuenta a una hoja de cálculo y tus listas a etiquetas con QR. En tu navegador, sin registro y sin subir tus datos." },
+    en: { path: "/excel/", title: "Tools that go to or from Excel, free | Holi", description: "Clean, merge and compare lists, and turn bank statements and XML invoices into a spreadsheet. In your browser, with no sign-up." },
+    es: { path: "/es/excel/", title: "Herramientas para Excel gratis | Holi", description: "Limpia, une y compara listas, y pasa estados de cuenta y facturas XML a Excel. En tu navegador, sin registro y sin subir tus datos." },
   },
   compressAll: {
-    en: { path: "/compress/", title: "Compress PDFs, photos and videos, free | Holi", description: "Make a PDF, a photo or a video lighter for WhatsApp, email or an online form. Drop your file and pick. No sign-up, no watermark." },
-    es: { path: "/es/comprimir/", title: "Comprimir archivos gratis: PDF, fotos y videos | Holi", description: "Baja el peso de un PDF, una foto o un video para WhatsApp, correo o un trámite. Suelta tu archivo y elige. Sin registro ni marca de agua." },
+    en: { path: "/compress/", title: "Compress PDFs, photos, videos and files, free | Holi", description: "Make a PDF, a photo or a video lighter for WhatsApp or email, make a ZIP, or open a RAR or 7z. Drop your file and pick. No sign-up, no watermark." },
+    es: { path: "/es/comprimir/", title: "Comprimir archivos gratis: PDF, fotos, videos y ZIP | Holi", description: "Baja el peso de un PDF, una foto o un video para WhatsApp o un trámite, crea un ZIP o abre un RAR o 7z. Suelta tu archivo y elige. Sin registro." },
   },
   convertAll: {
     en: { path: "/convert/", title: "Convert files free: PDF, JPG, MP3, MP4, Excel | Holi", description: "HEIC to JPG, photos to PDF, video to MP3 or GIF, audio to text and bank statements to Excel. Free, in your browser, no sign-up." },
@@ -153,6 +201,14 @@ export const PAGES = {
   protectAll: {
     en: { path: "/protect/", title: "Protect your files: password, hidden data, watermark | Holi", description: "Lock a PDF, cover faces and data, add a watermark and remove the location from your photos before you share them. Free, no uploads." },
     es: { path: "/es/proteger/", title: "Proteger archivos: contraseña, datos ocultos y marca | Holi", description: "Pon contraseña a un PDF, tapa caras y datos, agrega marca de agua y quita la ubicación de tus fotos antes de compartirlas. Sin subirlas." },
+  },
+  badges: {
+    en: { path: "/documents/badges/", title: "Name badge maker from Excel, free to print | Holi", description: "Turn a list into printable name badges with your design, photos and a QR code on each one. Ready-to-print PDF. No sign-up, no watermark." },
+    es: { path: "/es/documentos/gafetes/", title: "Hacer gafetes desde Excel, gratis para imprimir | Holi", description: "Convierte una lista en gafetes con tu diseño, foto y un código QR en cada uno. PDF listo para imprimir, sin registro y sin marca de agua." },
+  },
+  labels: {
+    en: { path: "/documents/labels/", title: "Print labels from Excel: address, price, barcode | Holi", description: "Turn a list into sheets of labels with prices, addresses, QR codes or barcodes. Avery sizes, plain paper and label printers. Free, no sign-up." },
+    es: { path: "/es/documentos/etiquetas/", title: "Hacer etiquetas desde Excel gratis, con código | Holi", description: "Pasa una lista a etiquetas con precio, dirección, QR o código de barras. Medidas Avery, papel normal e impresora de etiquetas. Sin registro." },
   },
   agents: {
     en: { path: "/agents/", title: "QR codes from Claude, ChatGPT and other agents | Holi", description: "Connect Holi to your AI assistant with MCP: ask it for editable QR codes, menus and link pages, and see how many people open them. Free." },
@@ -203,6 +259,19 @@ const TABS: [page: PageId, name: Text][] = [
 export const IMAGE_TABS: [page: PageId, name: Text][] = [
   ["image", "Editar fotos"],
   ["idphoto", "Para documentos"],
+];
+export const LABEL_TABS: [page: PageId, name: Text][] = [
+  ["badges", "Gafetes"],
+  ["labels", "Etiquetas"],
+];
+export const SALE_TABS: [page: PageId, name: Text][] = [
+  ["quote", "Cotización"],
+  ["receipt", "Recibo"],
+  ["salesNote", "Nota de venta"],
+];
+export const ZIP_TABS: [page: PageId, name: Text][] = [
+  ["unzip", "Abrir"],
+  ["zip", "Comprimir"],
 ];
 export const QR_TABS = TABS.filter(([page]) => PAGE_IDS.includes(page));
 /** Sections of one workspace: they switch without leaving the page, so open files stay. */

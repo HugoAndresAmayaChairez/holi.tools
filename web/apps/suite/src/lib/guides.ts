@@ -1,3 +1,4 @@
+import { TASKS } from "./tasks";
 import type { MarkdownInstance } from "astro";
 import { LANGS, type Meta } from "./site";
 import type { Lang } from "./i18n";
@@ -25,7 +26,8 @@ export interface Guide extends Head {
 export const GUIDES: Guide[] = Object.entries(import.meta.glob<MarkdownInstance<Head>>("../guides/*/*.md", { eager: true })).map(([file, { frontmatter, Content }]) => {
   const [, lang, id] = /(\w+)\/([^/]+)\.md$/.exec(file)!;
   return { ...frontmatter, id, lang: lang as Lang, Content };
-});
+  // A guide waits for its tool: editable codes and pages need their server.
+}).filter((guide) => TASKS.some((task) => task.id === guide.task));
 export const guidesIn = (lang: Lang) => GUIDES.filter((guide) => guide.lang === lang);
 
 export const pathsOf = (guide: Guide): Meta["paths"] =>

@@ -1,0 +1,11 @@
+---
+import { say, type Lang, type Text } from "../lib/i18n";
+const { lang } = Astro.props as { lang: Lang };
+const t = say(lang);
+const colors: [string, Text][] = [["#4b3fd0", "Violeta"], ["#0b63b5", "Azul"], ["#173b45", "Petróleo"], ["#0f6b3a", "Verde"], ["#c8321c", "Rojo"], ["#8a2458", "Vino"], ["#ffd23f", "Amarillo"], ["#1b1a20", "Negro"], ["#8c5a2b", "Café"]];
+---
+
+<div class="swatches" id="colors" role="group" aria-label={t("Color")}>
+  {colors.map(([value, name]) => <button type="button" class="sw" value={value} style={`background:${value}`} aria-pressed="false" aria-label={t(name)} title={t(name)}></button>)}
+  <label class="sw own" title={t("Otro color")}><input type="color" aria-label={t("Otro color")} /></label>
+</div>

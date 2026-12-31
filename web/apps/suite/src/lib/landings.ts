@@ -35,7 +35,7 @@ export const LANDINGS: Landing[] = [
       lead: "Elige una foto y descárgala con fondo transparente, blanco o del color que quieras, a su tamaño completo.",
       steps: [
         "Elige tu foto. Se abre en Imagen con la opción Fondo lista.",
-        "Activa «Quitar el fondo». Si no acierta, dile si quieres conservar una persona o un objeto.",
+        "Espera unos segundos: el fondo se quita solo. Si no acierta, dile si quieres conservar una persona o un objeto.",
         "Corrige a mano lo que falte con Recuperar y Borrar, elige el fondo nuevo y descarga.",
       ],
       more: [
@@ -52,7 +52,7 @@ export const LANDINGS: Landing[] = [
       lead: "Choose a photo and download it with a transparent, white or colored background, at its full size.",
       steps: [
         "Choose your photo. It opens in Image with Background ready.",
-        "Turn on “Remove the background”. If it misses, say whether you want to keep a person or an object.",
+        "Wait a few seconds: the background goes away on its own. If it misses, say whether you want to keep a person or an object.",
         "Fix what is left by hand with Restore and Erase, pick the new background and download.",
       ],
       more: [
