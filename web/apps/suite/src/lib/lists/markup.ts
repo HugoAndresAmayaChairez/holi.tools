@@ -71,7 +71,10 @@ export function readMarkup(source: string): Sheet[] {
     // Blank ends of a sheet can say that they repeat a million times.
     const times = value === null ? Math.min(cell.times, 2000) : Math.min(cell.times, 16_384);
     for (let at = 0; at < times; at++) {
-      while (below[row.length] > 0) below[row.length]--, row.push(null);
+      while (below[row.length] > 0) {
+        below[row.length]--;
+        row.push(null);
+      }
       if (cell.down > 1) below[row.length] = cell.down - 1;
       row.push(kind === "html" && at ? null : value);
     }

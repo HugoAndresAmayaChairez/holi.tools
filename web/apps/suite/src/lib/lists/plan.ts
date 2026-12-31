@@ -193,6 +193,40 @@ const together = (a: Cell, b: Cell): Cell => {
   return fold(one) === fold(two) ? a : `${one} ${two}`;
 };
 
+/** Columns of one list by itself, to choose what two lists share. */
+export function columnsOf(source: Source, header: number, recipe: Recipe, words: Words): Column[] {
+  const list = titled(source, header, words);
+  return stackColumns([list], recipe).map((column) => ({ ...column, kind: recipe.kinds[column.id] ?? kindOf(column.name, sample(list, column.from[0].at)) }));
+}
+/** The two columns with the most values in common. */
+export function guessMatch(sources: Source[], recipe: Recipe, words: Words): { left: string; right: string } {
+  const [a, b] = recipe.sources.map(({ id, header }) => ({ source: sources.find((one) => one.id === id)!, header }));
+  const values = ({ source, header }: typeof a, column: Column, kind: Kind) => {
+    const found = new Set<string>();
+    for (let line = header + 1; line < source.rows.length && found.size < 5000; line++) {
+      const key = keyOf(source.rows[line][column.from[0].at] ?? null, kind, recipe.fixes.country);
+      if (key) found.add(key);
+    }
+    return found;
+  };
+  let best = { left: "", right: "", score: 0 };
+  const theirs = columnsOf(b.source, b.header, recipe, words);
+  for (const left of columnsOf(a.source, a.header, recipe, words)) {
+    const mine = values(a, left, left.kind);
+    if (!mine.size) continue;
+    for (const right of theirs) {
+      const other = values(b, right, left.kind);
+      let shared = 0;
+      for (const key of other) if (mine.has(key)) shared++;
+      // Something that does not repeat, such as an email, tells people apart; a city does not.
+      const unique = mine.size / Math.max(1, Math.min(5000, a.source.rows.length - a.header - 1));
+      const score = (shared / Math.max(1, Math.min(mine.size, other.size))) * unique + (titleKey(left.name) === titleKey(right.name) ? 0.05 : 0);
+      if (score > best.score) best = { left: left.id, right: right.id, score };
+    }
+  }
+  return { left: best.left || columnsOf(a.source, a.header, recipe, words)[0]?.id || "", right: best.right || theirs[0]?.id || "" };
+}
+
 function table(sources: Source[], recipe: Recipe, words: Words): Table {
   const lists = recipe.sources.flatMap(({ id, header }) => {
     const source = sources.find((one) => one.id === id);
@@ -252,6 +286,11 @@ function table(sources: Source[], recipe: Recipe, words: Words): Table {
         rows.push({ id: left.source.id * ROWS + line, raw, cells: raw, marks: new Uint8Array(raw.length) });
       });
     }
+  }
+  const order = arrange(columns, recipe);
+  if (order.some((from, to) => from !== to)) {
+    columns = order.map((at) => columns[at]);
+    for (const row of rows) row.raw = order.map((from) => row.raw[from]);
   }
   columns.forEach((column, at) => {
     column.kind = column.id === ORIGIN ? "text" : (recipe.kinds[column.id] ?? kindOf(column.name, rows.length > 2000 ? spread(rows, at) : rows.map(({ raw }) => raw[at])));
@@ -386,19 +425,23 @@ function lookAlikes(rows: Row[], names: number[], sets: Sets, recipe: Recipe, co
   const words = rows.filter(({ id }) => sets.root(id) === id).map((row) => ({ row, words: nameWords(names.map((at) => show(row.cells[at])).join(" ")) })).filter((one) => one.words.length > 1);
   const shelf = new Map<string, number[]>();
   words.forEach((one, at) => {
-    // The start is enough to meet, even with a wrong letter further on.
-    for (const key of new Set(one.words.filter((word) => word.length > 1).map((word) => word.slice(0, 3)))) {
-      if (!shelf.has(key)) shelf.set(key, []);
-      shelf.get(key)!.push(at);
-    }
+    // Two words that start the same are enough to meet, even with a wrong letter further on.
+    const starts = [...new Set(one.words.filter((word) => word.length > 1).map((word) => word.slice(0, 3)))].sort().slice(0, 6);
+    for (let i = 0; i < starts.length; i++)
+      for (let j = i + 1; j < starts.length; j++) {
+        const key = `${starts[i]} ${starts[j]}`;
+        const list = shelf.get(key);
+        if (list) list.push(at);
+        else shelf.set(key, [at]);
+      }
   });
   const found: (Pair & { score: number })[] = [];
   const seen = new Set<string>();
-  // Rare words first: they say more, and there are fewer to compare.
   const sure = columns.flatMap(({ kind }, at) => (kind === "phone" || kind === "email" || kind === "code" ? [at] : []));
   let work = 0;
+  // Rare names first: they say more, and there are fewer to compare.
   for (const group of [...shelf.values()].filter((list) => list.length > 1).sort((a, b) => a.length - b.length)) {
-    if ((work += (group.length * group.length) / 2) > 6_000_000) break;
+    if ((work += (group.length * group.length) / 2) > 3_000_000 || found.length > 20_000) break;
     for (let i = 0; i < group.length; i++) {
       for (let j = i + 1; j < group.length; j++) {
         const [a, b] = [words[group[i]], words[group[j]]];
@@ -437,30 +480,43 @@ export interface Outcome {
   total: number;
 }
 
-/** Everything, from what was read to what will be saved. */
-export function run(sources: Source[], recipe: Recipe, words: Words): Outcome {
+/** The slow part, which looking for repeated rows does not change. */
+export interface Ready extends Table {
+  key: string;
+  total: number;
+  tally: Tally;
+  doubts: Map<string, Doubt>;
+  chances: Outcome["chances"];
+}
+const keyFor = ({ sources, way, match, origin, fixes, kinds, order, join, apart, gone, edits }: Recipe) => JSON.stringify([sources, way, way === "match" && match, origin, fixes, kinds, order, join, apart, gone, edits]);
+export function prepare(sources: Source[], recipe: Recipe, words: Words): Ready {
   const made = table(sources, recipe, words);
-  const { columns, twice } = made;
   const total = made.rows.length;
   const gone = new Set(recipe.gone);
   if (gone.size) made.rows = made.rows.filter(({ id }) => !gone.has(id));
   const { tally, doubts } = clean(made, recipe);
-  const all = made.rows;
-  const { country } = recipe.fixes;
-
   const chances: Outcome["chances"] = {};
-  columns.forEach(({ id, kind }, at) => {
+  made.columns.forEach(({ id, kind }, at) => {
     if (id === ORIGIN) return;
     const seen = new Set<string>();
     let again = 0;
-    for (const { cells } of all) {
-      const key = keyOf(cells[at], kind, country);
+    for (const { cells } of made.rows) {
+      const key = keyOf(cells[at], kind, recipe.fixes.country);
       if (!key) continue;
       if (seen.has(key)) again++;
       else seen.add(key);
     }
     chances[id] = again;
   });
+  return { ...made, key: keyFor(recipe), total, tally, doubts, chances };
+}
+
+/** Everything, from what was read to what will be saved. `ready` is reused while it still fits. */
+export function run(sources: Source[], recipe: Recipe, words: Words, ready?: Ready | null): Outcome & { ready: Ready } {
+  if (ready?.key !== keyFor(recipe)) ready = prepare(sources, recipe, words);
+  const { columns, twice, total, tally, chances, rows: all } = ready!;
+  const doubts = new Map(ready!.doubts);
+  const { country } = recipe.fixes;
 
   let rows = all;
   const repeats = new Map<number, Row[]>();
@@ -503,8 +559,9 @@ export function run(sources: Source[], recipe: Recipe, words: Words): Outcome {
           rows.push(group[0]);
           continue;
         }
-        const stays = keep === "last" ? group.at(-1)! : group[0];
-        const others = group.filter((row) => row !== stays);
+        const kept = keep === "last" ? group.at(-1)! : group[0];
+        const others = group.filter((row) => row !== kept);
+        const stays = keep === "merge" ? { ...kept, cells: [...kept.cells], marks: kept.marks.slice() } : kept;
         rows.push(stays);
         repeats.set(stays.id, others);
         removed += others.length;
@@ -525,19 +582,11 @@ export function run(sources: Source[], recipe: Recipe, words: Words): Outcome {
       }
     }
   }
-  const sorted = arrange(columns, recipe);
   if (recipe.sort) {
     const at = columns.findIndex(({ id }) => id === recipe.sort!.by);
     if (at >= 0) rows = sortRows(rows, at, recipe.sort.down);
   }
-  // Rows keep their cells in the order of the columns, so both move together.
-  if (sorted.some((from, to) => from !== to))
-    for (const row of all) {
-      row.raw = sorted.map((from) => row.raw[from]);
-      row.cells = sorted.map((from) => row.cells[from]);
-      row.marks = Uint8Array.from(sorted, (from) => row.marks[from]);
-    }
-  return { columns: sorted.map((at) => ({ ...columns[at], name: recipe.names[columns[at].id] ?? columns[at].name })), rows, repeats, removed, tally, doubts, pairs, chances, twice, total };
+  return { columns: columns.map((column) => ({ ...column, name: recipe.names[column.id] ?? column.name })), rows, repeats, removed, tally, doubts, pairs, chances, twice, total, ready: ready! };
 }
 /** Positions of the columns in the order the person left them; new ones go where they were. */
 function arrange(columns: Column[], { order }: Recipe): number[] {
