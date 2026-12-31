@@ -37,7 +37,17 @@ function sheet<T>(name: string, rows: T[], columns: Column<T>[]): Sheet {
   };
 }
 
-export function sheetsOf(entries: Entry[], repeated: Source[], links: Map<number, string> = new Map()): Sheet[] {
+export interface Extra {
+  repeated?: Source[];
+  /** Address of the SAT's page for each invoice. */
+  links?: Map<number, string>;
+  /** The ones to write; the rest still explain what each payment is for. */
+  only?: Set<number>;
+  /** Names of the units, by code. */
+  units?: Record<string, string>;
+}
+export function sheetsOf(all: Entry[], { repeated = [], links = new Map(), only, units = {} }: Extra = {}): Sheet[] {
+  const entries = only ? all.filter(({ id }) => only.has(id)) : all;
   const live = entries.filter((entry) => entry.state === "on");
   const bills = live.filter(({ invoice }) => "IET".includes(invoice.kind));
   const inPesos = ({ invoice }: Entry, amount: number): Cell => cash(invoice.rate ? sign(invoice.kind) * pesos(amount, invoice.rate)! : null);
@@ -54,7 +64,7 @@ export function sheetsOf(entries: Entry[], repeated: Source[], links: Map<number
     }
     return [...found.values()];
   };
-  const sums: Column<{ sums: Sums }>[] = [
+  const sums: Column<{ key: string; entry: Entry; sums: Sums }>[] = [
     { name: "Facturas", width: 10, cell: (row) => num(row.sums.count) },
     { name: "Subtotal", width: 15, cell: (row) => cash(row.sums.subtotal), sum: true },
     { name: "Descuento", width: 13, cell: (row) => cash(row.sums.discount), sum: true },
@@ -71,7 +81,7 @@ export function sheetsOf(entries: Entry[], repeated: Source[], links: Map<number
     const rows = months.filter((row) => row.entry.side === side);
     if (rows.length) made.push(sheet(name, rows, [{ name: "Mes", width: 11, cell: (row) => month(row.key) }, ...sums]));
   }
-  const flow = flowOf(live);
+  const flow = flowOf(all, only);
   if (flow.months.size) {
     made.push(sheet("IVA por mes", [...flow.months], [
       { name: "Mes", width: 11, cell: ([key]) => month(key) },
@@ -131,7 +141,9 @@ export function sheetsOf(entries: Entry[], repeated: Source[], links: Map<number
   /* What each one sells */
   const lines = bills.sort(byDate).flatMap((entry) => entry.invoice.lines.map((line) => ({ entry, line })));
   if (lines.length) {
-    const held = (row: (typeof lines)[number], tax: string, is: boolean) => inPesos(row.entry, taxSum(row.line, tax, is));
+    const held = (row: (typeof lines)[number], tax: string, is: boolean) =>
+      // Version 3 only gives taxes for the whole invoice in many cases: nothing is not the same as zero.
+      !row.line.taxes.length && row.entry.invoice.version < "4" ? null : inPesos(row.entry, taxSum(row.line, tax, is));
     made.push(sheet("Conceptos", lines, [
       { name: "Emitida o recibida", width: 17, cell: (row) => SIDES[row.entry.side] },
       { name: "Fecha", width: 12, cell: (row) => day(row.entry.invoice.date) },
@@ -141,7 +153,7 @@ export function sheetsOf(entries: Entry[], repeated: Source[], links: Map<number
       { name: "Código", width: 14, cell: (row) => row.line.code },
       { name: "Descripción", width: 50, cell: (row) => row.line.text },
       { name: "Cantidad", width: 10, cell: (row) => num(row.line.quantity) },
-      { name: "Unidad", width: 13, cell: (row) => row.line.unitName || row.line.unit },
+      { name: "Unidad", width: 13, cell: (row) => row.line.unitName || units[row.line.unit] || row.line.unit },
       { name: "Precio", width: 13, cell: (row) => inPesos(row.entry, cents(row.line.price)) },
       { name: "Importe", width: 14, cell: (row) => inPesos(row.entry, cents(row.line.amount)), sum: true },
       { name: "Descuento", width: 13, cell: (row) => inPesos(row.entry, cents(row.line.discount)), sum: true },
@@ -300,4 +312,4 @@ export function sheetsOf(entries: Entry[], repeated: Source[], links: Map<number
 const part = (slip: { items: { group: string; taxed: number; exempt: number }[] }, which: "taxed" | "exempt") =>
   slip.items.filter((one) => one.group === "perception").reduce((all, one) => all + one[which], 0);
 
-export const excelOf = (entries: Entry[], repeated: Source[], links?: Map<number, string>): Uint8Array => workbook(sheetsOf(entries, repeated, links));
+export const excelOf = (all: Entry[], extra?: Extra): Uint8Array => workbook(sheetsOf(all, extra));

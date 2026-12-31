@@ -1,6 +1,6 @@
 import { zlibSync } from "fflate";
 import type { Pen } from "./paint";
-import { BOLD, ITALIC, type Face } from "./type";
+import { BOLD, ITALIC, trimFace, type Face } from "./type";
 
 /** Pixels ready for the PDF: a JPEG as it is, or raw colour with its transparency. */
 export type Pixels =
@@ -216,7 +216,10 @@ export class Pdf {
   }
 
   finish(title: string, lang: string): Blob {
-    const files = this.faces.map((face) => this.packed(this.id(), `/Length1 ${face.bytes.length}`, face.bytes));
+    const files = this.faces.map((face, at) => {
+      const bytes = trimFace(face, this.fonts[at].used.keys());
+      return this.packed(this.id(), `/Length1 ${bytes.length}`, bytes);
+    });
     this.faces.forEach((face, at) => {
       const { id, used } = this.fonts[at];
       this.font(id, `HOLIAA+Onest-${at ? "Bold" : "Regular"}`, face, files[at], `/DW 0/W[0[${face.widths.map(n).join(" ")}]]`, "/Identity", [...used].map(([glyph, code]) => [hex(glyph), utf16(String.fromCodePoint(code))]));

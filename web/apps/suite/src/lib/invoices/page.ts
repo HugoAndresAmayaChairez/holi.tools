@@ -43,10 +43,16 @@ const count = (value: number): string => value.toLocaleString("en-US", { maximum
 const day = (date: string): string => date.replace(/^(\d{4})-(\d\d)-(\d\d)/, "$3/$2/$1").replace("T", " ");
 const percent = (rate: number): string => `${Number((rate * 100).toFixed(4))} %`;
 export const taxName = (tax: Tax): string => `${tax.held ? "Retención " : ""}${tax.tax}${tax.exempt ? " exento" : tax.quota ? ` cuota ${Number(tax.rate.toFixed(6))}` : tax.held && !tax.rate ? "" : ` ${percent(tax.rate)}`}`;
+/** The SAT writes its names without accents, and cuts some short. */
+const SPELLED: Record<string, string> = { numero: "número", codigo: "código", ubicacion: "ubicación", mercancias: "mercancías", descripcion: "descripción", poliza: "póliza", dimension: "dimensión", clasificacion: "clasificación", operacion: "operación", identificacion: "identificación", configuracion: "configuración", año: "año", telefono: "teléfono", pais: "país", direccion: "dirección", transito: "tránsito", linea: "línea", matricula: "matrícula", vehiculo: "vehículo", aereo: "aéreo", maritimo: "marítimo", regimen: "régimen", periodo: "período", metodo: "método", publico: "público", estacion: "estación", expedicion: "expedición", certificacion: "certificación", declaracion: "declaración", notaria: "notaría", adquisicion: "adquisición", educacion: "educación", institucion: "institución", razon: "razón", credito: "crédito", electronico: "electrónico", autorizacion: "autorización", informacion: "información", tecnico: "técnico", fraccion: "fracción", deposito: "depósito", categoria: "categoría", articulo: "artículo", tipologia: "tipología", dias: "días", telefonos: "teléfonos", num: "número", anio: "año", dist: "distancia", rec: "recorrida", transp: "transporte", internac: "internacional" };
+const spell = (word: string): string => {
+  const found = SPELLED[word.toLowerCase()];
+  return !found ? word : /^[A-Z]/.test(word) ? found[0].toUpperCase() + found.slice(1) : found;
+};
 /** "FechaHoraSalidaLlegada" as a label: "Fecha hora salida llegada". */
 const label = (name: string): string => {
   const words = name.replace(/([a-zà-ÿ\d])([A-Z])/g, "$1 $2").replace(/([A-Z])([A-Z][a-z])/g, "$1 $2").replace(/_/g, " ").split(" ");
-  return words.map((word, at) => (at && !/^[A-Z\d]{2,}$/.test(word) ? word.toLowerCase() : word)).join(" ");
+  return words.map((word, at) => (at && !/^[A-Z\d]{2,}$/.test(word) ? word.toLowerCase() : word)).map(spell).join(" ");
 };
 const pale = (color: string): string => `#${[1, 3, 5].map((at) => Math.round(255 - (255 - parseInt(color.slice(at, at + 2), 16)) * 0.1).toString(16).padStart(2, "0")).join("")}`;
 

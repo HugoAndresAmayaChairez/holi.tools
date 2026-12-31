@@ -134,9 +134,13 @@ export const PAGES = {
     en: { path: "/documents/", title: "Document tools: scan, sign and prepare, free | Holi", description: "Scan paper with your phone, copy its text, sign, prepare ID photos and see what your documents reveal. Free, with no sign-up." },
     es: { path: "/es/documentos/", title: "Herramientas para documentos y trámites, gratis | Holi", description: "Escanea hojas con tu celular, saca su texto, firma, prepara fotos para trámites y mira qué revelan tus documentos. Gratis y sin registro." },
   },
+  invoices: {
+    en: { path: "/excel/cfdi-invoices/", title: "Mexican CFDI invoices: XML to PDF and Excel, free | Holi", description: "Drop your SAT XML files or ZIP and get every PDF and an Excel with totals, VAT by month and what is still owed. No limit, no uploads." },
+    es: { path: "/es/excel/facturas-cfdi/", title: "Facturas XML a PDF y Excel gratis (CFDI) | Holi", description: "Suelta tus XML o el ZIP del SAT y obtén los PDF y un Excel con totales, IVA por mes y saldos por cobrar. Sin límite, sin registro y sin subirlos." },
+  },
   excelAll: {
-    en: { path: "/excel/", title: "Tools that go to or from Excel, free | Holi", description: "Turn bank statements into a spreadsheet and lists into QR labels. In your browser, with no sign-up and without uploading your data." },
-    es: { path: "/es/excel/", title: "Herramientas para Excel gratis | Holi", description: "Pasa estados de cuenta a una hoja de cálculo y tus listas a etiquetas con QR. En tu navegador, sin registro y sin subir tus datos." },
+    en: { path: "/excel/", title: "Tools that go to or from Excel, free | Holi", description: "Turn bank statements and XML invoices into Excel, and lists into QR labels. In your browser, with no sign-up and without uploading your data." },
+    es: { path: "/es/excel/", title: "Herramientas para Excel gratis | Holi", description: "Pasa estados de cuenta y facturas XML a Excel, y tus listas a etiquetas con QR. En tu navegador, sin registro y sin subir tus datos." },
   },
   compressAll: {
     en: { path: "/compress/", title: "Compress PDFs, photos and videos, free | Holi", description: "Make a PDF, a photo or a video lighter for WhatsApp, email or an online form. Drop your file and pick. No sign-up, no watermark." },

@@ -55,3 +55,5 @@ Spleeter 2stems (MIT, Copyright (c) 2019-present Deezer SA): splits voice and mu
   https://github.com/k2-fsa/sherpa-onnx
 Twemoji Country Flags font (artwork CC-BY 4.0, by Twitter and contributors), through
   country-flag-emoji-polyfill (MIT): https://github.com/talkjs/country-flag-emoji-polyfill
+SAT catalogs of codes for invoices, taken from satcfdi (MIT, Copyright (c) SAT-CFDI):
+  https://github.com/SAT-CFDI/python-satcfdi

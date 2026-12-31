@@ -58,6 +58,17 @@ La web nueva de holi.tools, en un solo origen: portada, PDF, Image, Video, QR, S
 - WhatsApp no dice quién exportó: en un chat de dos se deduce por el nombre del archivo y en grupos se elige.
 - No promete validez legal, y así lo dice la pantalla.
 
+## Facturas
+
+`/es/excel/facturas-cfdi/` abre los XML del SAT (CFDI 3.2, 3.3 y 4.0, pagos, nómina, retenciones y Carta Porte), sueltos, en carpetas o en ZIP dentro de ZIP, y da un PDF de cada uno y un Excel con totales. Todo corre en `lib/invoices/invoices.worker.ts`; nada se sube.
+
+- `cfdi.ts` lee la factura a un modelo en centavos. `books.ts` hace las cuentas para un RFC: quita repetidas, cruza las PPD con sus complementos de pago y calcula el IVA por mes según cuándo se cobró o pagó. `excel.ts` escribe las hojas y `page.ts` dibuja el PDF y la vista previa con las mismas instrucciones.
+- No se cuentan las canceladas ni las sustituidas (relación 04). Si están canceladas solo se sabe con el TXT de Metadata del SAT, que la persona puede agregar: la página no consulta al SAT.
+- Los sellos se imprimen, no se validan. La clave de la forma de pago "en efectivo" y el límite de $2,000 solo dan un aviso; no es asesoría fiscal.
+- El PDF escribe todo complemento que no conoce como etiquetas y valores, para no callar datos.
+- `catalogs.json` y `units.json` salen de los catálogos del SAT. Cuando el SAT agregue una clave, la página muestra la clave sola.
+- Las pruebas usan `samples.ts`, con personas y RFC inventados. **Nunca subir facturas reales: el repositorio es público.**
+
 ## Idiomas y páginas
 
 - `src/lib/i18n/en.ts` es el catálogo: el texto en español es la clave. En scripts y workers se usa `t("…")`; en páginas, `say(lang)`. TypeScript avisa si falta una traducción. Un worker recibe el idioma en su `name`.

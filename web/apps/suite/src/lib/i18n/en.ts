@@ -1,6 +1,7 @@
 import { agents } from "./agents";
 import { chat } from "./chat";
 import { enLive } from "./en-live";
+import { invoices } from "./invoices";
 import { learn } from "./learn";
 import { scan } from "./scan";
 import { tasks } from "./tasks";
@@ -11,6 +12,7 @@ import { voice } from "./voice";
 export const en = {
   ...agents,
   ...chat,
+  ...invoices,
   ...scan,
   ...learn,
   ...tasks,

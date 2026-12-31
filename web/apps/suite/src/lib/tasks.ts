@@ -4,7 +4,7 @@ import { LIVE, pathOf, type PageId } from "./site";
 import { plain, TOOLS, type Tool } from "./tools";
 
 /** What a file is, to offer only what can be done with it. */
-export type FileKind = "image" | "video" | "audio" | "pdf" | "chat" | "other";
+export type FileKind = "image" | "video" | "audio" | "pdf" | "chat" | "invoice" | "other";
 
 /**
  * One thing a person comes to do. Tools stay few and tasks can be many: a new
@@ -27,7 +27,7 @@ export interface Task {
   top?: true;
 }
 
-const ANY: FileKind[] = ["image", "video", "audio", "pdf", "chat", "other"];
+const ANY: FileKind[] = ["image", "video", "audio", "pdf", "chat", "invoice", "other"];
 
 const ALL: Task[] = [
   { id: "pdf-merge", tool: "pdf", families: ["pdf", "documents"], name: "Unir varios PDF en uno", words: "juntar combinar pegar documentos merge join combine", page: "pdf", files: ["pdf"], top: true },
@@ -60,6 +60,9 @@ const ALL: Task[] = [
   { id: "video-gif", tool: "video", families: ["video", "convert"], name: "Convertir un video en GIF", words: "animacion animado meme animation animated convert", page: "video", start: "gif", files: ["video"] },
   { id: "audio-cut", tool: "video", families: ["audio"], name: "Recortar un audio o una canción", words: "cortar musica tono ringtone nota voz mp3 trim cut music song", page: "video", start: "cut", files: ["audio"] },
   { id: "audio-mp3", tool: "video", families: ["audio", "convert"], name: "Convertir un audio a MP3", words: "musica nota voz whatsapp opus ogg m4a wav flac pasar formato convert music voice note", page: "video", start: "sound", files: ["audio"] },
+
+  { id: "cfdi-excel", tool: "invoices", families: ["excel", "documents", "convert"], name: "Pasar facturas XML a Excel con totales", words: "cfdi sat factura contabilidad contador iva isr declaracion emitidas recibidas complemento pago nomina retenciones reporte ingresos gastos deducciones mexican invoice spreadsheet accounting tax", page: "invoices", files: ["invoice"] },
+  { id: "cfdi-pdf", tool: "invoices", families: ["excel", "documents", "convert"], name: "Pasar facturas XML a PDF", words: "cfdi sat factura representacion impresa imprimir masivo lote zip convertir recibo nomina abrir visor leer mexican invoice convert print view", page: "invoices", files: ["invoice"] },
 
   { id: "scan-pdf", tool: "scan", families: ["documents", "pdf", "convert"], name: "Escanear hojas con el celular", words: "digitalizar documento papel recibo factura foto pdf sombras scanner camscanner document paper receipt phone", page: "scan", files: ["image"], top: true },
   { id: "scan-text", tool: "scan", families: ["documents", "image", "convert"], name: "Sacar el texto de una foto", words: "ocr copiar letras leer imagen transcribir extract copy text image read", page: "scan", files: ["image"] },
@@ -97,6 +100,8 @@ export const toolOf = (task: Task): Tool => TOOLS.find((tool) => tool.id === tas
 
 export function fileKind({ name, type }: { name: string; type: string }): FileKind {
   if (/whatsapp.*\.(zip|txt)$|^_chat\.txt$/i.test(name)) return "chat";
+  // The SAT names its downloads with an identifier.
+  if (/\.xml$|^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}(_\d+)?\.zip$/i.test(name)) return "invoice";
   if (type === "application/pdf" || /\.pdf$/i.test(name)) return "pdf";
   if (type.startsWith("image/") || /\.(heic|heif|avif)$/i.test(name)) return "image";
   if (type.startsWith("audio/") || /\.(mp3|m4a|opus|ogg|flac|wav)$/i.test(name)) return "audio";

@@ -36,6 +36,9 @@ describe("search", () => {
     ["etiquetas", "qr-bulk"],
     ["mp3", "video-sound"],
     ["estado de cuenta bbva a excel", "pdf-bank"],
+    ["factura xml a pdf", "cfdi-pdf"],
+    ["facturas a excel", "cfdi-excel"],
+    ["xml del sat a excel", "cfdi-excel"],
     ["bank statement to csv", "pdf-bank"],
     ["hacer karaoke", "audio-stems"],
     ["quitar la voz de una cancion", "audio-stems"],
@@ -76,6 +79,8 @@ describe("files", () => {
     expect(tasksFor([fileKind({ name: "Chat de WhatsApp con Ana.zip", type: "application/zip" })])[0].id).toBe("chat-pdf");
     const both = tasksFor(["pdf", "image"]).map((task) => task.id);
     expect(both).toEqual(["drop-files", "meta-see"]);
+    expect(tasksFor([fileKind({ name: "A-1024.xml", type: "text/xml" })])[0].tool).toBe("invoices");
+    expect(tasksFor([fileKind({ name: "0A1B2C3D-1111-4222-8333-ABCDEF012345_01.zip", type: "application/zip" })])[0].tool).toBe("invoices");
     expect(tasksFor(["pdf"])[0].tool).toBe("pdf");
     expect(tasksFor([])).toEqual([]);
   });

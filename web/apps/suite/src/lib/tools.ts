@@ -65,6 +65,18 @@ export const TOOLS: Tool[] = [
       '<path d="M5 5h6v6H5zM13 5h6v6h-6zM5 13h6v6H5zM13 13h3v3h-3zM16 16h3v3h-3z" fill="currentColor"/>',
   },
   {
+    id: "invoices",
+    name: "Invoices",
+    es: "Facturas",
+    summary: "Pasa tus facturas XML del SAT a PDF y a un Excel con totales.",
+    page: "invoices",
+    family: "excel",
+    color: "#0f5c4a",
+    ink: "#ffffff",
+    glyph:
+      '<path fill-rule="evenodd" d="M6 3.500h12V20.500l-3-1.800-3 1.800-3-1.800-3 1.800zM8.800 7.300h6.400v1.900H8.800zM8.800 11.300h6.400v1.900H8.800z" fill="currentColor"/>',
+  },
+  {
     id: "scan",
     name: "Scan",
     es: "Escanear",

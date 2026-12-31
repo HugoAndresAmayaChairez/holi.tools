@@ -142,13 +142,28 @@ export function arrange(sources: Source[], me: string, status: Status = new Map(
     }
   }
 
+  // The SAT gives its list by dates, and the issued apart from the received:
+  // one that is missing only matters where the list has most of the others.
+  const listed = new Map<string, { yes: number; all: number }>();
+  const group = ({ side, invoice }: Entry) => `${side}|${invoice.date.slice(0, 7)}`;
+  if (status.size) for (const entry of entries) {
+    if (entry.invoice.kind === "R") continue;
+    const one = listed.get(group(entry)) ?? { yes: 0, all: 0 };
+    one.all++;
+    if (entry.status) one.yes++;
+    listed.set(group(entry), one);
+  }
+  const covers = (entry: Entry): boolean => {
+    const one = listed.get(group(entry));
+    return !!one && one.yes * 2 >= one.all;
+  };
   for (const entry of entries) {
     const { invoice, notices, side, state } = entry;
     const { kind, method, form, currency, total } = invoice;
     if (!invoice.uuid) notices.push({ id: "unstamped", values: [] });
     if (side === "none") notices.push({ id: "stranger", values: [] });
     if (state !== "on") continue;
-    if (status.size && !entry.status && invoice.uuid && kind !== "R") notices.push({ id: "unknownStatus", values: [] });
+    if (!entry.status && invoice.uuid && kind !== "R" && covers(entry)) notices.push({ id: "unknownStatus", values: [] });
     if (!invoice.rate) notices.push({ id: "rate", values: [currency] });
     if (["I", "E", "T", "N"].includes(kind) && currency !== "XXX") {
       const made = invoice.subtotal - invoice.discount
@@ -212,9 +227,10 @@ export interface Flow {
 }
 /**
  * VAT by the month in which money moved: at once for PUE, with each payment
- * complement for PPD. `missed` counts payments whose VAT cannot be known.
+ * complement for PPD. `missed` counts payments whose VAT cannot be known. With
+ * `only`, the rest still helps to know what each payment is for.
  */
-export function flowOf(entries: Entry[]): { months: Map<string, Flow>; missed: number } {
+export function flowOf(entries: Entry[], only?: Set<number>): { months: Map<string, Flow>; missed: number } {
   const months = new Map<string, Flow>();
   const bills = new Map(entries.map((entry) => [entry.invoice.uuid, entry]));
   let missed = 0;
@@ -230,8 +246,8 @@ export function flowOf(entries: Entry[]): { months: Map<string, Flow>; missed: n
     }
     months.set(month, flow);
   };
-  for (const { invoice, state, side } of entries) {
-    if (state !== "on" || side === "none") continue;
+  for (const { id, invoice, state, side } of entries) {
+    if (state !== "on" || side === "none" || (only && !only.has(id))) continue;
     if ("IE".includes(invoice.kind)) {
       if (invoice.kind === "I" && invoice.method === "PPD") continue;
       // A credit on an invoice that is paid later lowers the payments, which are already counted.
