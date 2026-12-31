@@ -68,4 +68,9 @@ export const tasks = {
   "Pasar un audio a texto": "Turn a recording into text",
   "Poner subtítulos a un video": "Add subtitles to a video",
   "Crear un archivo SRT o VTT de subtítulos": "Create an SRT or VTT subtitle file",
+  "Limpiar una lista de Excel": "Clean up an Excel list",
+  "Quitar repetidos de una lista de Excel": "Remove duplicates from an Excel list",
+  "Unir varias listas de Excel en una": "Merge several Excel lists into one",
+  "Comparar o cruzar dos listas de Excel": "Compare or match two Excel lists",
+  "Pasar una lista de Excel a los contactos del celular": "Turn an Excel list into phone contacts",
 } as const;

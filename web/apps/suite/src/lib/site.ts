@@ -131,12 +131,28 @@ export const PAGES = {
     es: { path: "/es/audio/", title: "Herramientas de audio: MP3, recortar, transcribir | Holi", description: "Convierte audios a MP3, recorta canciones, separa la voz de la música, pasa voz a texto o graba tu voz. Gratis y en tu navegador." },
   },
   documentsAll: {
-    en: { path: "/documents/", title: "Document tools: scan, sign and prepare, free | Holi", description: "Scan paper with your phone, copy its text, sign, prepare ID photos and see what your documents reveal. Free, with no sign-up." },
-    es: { path: "/es/documentos/", title: "Herramientas para documentos y trámites, gratis | Holi", description: "Escanea hojas con tu celular, saca su texto, firma, prepara fotos para trámites y mira qué revelan tus documentos. Gratis y sin registro." },
+    en: { path: "/documents/", title: "Document tools: scan, sign and prepare, free | Holi", description: "Scan paper with your phone, copy its text, sign, make badges and labels and prepare ID photos. Free, with no sign-up." },
+    es: { path: "/es/documentos/", title: "Herramientas para documentos y trámites, gratis | Holi", description: "Escanea hojas con tu celular, saca su texto, firma, haz gafetes y etiquetas y prepara fotos para trámites. Gratis y sin registro." },
+  },
+  listClean: {
+    en: { path: "/excel/clean-list/", title: "Clean an Excel list and remove duplicates, free | Holi", description: "Fix names, phones, emails and dates, remove duplicates and see every change. Opens Excel and CSV. In your browser, no sign-up." },
+    es: { path: "/es/excel/limpiar-lista/", title: "Limpiar listas de Excel y quitar duplicados gratis | Holi", description: "Arregla nombres, teléfonos, correos y fechas, quita repetidos y mira cada cambio. Abre Excel y CSV, en tu navegador y sin registro." },
+  },
+  listMerge: {
+    en: { path: "/excel/merge-lists/", title: "Merge Excel and CSV files into one list, free | Holi", description: "Join several Excel or CSV files and sheets even if their columns differ, remove duplicates and download one list. Nothing is uploaded." },
+    es: { path: "/es/excel/unir-listas/", title: "Unir archivos de Excel o CSV en una lista gratis | Holi", description: "Junta varios archivos y hojas de Excel o CSV aunque sus columnas cambien, quita repetidos y descarga una sola lista. Sin subir tus datos." },
+  },
+  listCompare: {
+    en: { path: "/excel/compare-lists/", title: "Compare two Excel lists: matches and missing | Holi", description: "Find which rows are in both lists, which are missing, and bring data from one to the other without formulas. Free, for Excel and CSV." },
+    es: { path: "/es/excel/comparar-listas/", title: "Comparar dos listas de Excel gratis, sin fórmulas | Holi", description: "Mira qué renglones están en ambas listas y cuáles faltan, y pasa datos de una a otra sin BUSCARV. Gratis, con Excel y CSV." },
+  },
+  listContacts: {
+    en: { path: "/excel/to-contacts/", title: "Excel to phone contacts (VCF), free | Holi", description: "Turn an Excel or CSV list into a VCF file and add everyone to your iPhone, Android or Google Contacts at once. Nothing is uploaded." },
+    es: { path: "/es/excel/a-contactos/", title: "Pasar contactos de Excel a tu celular (VCF) | Holi", description: "Convierte una lista de Excel o CSV en un archivo VCF y agrega a todos a tu iPhone, Android o Google Contactos de una vez. Sin subirla." },
   },
   excelAll: {
-    en: { path: "/excel/", title: "Tools that go to or from Excel, free | Holi", description: "Turn bank statements into a spreadsheet and lists into QR labels. In your browser, with no sign-up and without uploading your data." },
-    es: { path: "/es/excel/", title: "Herramientas para Excel gratis | Holi", description: "Pasa estados de cuenta a una hoja de cálculo y tus listas a etiquetas con QR. En tu navegador, sin registro y sin subir tus datos." },
+    en: { path: "/excel/", title: "Tools that go to or from Excel, free | Holi", description: "Clean, merge and compare lists, turn bank statements into a spreadsheet and lists into QR labels. In your browser, with no sign-up." },
+    es: { path: "/es/excel/", title: "Herramientas para Excel gratis | Holi", description: "Limpia, une y compara listas, pasa estados de cuenta a Excel y tus listas a etiquetas con QR. En tu navegador y sin registro." },
   },
   compressAll: {
     en: { path: "/compress/", title: "Compress PDFs, photos and videos, free | Holi", description: "Make a PDF, a photo or a video lighter for WhatsApp, email or an online form. Drop your file and pick. No sign-up, no watermark." },

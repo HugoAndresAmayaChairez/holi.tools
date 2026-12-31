@@ -60,6 +60,12 @@ describe("search", () => {
     ["srt", "voice-srt"],
     ["comprmir pdf", "pdf-compress"],
     ["videos", "video-whatsapp"],
+    ["limpiar lista de excel", "list-clean"],
+    ["quitar duplicados excel", "list-dupes"],
+    ["juntar archivos de excel", "list-merge"],
+    ["comparar dos listas", "list-compare"],
+    ["buscarv", "list-compare"],
+    ["pasar excel a contactos", "list-contacts"],
   ])("finds «%s»", (query, id) => expect(es(query)[0]).toBe(id));
   it.each([
     ["merge pdf", "pdf-merge"],
@@ -67,6 +73,8 @@ describe("search", () => {
     ["address labels", "labels-address"],
     ["remove background", "image-back"],
     ["trim video", "video-cut"],
+    ["remove duplicates excel", "list-dupes"],
+    ["merge excel files", "list-merge"],
     ["transcribe interview", "voice-text"],
     ["add captions to video", "voice-video"],
     ["screen recorder", "record-screen"],
@@ -85,6 +93,7 @@ describe("files", () => {
     expect(fileKind({ name: "IMG_1.HEIC", type: "" })).toBe("image");
     expect(fileKind({ name: "a.pdf", type: "" })).toBe("pdf");
     expect(tasksFor([fileKind({ name: "Invitados.xlsx", type: "" })]).map((task) => task.id)).toContain("badges-list");
+    expect(tasksFor([fileKind({ name: "clientes.xlsx", type: "" })])[0].tool).toBe("lists");
     expect(tasksFor([fileKind({ name: "Chat de WhatsApp con Ana.zip", type: "application/zip" })])[0].id).toBe("chat-pdf");
     const both = tasksFor(["pdf", "image"]).map((task) => task.id);
     expect(both).toEqual(["drop-files", "meta-see"]);

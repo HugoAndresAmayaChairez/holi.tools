@@ -3,6 +3,7 @@ import { chat } from "./chat";
 import { enLive } from "./en-live";
 import { labels } from "./labels";
 import { learn } from "./learn";
+import { lists } from "./lists";
 import { scan } from "./scan";
 import { tasks } from "./tasks";
 import { families } from "./families";
@@ -13,6 +14,7 @@ export const en = {
   ...agents,
   ...chat,
   ...labels,
+  ...lists,
   ...scan,
   ...learn,
   ...tasks,

@@ -35,7 +35,7 @@ export const LANDINGS: Landing[] = [
       lead: "Elige una foto y descárgala con fondo transparente, blanco o del color que quieras, a su tamaño completo.",
       steps: [
         "Elige tu foto. Se abre en Imagen con la opción Fondo lista.",
-        "Activa «Quitar el fondo». Si no acierta, dile si quieres conservar una persona o un objeto.",
+        "Espera unos segundos: el fondo se quita solo. Si no acierta, dile si quieres conservar una persona o un objeto.",
         "Corrige a mano lo que falte con Recuperar y Borrar, elige el fondo nuevo y descarga.",
       ],
       more: [
